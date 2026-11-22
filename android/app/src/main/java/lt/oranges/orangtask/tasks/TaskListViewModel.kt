@@ -1,0 +1,293 @@
+package lt.oranges.orangtask.tasks
+
+import android.content.Context
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.lifecycle.SavedStateHandle
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import dagger.hilt.android.lifecycle.HiltViewModel
+import dagger.hilt.android.qualifiers.ApplicationContext
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.launch
+import kotlinx.serialization.json.Json
+import lt.oranges.orangtask.R
+import lt.oranges.orangtask.core.i18n.AppStrings
+import lt.oranges.orangtask.auth.AuthRepository
+import lt.oranges.orangtask.core.db.ListEntity
+import lt.oranges.orangtask.core.db.TagEntity
+import lt.oranges.orangtask.core.db.TaskEntity
+import lt.oranges.orangtask.core.network.MemberDto
+import lt.oranges.orangtask.core.network.ApiErrorBody
+import lt.oranges.orangtask.lists.ListRepository
+import lt.oranges.orangtask.ui.format.DAY_MILLIS
+import lt.oranges.orangtask.ui.format.dayStartMillis
+import retrofit2.HttpException
+import java.io.IOException
+import java.time.Instant
+import java.time.LocalDate
+import java.time.YearMonth
+import java.time.ZoneId
+import javax.inject.Inject
+
+private val taskErrorJson = Json { ignoreUnknownKeys = true }
+
+private fun Throwable.localizedErrorMessage(context: Context): String = when (this) {
+    is HttpException -> runCatching {
+        response()?.errorBody()?.string()
+            ?.let { taskErrorJson.decodeFromString(ApiErrorBody.serializer(), it).error }
+            ?.takeIf { it.isNotBlank() }
+    }.getOrNull() ?: AppStrings.get(context, R.string.request_failed, code())
+    is IOException -> AppStrings.get(context, R.string.network_error)
+    else -> AppStrings.get(context, R.string.something_went_wrong)
+}
+
+@OptIn(ExperimentalCoroutinesApi::class)
+@HiltViewModel
+class TaskListViewModel @Inject constructor(
+    savedState: SavedStateHandle,
+    @ApplicationContext private val context: Context,
+    private val taskRepository: TaskRepository,
+    private val listRepository: ListRepository,
+    private val undoableTaskDelete: UndoableTaskDeleteCoordinator,
+    authRepository: AuthRepository,
+) : ViewModel() {
+
+    val listId: String? = savedState["listId"]
+    val kind: String = savedState["kind"] ?: if (listId != null) "list" else "today"
+
+    private val initialTaskId: String? = savedState["task"]
+
+    val myUserId: String = authRepository.cachedUser()?.id ?: ""
+
+    var initialLoading by mutableStateOf(true)
+        private set
+
+    val errors = MutableSharedFlow<String>(extraBufferCapacity = 4)
+
+    val calendarMonth = MutableStateFlow(YearMonth.now())
+    val selectedDay = MutableStateFlow(LocalDate.now())
+
+    val tasks: StateFlow<List<TaskEntity>> = combine(taskFlow(), undoableTaskDelete.pendingIds) { tasks, pendingIds ->
+        tasks.filterNot { it.id in pendingIds }
+    }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+
+    val list: StateFlow<ListEntity?> = (listId?.let { listRepository.observeList(it) } ?: flowOf(null))
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
+
+    val lists: StateFlow<List<ListEntity>> = listRepository.lists
+        .stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
+
+    val tags: StateFlow<List<TagEntity>> = listRepository.tags
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+
+    private val selectedId = MutableStateFlow<String?>(null)
+
+    val selectedTask: StateFlow<TaskEntity?> = combine(
+        selectedId.flatMapLatest { id -> if (id == null) flowOf(null) else taskRepository.observeById(id) },
+        undoableTaskDelete.pendingIds,
+    ) { task, pendingIds -> task?.takeUnless { it.id in pendingIds } }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
+
+    val subtasks: StateFlow<List<TaskEntity>> = combine(
+        selectedId.flatMapLatest { id -> if (id == null) flowOf(emptyList()) else taskRepository.observeSubtasks(id) },
+        undoableTaskDelete.pendingIds,
+    ) { tasks, pendingIds -> tasks.filterNot { it.id in pendingIds } }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+
+    var members by mutableStateOf<List<MemberDto>>(emptyList())
+        private set
+
+    init {
+        viewModelScope.launch {
+            mutate {
+                if (listId != null) taskRepository.refreshListTasks(listId)
+                else taskRepository.refreshAllTasks()
+            }
+            initialLoading = false
+        }
+        if (initialTaskId != null && listId != null) {
+            selectedId.value = initialTaskId
+            viewModelScope.launch {
+                runCatching { taskRepository.refreshSubtasks(listId, initialTaskId) }
+                runCatching { members = listRepository.members(listId) }
+            }
+        }
+    }
+
+    private fun taskFlow(): Flow<List<TaskEntity>> {
+        if (listId != null) return taskRepository.observeForList(listId)
+        val dayStart = dayStartMillis()
+        return when (kind) {
+            "today" -> taskRepository.observeToday(dayStart, dayStart + DAY_MILLIS - 1)
+            "upcoming" -> calendarMonth.flatMapLatest { month ->
+                val zone = ZoneId.systemDefault()
+                val start = calendarGridStart(month)
+                val end = start.plusDays(calendarWeeks(month) * 7L)
+                taskRepository.observeWeek(
+                    start.atStartOfDay(zone).toInstant().toEpochMilli(),
+                    end.atStartOfDay(zone).toInstant().toEpochMilli() - 1,
+                )
+            }
+            "overdue" -> taskRepository.observeOverdue(dayStart)
+            "assigned" -> taskRepository.observeAssigned(myUserId)
+            else -> taskRepository.observeAll().map { it }
+        }
+    }
+
+    fun openTask(task: TaskEntity) {
+        selectedId.value = task.id
+        members = emptyList()
+        viewModelScope.launch {
+            runCatching { taskRepository.refreshSubtasks(task.listId, task.id) }
+            runCatching { members = listRepository.members(task.listId) }
+        }
+    }
+
+    fun closeTask() {
+        selectedId.value = null
+    }
+
+    fun quickAdd(title: String) {
+        if (title.isBlank()) return
+
+        val parsed = parseQuickAdd(title.trim())
+        if (parsed.title.isBlank()) return
+        val targetList = listId ?: lists.value.firstOrNull()?.id
+        if (targetList == null) {
+            errors.tryEmit(AppStrings.get(context, R.string.create_list_first))
+            return
+        }
+
+        // same end of day default as the web
+        val due = parsed.dueAt ?: when (kind) {
+            "today" -> LocalDate.now()
+            "upcoming" -> selectedDay.value
+            else -> null
+        }?.atTime(23, 59)?.atZone(ZoneId.systemDefault())?.toInstant()
+        viewModelScope.launch {
+            mutate {
+                taskRepository.createTask(
+                    listId = targetList,
+                    title = parsed.title,
+                    dueDate = due,
+                    priority = parsed.priority.takeIf { it != "none" },
+                    recurrenceRule = parsed.recurrenceRule,
+                )
+            }
+        }
+    }
+
+    fun toggleComplete(task: TaskEntity) = launchMutation {
+        taskRepository.setCompleted(task.id, !task.done)
+    }
+
+    fun deleteTask(task: TaskEntity) {
+        if (selectedId.value == task.id) selectedId.value = null
+        undoableTaskDelete.stage(task)
+    }
+
+    fun reorder(ids: List<String>) = launchMutation { taskRepository.reorder(ids) }
+
+    fun setTitle(id: String, title: String) = launchMutation {
+        if (title.isNotBlank()) taskRepository.setTitle(id, title.trim())
+    }
+
+    fun setNotes(id: String, notes: String) = launchMutation { taskRepository.setNotes(id, notes) }
+
+    fun setPriority(id: String, priority: String) = launchMutation { taskRepository.setPriority(id, priority) }
+
+    fun setDueDate(id: String, due: Instant?) = launchMutation { taskRepository.setDueDate(id, due) }
+
+    fun setRecurrence(id: String, rule: String) = launchMutation {
+        taskRepository.setRecurrence(id, rule.trim().ifEmpty { null })
+    }
+
+    fun setAssignees(id: String, members: List<MemberDto>) = launchMutation {
+        taskRepository.setAssignees(id, members)
+    }
+
+    fun addSubtask(parent: TaskEntity, title: String) = launchMutation {
+        if (title.isNotBlank()) {
+            taskRepository.createTask(listId = parent.listId, title = title.trim(), parentId = parent.id)
+        }
+    }
+
+    fun addTag(taskId: String, tag: TagEntity) = launchMutation { taskRepository.addTag(taskId, tag) }
+
+    fun removeTag(taskId: String, tagId: String, tagName: String) =
+        launchMutation { taskRepository.removeTag(taskId, tagId, tagName) }
+
+    fun createAndAddTag(taskId: String, name: String) = launchMutation {
+        if (name.isNotBlank()) taskRepository.addTag(taskId, listRepository.createTag(name.trim()))
+    }
+
+    fun loadMembers() {
+        val id = listId ?: return
+        viewModelScope.launch {
+            runCatching { members = listRepository.members(id) }
+        }
+    }
+
+    fun inviteMember(email: String, role: String) = launchMutation {
+        listId?.let { members = listRepository.inviteMember(it, email, role) }
+    }
+
+    fun setMemberRole(userId: String, role: String) = launchMutation {
+        listId?.let { members = listRepository.updateMemberRole(it, userId, role) }
+    }
+
+    fun removeMember(userId: String) = launchMutation {
+        listId?.let { members = listRepository.removeMember(it, userId) }
+    }
+
+    fun leaveList(onLeft: () -> Unit) {
+        val id = listId ?: return
+        viewModelScope.launch {
+            mutate {
+                listRepository.leaveList(id, myUserId)
+                onLeft()
+            }
+        }
+    }
+
+    fun renameList(name: String) = launchMutation {
+        listId?.let { if (name.isNotBlank()) listRepository.renameList(it, name.trim()) }
+    }
+
+    fun setListColor(color: String) = launchMutation { listId?.let { listRepository.setListColor(it, color) } }
+
+    fun setListIcon(icon: String) = launchMutation { listId?.let { listRepository.setListIcon(it, icon) } }
+
+    fun deleteList(onDeleted: () -> Unit) {
+        val id = listId ?: return
+        viewModelScope.launch {
+            mutate { listRepository.deleteList(id) }
+            onDeleted()
+        }
+    }
+
+    private fun launchMutation(block: suspend () -> Unit) {
+        viewModelScope.launch { mutate(block) }
+    }
+
+    private suspend fun mutate(block: suspend () -> Unit) {
+        try {
+            block()
+        } catch (e: Exception) {
+            errors.tryEmit(e.localizedErrorMessage(context))
+        }
+    }
+}
