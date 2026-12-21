@@ -51,6 +51,7 @@ export function TaskItem({ task, onToggleComplete, onDelete, onOpen, selected, d
   }
 
   const handleSwipeEnd = (_e: unknown, info: { offset: { x: number } }) => {
+    if (!canEdit) return
     if (reorderedRef.current) {
       reorderedRef.current = false
       controls.start({ x: 0 })

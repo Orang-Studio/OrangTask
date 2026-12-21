@@ -39,8 +39,9 @@ phone-only automatic authentication, described in the Wear OS section.
   and, on success, redirects to the `orangtask://auth-callback` deep link with
   the token pair (handled by `MainActivity`) instead of the web app. Login
   buttons appear only for providers the backend has configured (`/auth/providers`).
-  Android builds include Firebase configuration for native FCM push; the backend
-  needs service-account credentials from the same project.
+  Phone and Wear release builds include Firebase configuration for native FCM
+  push; the backend needs service-account credentials from the same project.
+  All build types use the registered `lt.oranges.orangtask` package.
 
 ## Building
 

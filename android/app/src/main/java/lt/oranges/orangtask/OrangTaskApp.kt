@@ -30,10 +30,12 @@ class OrangTaskApp : Application(), Configuration.Provider {
         RemoteI18n.start()
         wearAuthCompanion.start()
         // redraw the home screen widget whenever its tasks change in Room
-        appScope.launch {
-            todayWidgetTasks(EntryPointAccessors.fromApplication(this@OrangTaskApp, WidgetEntryPoint::class.java).taskRepository())
-                .drop(1)
-                .collect { runCatching { TodayWidget().updateAll(this@OrangTaskApp) } }
+        if (!BuildConfig.IS_WEAR_APP) {
+            appScope.launch {
+                todayWidgetTasks(EntryPointAccessors.fromApplication(this@OrangTaskApp, WidgetEntryPoint::class.java).taskRepository())
+                    .drop(1)
+                    .collect { runCatching { TodayWidget().updateAll(this@OrangTaskApp) } }
+            }
         }
     }
 

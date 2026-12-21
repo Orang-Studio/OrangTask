@@ -16,7 +16,7 @@ Lists, smart views, sharing, natural language quick-add, offline queue and push<
 | ----------- | ------------------------------------------------------ |
 | `backend/`  | Bun + Hono + Postgres API, WebSocket sync, web push |
 | `frontend/` | React + Vite + Tailwind PWA |
-| `android/`  | Native Kotlin app (Jetpack Compose, Room, Hilt) |
+| `android/`  | Native phone and Wear OS apps (Jetpack Compose, Room, Hilt) |
 | `desktop/`  | Native Linux app (Qt 6 + QML, C++), tray popup and KRunner search |
 | `mcp/`      | MCP server so Claude Code can read and edit your tasks |
 
@@ -65,6 +65,23 @@ Firebase configuration and apply the Google Services plugin. All build types
 use the `lt.oranges.orangtask` package. The backend needs matching
 `FCM_PROJECT_ID`, `FCM_CLIENT_EMAIL` and `FCM_PRIVATE_KEY` credentials to send
 native push.
+
+The `android/wear/` module is the Wear OS companion version, with a watch
+interface that accounts for round screens and crown scrolling. Install the
+updated phone and watch apps with matching package names and signing keys,
+then sign in and unlock OrangTask on the phone. The watch signs in
+automatically in the background; the phone app does not need to remain open
+or be reopened for each watch launch. Login and PIN management stay on the
+phone. The watch keeps its own encrypted session, offline cache and server
+sync; phone logout revokes its linked watch session.
+
+Deploy the current backend with
+[`012_companion_sessions.sql`](backend/src/db/migrations/012_companion_sessions.sql) and
+`/api/auth/companion-session` before using watch authentication.
+Build both clients with `cd android && ./gradlew :app:assembleDebug :wear:assembleDebug`,
+then install each APK on its device. See
+[`android/README.md`](android/README.md#wear-os) for installation and release
+details.
 
 ### Desktop (Linux)
 
@@ -120,7 +137,7 @@ WEBLATE_LOCALES=lt npm run i18n:pull
 - Bun 1.1+ (or Node 18+)
 - PostgreSQL 14+
 - Redis 6+
-- JDK 17 and Android SDK 34 for the Android app
+- JDK 17 and Android SDK 36 for the Android and Wear OS apps
 - Qt 6.4+ (Base, Declarative, SVG, WebSockets), CMake 3.21+ and QtKeychain for the desktop app; LayerShellQt optional
 
 <div align="center">

@@ -64,17 +64,19 @@ Rectangle {
             if (reorder.reordering) return
             e.button === Qt.RightButton ? root.openMenu() : root.openRequested()
         }
-    }
 
-    HoldToReorder {
-        id: reorder
-        enabled: root.reorderable && root.reorderView !== null
-        index: root.index
-        view: root.reorderView
-        model: root.reorderModel
-        flickable: root.reorderFlickable
-        handle: gripHandle
-        ignore: [check, trash]
+        // lives on the MouseArea since it takes the press before handlers on root ever see it
+        HoldToReorder {
+            id: reorder
+            row: root
+            enabled: root.reorderable && root.reorderView !== null
+            index: root.index
+            view: root.reorderView
+            model: root.reorderModel
+            flickable: root.reorderFlickable
+            handle: gripHandle
+            ignore: [check, trash]
+        }
     }
 
     function openMenu() {

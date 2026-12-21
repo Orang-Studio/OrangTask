@@ -90,7 +90,7 @@ app.get('/ws', upgradeWebSocket(async (c) => {
       addClient(client)
       ws.send(JSON.stringify({ type: 'connected', userId }))
     },
-    onMessage(evt: MessageEvent, ws: { send: (d: string) => void }) {
+    onMessage(evt: { data: unknown }, ws: { send: (d: string) => void }) {
       try {
         const msg = JSON.parse(evt.data as string)
         if (msg.type === 'ping') {

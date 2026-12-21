@@ -27,23 +27,23 @@
   <screenshots>
     <screenshot type="default">
       <caption>Your lists with a task open</caption>
-      <image>https://raw.githubusercontent.com/Orang-Studio/OrangTask/main/desktop/screenshots/main-task-detail.png</image>
+      <image>https://raw.githubusercontent.com/Orang-Studio/OrangTask/master/desktop/screenshots/main-task-detail.png</image>
     </screenshot>
     <screenshot>
       <caption>The tray popup</caption>
-      <image>https://raw.githubusercontent.com/Orang-Studio/OrangTask/main/desktop/screenshots/popup-today.png</image>
+      <image>https://raw.githubusercontent.com/Orang-Studio/OrangTask/master/desktop/screenshots/popup-today.png</image>
     </screenshot>
     <screenshot>
       <caption>Quick add from anywhere</caption>
-      <image>https://raw.githubusercontent.com/Orang-Studio/OrangTask/main/desktop/screenshots/quick-add.png</image>
+      <image>https://raw.githubusercontent.com/Orang-Studio/OrangTask/master/desktop/screenshots/quick-add.png</image>
     </screenshot>
     <screenshot>
       <caption>A scratchpad as a desktop sticky note</caption>
-      <image>https://raw.githubusercontent.com/Orang-Studio/OrangTask/main/desktop/screenshots/sticky-note.png</image>
+      <image>https://raw.githubusercontent.com/Orang-Studio/OrangTask/master/desktop/screenshots/sticky-note.png</image>
     </screenshot>
     <screenshot>
       <caption>Dark theme</caption>
-      <image>https://raw.githubusercontent.com/Orang-Studio/OrangTask/main/desktop/screenshots/main-today-dark.png</image>
+      <image>https://raw.githubusercontent.com/Orang-Studio/OrangTask/master/desktop/screenshots/main-today-dark.png</image>
     </screenshot>
   </screenshots>
   <launchable type="desktop-id">lt.oranges.orangtask.desktop</launchable>
@@ -65,6 +65,6 @@
   </supports>
   <content_rating type="oars-1.1"/>
   <releases>
-    <release version="@PROJECT_VERSION@" date="2026-09-24"/>
+    <release version="@PROJECT_VERSION@" date="2026-12-21"/>
   </releases>
 </component>

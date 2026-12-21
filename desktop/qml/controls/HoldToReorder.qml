@@ -13,7 +13,8 @@ PointHandler {
     property int holdMs: 300
     acceptedButtons: Qt.LeftButton
 
-    readonly property Item row: parent
+    // set it when the handler sits on an item covering the row such as its MouseArea
+    property Item row: parent
     readonly property bool reordering: grabbed || releasing
     property bool grabbed: false
     property bool releasing: false

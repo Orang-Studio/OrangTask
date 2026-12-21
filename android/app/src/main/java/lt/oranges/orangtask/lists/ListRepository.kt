@@ -77,7 +77,7 @@ class ListRepository @Inject constructor(
 
     // jevs icon for a list name for the new list dialogs preview null when unsure
     suspend fun suggestIcon(name: String): String? =
-        api.suggestListIcon(SuggestIconRequest(name)).icon
+        api.suggestListIcon(SuggestIconRequest(name), SessionRequest(session.capture())).icon
 
     suspend fun updateList(id: String, fields: JsonObject, optimistic: (ListEntity) -> ListEntity) {
         val revision = session.capture()

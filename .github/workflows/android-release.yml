@@ -96,8 +96,53 @@ jobs:
         if: always()
         run: rm -f android/app/release.jks
 
+  desktop:
+    runs-on: ubuntu-latest
+    container: archlinux:latest
+    permissions:
+      contents: read
+    steps:
+      - name: Install dependencies
+        run: |
+          pacman -Syu --noconfirm --needed base-devel git cmake ninja \
+            qt6-base qt6-declarative qt6-svg qt6-websockets qtkeychain-qt6 layer-shell-qt
+
+      - uses: actions/checkout@v4
+
+      - name: Check version
+        if: startsWith(github.ref, 'refs/tags/v')
+        run: |
+          VERSION=$(sed -n 's/^project(orangtask VERSION \([0-9.]*\).*/\1/p' desktop/CMakeLists.txt)
+          if [ "v$VERSION" != "$GITHUB_REF_NAME" ]; then
+            echo "::error::CMakeLists.txt has $VERSION, tag is $GITHUB_REF_NAME"
+            exit 1
+          fi
+
+      - name: Build
+        run: |
+          cmake -B build -S desktop -G Ninja \
+            -DCMAKE_BUILD_TYPE=Release \
+            -DCMAKE_INSTALL_PREFIX=/usr \
+            -DCMAKE_SKIP_INSTALL_RPATH=ON
+          cmake --build build
+
+      - name: Test
+        run: QT_QPA_PLATFORM=offscreen ctest --test-dir build --output-on-failure
+
+      - name: Package
+        run: |
+          DESTDIR="$PWD/pkg" cmake --install build --strip
+          install -Dm644 LICENSE pkg/usr/share/licenses/orangtask-bin/LICENSE
+          tar --owner=0 --group=0 -C pkg -czf "orangtask-${GITHUB_REF_NAME//\//-}-linux-x86_64.tar.gz" usr
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: orangtask-linux-x86_64
+          path: orangtask-*-linux-x86_64.tar.gz
+          retention-days: 30
+
   release:
-    needs: build
+    needs: [build, desktop]
     if: startsWith(github.ref, 'refs/tags/v')
     runs-on: ubuntu-latest
     permissions:
@@ -115,6 +160,7 @@ jobs:
           files: |
             artifacts/*.apk
             artifacts/*-mapping.txt
+            artifacts/*-linux-x86_64.tar.gz
           name: OrangTask ${{ github.ref_name }}
           generate_release_notes: true
           fail_on_unmatched_files: true

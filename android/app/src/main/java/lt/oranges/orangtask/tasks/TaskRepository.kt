@@ -241,7 +241,7 @@ class TaskRepository @Inject constructor(
     suspend fun reorder(ids: List<String>) {
         val revision = session.capture()
         val before = ids.mapNotNull { taskDao.getById(it) }
-        before.firstOrNull()?.let { requireEditableList(it.listId) }
+        before.map { it.listId }.distinct().forEach { requireEditableList(it) }
         val index = ids.withIndex().associate { it.value to it.index }
         session.write(revision) { taskDao.upsertAll(before.map { it.copy(position = index.getValue(it.id)) }) }
         // offline drafts have no server id yet they keep the local position only

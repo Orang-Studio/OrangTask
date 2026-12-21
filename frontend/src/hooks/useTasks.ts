@@ -124,9 +124,12 @@ export function useDeleteTask() {
 export function useReorderTasks() {
   const qc = useQueryClient()
   return useMutation({
-    mutationFn: (ids: string[]) =>
-      api.patch('/tasks/reorder', { items: ids.map((id, position) => ({ id, position })) }),
+    mutationFn: (ids: string[]) => {
+      ids.forEach((id) => requireTaskEdit(qc, id))
+      return api.patch('/tasks/reorder', { items: ids.map((id, position) => ({ id, position })) })
+    },
     onMutate: async (ids) => {
+      ids.forEach((id) => requireTaskEdit(qc, id))
       await qc.cancelQueries({ queryKey: ['tasks'] })
       const previous = qc.getQueriesData<Task[]>({ queryKey: ['tasks'] })
       const index = new Map(ids.map((id, i) => [id, i]))
@@ -142,7 +145,7 @@ export function useReorderTasks() {
     },
     onError: (_e, ids, ctx) => {
       // offline the new order stays on screen and is sent on reconnect
-      if (!navigator.onLine) {
+      if (!navigator.onLine && !(_e instanceof ApiError && _e.status === 403)) {
         useOfflineStore.getState().enqueue({
           type: 'update',
           path: '/tasks/reorder',

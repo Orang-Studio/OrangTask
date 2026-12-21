@@ -34,7 +34,7 @@ async function main() {
       email_verified_at = now(),
       pin_hash = NULL,
       updated_at = now()
-    RETURNING id, email
+    RETURNING id
   `
   const uid = user.id
 
@@ -209,7 +209,7 @@ async function main() {
   const [{ count: taskCount }] = await sql`
     SELECT count(*)::int AS count FROM tasks WHERE list_id IN (SELECT id FROM lists WHERE owner_id = ${uid})
   `
-  console.log(`Demo account ready: ${user.email}`)
+  console.log('Demo account ready')
   console.log(`  user id     ${uid}`)
   console.log(`  lists       ${listRows.length}`)
   console.log(`  tasks       ${taskCount} (incl. subtasks)`)
@@ -225,7 +225,7 @@ async function main() {
     console.log('    BEGIN;')
     console.log("    SET LOCAL orangtask.manual_db_edit = 'on';")
     console.log(`    INSERT INTO login_2fa_exemptions (email, note)`)
-    console.log(`    VALUES ('${EMAIL}', 'Google Play review account');`)
+    console.log("    VALUES ('<DEMO_ACCOUNT_EMAIL>', 'Google Play review account');")
     console.log('    COMMIT;')
     console.log('')
   }

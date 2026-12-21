@@ -62,7 +62,7 @@ interface OrangApi {
     suspend fun createList(@Body body: CreateListRequest, @Tag session: SessionRequest? = null): ListResponse
 
     @POST("api/lists/suggest-icon")
-    suspend fun suggestListIcon(@Body body: SuggestIconRequest): SuggestIconResponse
+    suspend fun suggestListIcon(@Body body: SuggestIconRequest, @Tag session: SessionRequest? = null): SuggestIconResponse
 
     @PATCH("api/lists/reorder")
     suspend fun reorderLists(@Body body: JsonObject, @Tag session: SessionRequest? = null): OkResponse
@@ -88,21 +88,6 @@ interface OrangApi {
 
     @DELETE("api/scratchpads/{id}")
     suspend fun deleteScratchpad(@Path("id") id: String, @Tag session: SessionRequest? = null): OkResponse
-
-    @GET("api/scratchpads")
-    suspend fun getScratchpads(
-        @Query("limit") limit: Int = PAGE_SIZE,
-        @Query("offset") offset: Int = 0,
-    ): ScratchpadsResponse
-
-    @POST("api/scratchpads")
-    suspend fun createScratchpad(@Body body: CreateScratchpadRequest): ScratchpadResponse
-
-    @PATCH("api/scratchpads/{id}")
-    suspend fun updateScratchpad(@Path("id") id: String, @Body body: JsonObject): ScratchpadResponse
-
-    @DELETE("api/scratchpads/{id}")
-    suspend fun deleteScratchpad(@Path("id") id: String): OkResponse
 
     @GET("api/lists/{id}/members")
     suspend fun getMembers(
