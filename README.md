@@ -18,7 +18,7 @@ Lists, smart views, sharing, natural language quick-add, offline queue and push<
 | `frontend/` | React + Vite + Tailwind PWA |
 | `android/`  | Native phone and Wear OS apps (Jetpack Compose, Room, Hilt) |
 | `desktop/`  | Native Linux app (Qt 6 + QML, C++), tray popup and KRunner search |
-| `mcp/`      | MCP server so Claude Code can read and edit your tasks |
+| `mcp/`      | Local MCP server so Claude Code can read and edit your tasks |
 
 ### Features
 
@@ -26,13 +26,21 @@ Lists, smart views, sharing, natural language quick-add, offline queue and push<
 - Share a list with anyone, roles for owner, editor and viewer
 - Quick-add that parses text like `report friday 5pm high priority`
 - Recurring tasks via RRULE
+- Exact reminders that ring and vibrate on Android at the minute you set, also while locked
+- Claude and ChatGPT connectors to list, create, edit, complete and delete tasks
+- One-click demo account on every sign-in screen, deleted after 7 days
+- English, Lithuanian and Spanish
 - Real-time sync over WebSocket, offline queue that flushes on reconnect
 - Web push and native Android push (FCM)
 - Command palette, keyboard shortcuts, light and dark themes
 - Personal API keys and outgoing webhooks for n8n, Zapier or your own scripts
-- Import from Google Keep (Google Takeout export)
+- Full JSON export and import, plus import from Google Keep (Google Takeout export)
 - GitHub trackers for issues, pull requests and security alerts, synced into a GitHub list
 - Scratchpads for plain notes with basic formatting
+
+### Hosted version
+
+[task.oranges.lt](https://task.oranges.lt) is the hosted version. It is free and needs no server or PC.
 
 ### Self-hosting
 
@@ -126,6 +134,18 @@ the web and Android trees:
 cd frontend
 WEBLATE_LOCALES=lt npm run i18n:pull
 ```
+
+### Claude and ChatGPT
+
+The server has a remote MCP endpoint at `/mcp` with OAuth sign-in, so no API key is needed.
+On the hosted version the URL is `https://task.oranges.lt/mcp`.
+
+- **Claude**: Settings → Connectors → Add custom connector, then paste the URL.
+- **ChatGPT**: open [chatgpt.com/plugins](https://chatgpt.com/plugins), press plus, choose Add custom MCP server, then paste the URL.
+
+Sign in to OrangTask when asked and press Allow. Connected apps are listed under
+Settings → Integrations, where you can remove them. If you self-host, set `API_URL` to the
+public HTTPS address and let `/mcp`, `/oauth/` and `/.well-known/` through any bot protection.
 
 ### Claude Code integration
 
