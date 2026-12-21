@@ -53,7 +53,7 @@ jobs:
             VERSION_ARGS+=("-PversionCode=$((MAJOR * 10000 + MINOR * 100 + PATCH))")
           fi
 
-          ./gradlew --no-daemon :app:assembleRelease \
+          ./gradlew --no-daemon :app:assembleRelease :app:bundleRelease \
             "${VERSION_ARGS[@]}" \
             -Pandroid.injected.signing.store.file="$(pwd)/app/release.jks" \
             -Pandroid.injected.signing.store.password="$STORE_PASSWORD" \
@@ -90,6 +90,14 @@ jobs:
           path: |
             ${{ steps.prepare.outputs.apk_name }}
             OrangTask-*-mapping.txt
+          retention-days: 30
+
+      # uploaded to google play by hand
+      - name: Upload Play bundle
+        uses: actions/upload-artifact@v4
+        with:
+          name: play-bundle
+          path: android/app/build/outputs/bundle/release/app-release.aab
           retention-days: 30
 
       - name: Wipe signing material
@@ -161,6 +169,7 @@ jobs:
             echo "## What changed"
             echo
             git log --reverse --no-merges --format='%H' "${PREV:+$PREV..}$GITHUB_REF_NAME" | while read -r SHA; do
+              git log -1 --format='%s' "$SHA" | grep -qE '^v?[0-9]+(\.[0-9]+)+$' && continue
               git log -1 --format='- %s (%h)' "$SHA"
               git log -1 --format='%b' "$SHA" | grep -viE '^(co-authored-by|signed-off-by):' | sed '/^$/d; s/^/  /' || true
             done
@@ -174,6 +183,7 @@ jobs:
       - name: Download APK artifact
         uses: actions/download-artifact@v4
         with:
+          pattern: '[!p]*'
           path: artifacts
           merge-multiple: true
 

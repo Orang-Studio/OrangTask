@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<resources>
+<resources xmlns:tools="http://schemas.android.com/tools">
     <string name="add_due_date">Pridėti terminą</string>
     <string name="add_label">Pridėti</string>
     <string name="add_notes_placeholder">Pridėti užrašų…</string>
@@ -268,7 +268,7 @@
     <string name="repeat_monthly_day_option">%1$d d.</string>
     <string name="repeat_monthly_nth">%1$s %2$s</string>
     <string name="repeat_never">Nesikartoja</string>
-    <plurals name="repeat_occurrences">
+    <plurals name="repeat_occurrences" tools:ignore="ImpliedQuantity">
         <item quantity="one">kartą</item>
         <item quantity="few">kartus</item>
         <item quantity="many">karto</item>
@@ -284,25 +284,25 @@
     <string name="repeat_summary_every">Kas %1$d %2$s</string>
     <string name="repeat_summary_until">iki %1$s</string>
     <string name="repeat_title">Kartojimas</string>
-    <plurals name="repeat_unit_days">
+    <plurals name="repeat_unit_days" tools:ignore="ImpliedQuantity">
         <item quantity="one">dieną</item>
         <item quantity="few">dienas</item>
         <item quantity="many">dienos</item>
         <item quantity="other">dienų</item>
     </plurals>
-    <plurals name="repeat_unit_months">
+    <plurals name="repeat_unit_months" tools:ignore="ImpliedQuantity">
         <item quantity="one">mėnesį</item>
         <item quantity="few">mėnesius</item>
         <item quantity="many">mėnesio</item>
         <item quantity="other">mėnesių</item>
     </plurals>
-    <plurals name="repeat_unit_weeks">
+    <plurals name="repeat_unit_weeks" tools:ignore="ImpliedQuantity">
         <item quantity="one">savaitę</item>
         <item quantity="few">savaites</item>
         <item quantity="many">savaitės</item>
         <item quantity="other">savaičių</item>
     </plurals>
-    <plurals name="repeat_unit_years">
+    <plurals name="repeat_unit_years" tools:ignore="ImpliedQuantity">
         <item quantity="one">metus</item>
         <item quantity="few">metus</item>
         <item quantity="many">metų</item>
