@@ -63,6 +63,26 @@ async function getAccessToken(): Promise<string> {
 }
 
 export async function sendFcm(userId: string, payload: PushPayload) {
+  const data: Record<string, string> = {
+    title: payload.title,
+    body: payload.body ?? '',
+    type: payload.type ?? '',
+    url: payload.url ?? '',
+  }
+  if (payload.taskId) data.task_id = payload.taskId
+  if (payload.listId) data.list_id = payload.listId
+  if (payload.remindAt) data.remind_at = payload.remindAt
+  if (payload.notificationId) data.notification_id = payload.notificationId
+  await sendData(userId, data, 'high')
+}
+
+// silent, only high priority when the alarm is close
+export async function sendFcmSync(userId: string, data: Record<string, string>) {
+  const soon = Number(data.remind_at) - Date.now() < 60 * 60 * 1000
+  await sendData(userId, data, data.remind_at && soon ? 'high' : 'normal')
+}
+
+async function sendData(userId: string, data: Record<string, string>, priority: 'high' | 'normal') {
   if (!fcmConfigured) return
   const tokens = await sql`SELECT token FROM device_tokens WHERE user_id = ${userId}`
   if (tokens.length === 0) return
@@ -75,22 +95,13 @@ export async function sendFcm(userId: string, payload: PushPayload) {
     return
   }
 
-  const data: Record<string, string> = {
-    title: payload.title,
-    body: payload.body ?? '',
-    type: payload.type ?? '',
-    url: payload.url ?? '',
-  }
-  if (payload.taskId) data.task_id = payload.taskId
-  if (payload.notificationId) data.notification_id = payload.notificationId
-
   const url = `https://fcm.googleapis.com/v1/projects/${PROJECT_ID}/messages:send`
   await Promise.all(tokens.map(async (t) => {
     try {
       const res = await fetch(url, {
         method: 'POST',
         headers: { Authorization: `Bearer ${accessToken}`, 'Content-Type': 'application/json' },
-        body: JSON.stringify({ message: { token: t.token, data, android: { priority: 'high' } } }),
+        body: JSON.stringify({ message: { token: t.token, data, android: { priority } } }),
       })
       if (!res.ok) {
         const body = await res.json().catch(() => ({})) as any

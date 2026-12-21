@@ -23,6 +23,10 @@ import apiKeysRoutes from './routes/apiKeys.js'
 import i18nRoutes from './routes/i18n.js'
 import githubRoutes from './routes/github.js'
 import scratchpadsRoutes from './routes/scratchpads.js'
+import oauthRoutes, { oauthApi, wellKnown } from './routes/oauth.js'
+import mcpRoutes from './routes/mcp.js'
+import { startReminderJob } from './services/reminders.js'
+import { startCleanupJob } from './services/cleanup.js'
 import { webhooks as webhookRoutes } from './routes/webhooks.js'
 import webhookIncoming from './routes/webhooks.js'
 
@@ -34,6 +38,14 @@ const allowedOrigins = isProd
   ? [APP_URL]
   : [APP_URL, 'http://localhost:5173', 'http://localhost:3000']
 
+app.use('*', secureHeaders())
+app.use('*', logger())
+
+// open to every origin so mounted before the site only cors
+app.route('/.well-known', wellKnown)
+app.route('/oauth', oauthRoutes)
+app.route('/mcp', mcpRoutes)
+
 app.use('*', cors({
   origin: allowedOrigins,
   credentials: true,
@@ -41,8 +53,6 @@ app.use('*', cors({
   allowHeaders: ['Content-Type', 'Authorization', 'X-Requested-With'],
 }))
 
-app.use('*', secureHeaders())
-app.use('*', logger())
 app.use('/api/*', rateLimit({ windowMs: 60_000, max: 600, keyPrefix: 'api' }))
 app.route('/api/auth', authRoutes)
 app.route('/api/lists', listsRoutes)
@@ -57,6 +67,7 @@ app.route('/api/api-keys', apiKeysRoutes)
 app.route('/api/i18n', i18nRoutes)
 app.route('/api/github', githubRoutes)
 app.route('/api/scratchpads', scratchpadsRoutes)
+app.route('/api/oauth', oauthApi)
 
 app.route('/api', webhookIncoming)
 
@@ -123,6 +134,8 @@ const PORT = parseInt(process.env.PORT || '3001')
 await runMigrations()
 console.log('Migrations complete')
 startDueSoonJob()
+startReminderJob()
+startCleanupJob()
 console.log(`OrangTask backend running on http://localhost:${PORT}`)
 export default {
   port: PORT,

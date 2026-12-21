@@ -5,6 +5,7 @@ interface RateLimitOptions {
   windowMs: number
   max: number
   keyPrefix?: string
+  key?: (c: Context) => string
 }
 
 export function clientIp(c: Context): string {
@@ -28,11 +29,11 @@ end
 return c
 `
 
-export function rateLimit({ windowMs, max, keyPrefix = 'rl' }: RateLimitOptions) {
+export function rateLimit({ windowMs, max, keyPrefix = 'rl', key: keyOf = clientIp }: RateLimitOptions) {
   const windowSec = Math.max(1, Math.floor(windowMs / 1000))
 
   return async (c: Context, next: Next) => {
-    const key = `${keyPrefix}:${clientIp(c)}`
+    const key = `${keyPrefix}:${keyOf(c)}`
 
     let count: number
     try {

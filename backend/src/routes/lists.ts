@@ -6,6 +6,7 @@ import { createNotification } from '../services/notifications.js'
 import { fireWebhooks } from '../services/webhooks.js'
 import { broadcastToListMembers, publishToUser } from '../ws/pubsub.js'
 import { MAX, MEMBER_ROLES, enumField, firstError, pageParams, textField } from '../lib/validate.js'
+import { getInboxId } from '../services/inbox.js'
 import type { AppEnv } from '../types.js'
 
 const app = new Hono<AppEnv>()
@@ -14,6 +15,9 @@ app.use('*', authMiddleware)
 app.get('/', async (c) => {
   const userId = c.get('userId')
   const { limit, offset } = pageParams(c.req.query())
+  // clients that hide the inbox ask for it, older ones only see it once used
+  const withInbox = c.req.query('inbox') === '1'
+  if (withInbox) await getInboxId(userId)
 
   const lists = await sql`
     SELECT l.*,
@@ -24,7 +28,8 @@ app.get('/', async (c) => {
       COALESCE(lm.position, l.position) as position
     FROM lists l
     LEFT JOIN list_members lm ON lm.list_id = l.id AND lm.user_id = ${userId}
-    WHERE l.owner_id = ${userId} OR lm.user_id = ${userId}
+    WHERE (l.owner_id = ${userId} OR lm.user_id = ${userId})
+      AND (${withInbox} OR NOT l.is_inbox OR EXISTS (SELECT 1 FROM tasks t WHERE t.list_id = l.id))
     ORDER BY COALESCE(lm.position, l.position), l.created_at
     LIMIT ${limit} OFFSET ${offset}
   `
@@ -140,6 +145,7 @@ app.patch('/:id', async (c) => {
     if (key in updates) fields[key] = updates[key]
   }
 
+  if (list.is_inbox) return c.json({ error: 'The inbox cannot be changed' }, 400)
   if (Object.keys(fields).length === 0) return c.json({ list })
 
   const [updated] = await sql`
@@ -168,6 +174,7 @@ app.delete('/:id', async (c) => {
     WHERE l.id = ${id} AND (l.owner_id = ${userId} OR lm.role = 'owner')
   `
   if (!list) return c.json({ error: 'Not found' }, 404)
+  if (list.is_inbox) return c.json({ error: 'The inbox cannot be deleted' }, 400)
 
   await broadcastToListMembers(id, { type: 'list.deleted', data: { id } }).catch(() => {})
   await sql`DELETE FROM lists WHERE id = ${id}`
@@ -220,6 +227,7 @@ app.post('/:id/members', async (c) => {
     WHERE l.id = ${id} AND (l.owner_id = ${userId} OR lm.role = 'owner')
   `
   if (!list) return c.json({ error: 'Not found or not owner' }, 404)
+  if (list.is_inbox) return c.json({ error: 'The inbox cannot be shared' }, 400)
 
   const [invitee] = await sql`SELECT * FROM users WHERE email = ${email.toLowerCase()}`
   if (!invitee) return c.json({ error: 'User not found' }, 404)

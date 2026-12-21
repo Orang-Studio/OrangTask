@@ -5,6 +5,8 @@ import { resolvePrefs } from '../services/notificationPrefs.js'
 import { importKeepNotes, type KeepNote } from '../services/keepImport.js'
 import { publishToUser } from '../ws/pubsub.js'
 import { firstError, textField, urlField } from '../lib/validate.js'
+import { BackupError, exportAccount, importAccount } from '../services/backup.js'
+import { validTimezone } from '../lib/timezone.js'
 import type { AppEnv } from '../types.js'
 
 const app = new Hono<AppEnv>()
@@ -12,11 +14,12 @@ app.use('*', authMiddleware)
 
 app.patch('/', async (c) => {
   const userId = c.get('userId')
-  const { name, avatar_url } = await c.req.json()
+  const { name, avatar_url, timezone } = await c.req.json()
 
   const invalid = firstError(
     textField(name, 'name', 200),
     urlField(avatar_url, 'avatar_url'),
+    timezone === undefined || validTimezone(timezone) ? null : 'timezone is not valid',
   )
   if (invalid) return c.json({ error: invalid }, 400)
 
@@ -24,9 +27,10 @@ app.patch('/', async (c) => {
     UPDATE users SET
       name = COALESCE(${name ?? null}, name),
       avatar_url = COALESCE(${avatar_url ?? null}, avatar_url),
+      timezone = COALESCE(${timezone ?? null}, timezone),
       updated_at = now()
     WHERE id = ${userId}
-    RETURNING id, email, name, avatar_url, created_at
+    RETURNING id, email, name, avatar_url, timezone, created_at
   `
   return c.json({ user })
 })
@@ -51,22 +55,22 @@ app.delete('/', async (c) => {
 })
 
 app.get('/export', async (c) => {
-  const userId = c.get('userId')
-
-  const [user] = await sql`SELECT id, email, name, avatar_url, created_at FROM users WHERE id = ${userId}`
-  const lists = await sql`SELECT * FROM lists WHERE owner_id = ${userId}`
-  const tasks = await sql`
-    SELECT t.* FROM tasks t
-    JOIN lists l ON l.id = t.list_id
-    WHERE l.owner_id = ${userId}
-  `
-  const tags = await sql`SELECT * FROM tags WHERE owner_id = ${userId}`
-  const webhooks = await sql`SELECT id, name, url, direction, events, enabled, created_at FROM webhooks WHERE user_id = ${userId}`
-
   c.header('Content-Disposition', 'attachment; filename="orangtask-export.json"')
   c.header('Content-Type', 'application/json')
+  return c.body(JSON.stringify(await exportAccount(c.get('userId')), null, 2))
+})
 
-  return c.body(JSON.stringify({ user, lists, tasks, tags, webhooks }, null, 2))
+app.post('/import/orangtask', async (c) => {
+  const userId = c.get('userId')
+  const data = await c.req.json().catch(() => null)
+  try {
+    const { newLists, ...result } = await importAccount(userId, data)
+    for (const list of newLists) publishToUser(userId, { type: 'list.updated', data: list }).catch(() => {})
+    return c.json(result)
+  } catch (err) {
+    if (err instanceof BackupError) return c.json({ error: err.message }, 400)
+    throw err
+  }
 })
 
 app.post('/pin', async (c) => {

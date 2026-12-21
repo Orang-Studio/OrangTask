@@ -41,6 +41,8 @@ export interface PushPayload {
   type?: string
 
   taskId?: string
+  listId?: string
+  remindAt?: string
   notificationId?: string
 }
 

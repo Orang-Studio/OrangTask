@@ -2,7 +2,7 @@ import { Context, Next } from 'hono'
 import { getCookie } from 'hono/cookie'
 import sql from '../db/client.js'
 import { API_KEY_PREFIX, hashApiKey, legacyHashApiKey } from '../services/apiKeys.js'
-import type { AppEnv } from '../types.js'
+import type { AppEnv, AppUser } from '../types.js'
 
 async function authenticateApiKey(c: Context<AppEnv>, token: string): Promise<boolean> {
   const keyHash = hashApiKey(token)
@@ -24,12 +24,23 @@ async function authenticateApiKey(c: Context<AppEnv>, token: string): Promise<bo
     sql`UPDATE api_keys SET last_used_at = now() WHERE id = ${row.key_id}`.catch(() => {})
   }
 
+  c.set('viaApiKey', true)
   c.set('userId', row.uid)
   c.set('user', { id: row.uid, email: row.email, name: row.name, avatar_url: row.avatar_url })
   return true
 }
 
+// set only by the mcp endpoint, requests from outside cannot reach env
+export interface InternalAuth { internalUser: AppUser }
+
 export async function authMiddleware(c: Context<AppEnv>, next: Next) {
+  const internal = (c.env as unknown as InternalAuth | undefined)?.internalUser
+  if (internal) {
+    c.set('userId', internal.id)
+    c.set('user', internal)
+    return next()
+  }
+
   const token = getCookie(c, 'session') || c.req.header('Authorization')?.replace('Bearer ', '')
 
   if (!token) {
@@ -42,7 +53,7 @@ export async function authMiddleware(c: Context<AppEnv>, next: Next) {
   }
 
   const [session] = await sql`
-    SELECT s.*, u.id as uid, u.email, u.name, u.avatar_url
+    SELECT s.*, u.id as uid, u.email, u.name, u.avatar_url, u.timezone
     FROM sessions s
     JOIN users u ON u.id = s.user_id
     WHERE s.token = ${token}
@@ -59,6 +70,7 @@ export async function authMiddleware(c: Context<AppEnv>, next: Next) {
     email: session.email,
     name: session.name,
     avatar_url: session.avatar_url,
+    timezone: session.timezone,
     is_guest: typeof session.email === 'string' && session.email.endsWith('@guest.orangtask.local'),
   })
 

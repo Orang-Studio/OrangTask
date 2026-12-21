@@ -3,6 +3,7 @@ import { publishToUser } from '../ws/pubsub.js'
 import { sendNotificationEmail } from './email.js'
 import { sendWebPush } from './push.js'
 import { sendFcm } from './fcm.js'
+import { defaultTimezone, formatInZone } from '../lib/timezone.js'
 import { resolvePrefs } from './notificationPrefs.js'
 
 export async function createNotification(
@@ -25,9 +26,11 @@ export async function createNotification(
     const pref = resolvePrefs(u?.notification_prefs)[type] || { push: true, email: false }
     const url = metadata?.task_id ? '/today' : '/'
     const taskId = metadata?.task_id ? String(metadata.task_id) : undefined
+    const listId = metadata?.list_id ? String(metadata.list_id) : undefined
+    const remindAt = metadata?.remind_at ? String(metadata.remind_at) : undefined
     if (pref.push) {
       sendWebPush(userId, { title, body, url, type }).catch(() => {})
-      sendFcm(userId, { title, body, url, type, taskId, notificationId: notif.id }).catch(() => {})
+      sendFcm(userId, { title, body, url, type, taskId, listId, remindAt, notificationId: notif.id }).catch(() => {})
     }
     if (pref.email && u?.email) sendNotificationEmail(u.email, title, body).catch(() => {})
   } catch (err) {
@@ -41,11 +44,12 @@ export async function startDueSoonJob() {
   const check = async () => {
     try {
       const tasks = await sql`
-        SELECT t.*, u.email, u.id as user_id_field
+        SELECT t.*, u.timezone, u.email, u.id as user_id_field
         FROM tasks t
         JOIN users u ON u.id = ANY(t.assignee_ids) OR u.id = t.created_by
         WHERE t.due_date BETWEEN now() AND now() + interval '1 hour 5 minutes'
           AND t.status != 'done'
+          AND t.remind_at IS NULL
           AND NOT EXISTS (
             SELECT 1 FROM notifications n
             WHERE n.user_id = u.id
@@ -61,7 +65,7 @@ export async function startDueSoonJob() {
           task.user_id_field,
           'task_due_soon',
           `Task due soon: ${task.title}`,
-          `Due at ${new Date(task.due_date).toLocaleTimeString()}`,
+          `Due at ${formatInZone(task.due_date, task.timezone || defaultTimezone()).slice(11, 16)}`,
           { task_id: task.id }
         )
       }

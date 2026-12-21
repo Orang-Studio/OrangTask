@@ -1,0 +1,211 @@
+import { describe, expect, test } from 'bun:test'
+import { createHash, randomBytes } from 'crypto'
+
+// needs a running server with a throwaway database
+const BASE = process.env.INTEGRATION_TEST_URL
+const suite = BASE ? describe : describe.skip
+
+type Json = Record<string, any>
+
+async function demo(lang = 'en', timezone = 'Europe/Vilnius') {
+  const res = await fetch(`${BASE}/api/auth/demo`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', 'X-Platform': 'android', 'X-Real-IP': randomBytes(8).toString('hex') },
+    body: JSON.stringify({ lang, timezone }),
+  })
+  const data = await res.json() as Json
+  const api = async (path: string, method = 'GET', body?: unknown) => {
+    const r = await fetch(`${BASE}/api${path}`, {
+      method,
+      headers: { Authorization: `Bearer ${data.access_token}`, 'Content-Type': 'application/json' },
+      body: body === undefined ? undefined : JSON.stringify(body),
+    })
+    return { status: r.status, data: await r.json() as Json }
+  }
+  return { user: data.user, api }
+}
+
+suite('inbox', () => {
+  test('a task without a list stays out of the users lists', async () => {
+    const { api } = await demo()
+    const due = new Date().toISOString()
+    const { status, data } = await api('/tasks', 'POST', { title: 'loose', due_date: due })
+    expect(status).toBe(201)
+    const { data: all } = await api('/lists?inbox=1')
+    const inbox = all.lists.find((l: Json) => l.is_inbox)
+    expect(data.task.list_id).toBe(inbox.id)
+    expect(all.lists.filter((l: Json) => l.is_inbox)).toHaveLength(1)
+    const { data: today } = await api('/tasks?smart=today')
+    expect(today.tasks.some((t: Json) => t.title === 'loose')).toBe(true)
+    expect((await api(`/lists/${inbox.id}`, 'DELETE')).status).toBe(400)
+    expect((await api(`/lists/${inbox.id}`, 'PATCH', { name: 'x' })).status).toBe(400)
+  })
+
+  test('lists keep a new order', async () => {
+    const { api } = await demo()
+    const ids = (await api('/lists?inbox=1')).data.lists.filter((l: Json) => !l.is_inbox).map((l: Json) => l.id).reverse()
+    await api('/lists/reorder', 'PATCH', { items: ids.map((id: string, position: number) => ({ id, position })) })
+    const after = (await api('/lists?inbox=1')).data.lists.filter((l: Json) => !l.is_inbox).map((l: Json) => l.id)
+    expect(after).toEqual(ids)
+  })
+})
+
+suite('recurrence', () => {
+  test('completing a yearly task moves it one year on', async () => {
+    const { api } = await demo()
+    const { data } = await api('/tasks', 'POST', {
+      title: 'yearly', due_date: '2099-03-14T07:00:00Z', remind_at: '2099-03-14T06:30:00Z', recurrence_rule: 'FREQ=YEARLY',
+    })
+    const done = await api(`/tasks/${data.task.id}/complete`, 'POST')
+    expect(done.data.rolled).toBe(true)
+    expect(done.data.task.status).toBe('todo')
+    expect(done.data.task.due_date).toBe('2100-03-14T07:00:00.000Z')
+    expect(done.data.task.remind_at).toBe('2100-03-14T06:30:00.000Z')
+    const patched = await api(`/tasks/${data.task.id}`, 'PATCH', { status: 'done' })
+    expect(patched.data.task.due_date).toBe('2101-03-14T07:00:00.000Z')
+    expect((await api(`/tasks/${data.task.id}`, 'PATCH', { recurrence_rule: 'nope' })).status).toBe(400)
+  })
+})
+
+suite('reminders', () => {
+  test('fires once at the exact time', async () => {
+    const { api } = await demo()
+    const at = new Date(Date.now() + 1500)
+    const { data } = await api('/tasks', 'POST', { title: 'ring', remind_at: at.toISOString() })
+    await Bun.sleep(13_000)
+    const { data: n } = await api('/notifications')
+    const mine = n.notifications.filter((x: Json) => x.type === 'task_reminder' && x.metadata.task_id === data.task.id)
+    expect(mine).toHaveLength(1)
+    expect(new Date(mine[0].created_at).getTime() - at.getTime()).toBeLessThan(6000)
+  }, 20_000)
+})
+
+suite('backup', () => {
+  test('export and import keep every field', async () => {
+    const a = await demo()
+    const b = await demo('es')
+    const before = (await a.api('/user/export')).data
+    const { status, data } = await b.api('/user/import/orangtask', 'POST', before)
+    expect(status).toBe(200)
+    expect(data.tasks).toBe(before.tasks.length)
+    const after = (await b.api('/user/export')).data
+    const names = (e: Json) => Object.fromEntries(e.lists.map((l: Json) => [l.id, l.name]))
+    const titles = (e: Json) => Object.fromEntries(e.tasks.map((t: Json) => [t.id, t.title]))
+    const shape = (e: Json, t: Json) => ({
+      ...t, id: 0, created_by: 0, list_id: names(e)[t.list_id], parent_id: t.parent_id && titles(e)[t.parent_id],
+    })
+    const sorted = (rows: Json[]) => rows.map((r) => JSON.stringify(r)).sort()
+    const wanted = sorted(before.tasks.map((t: Json) => shape(before, t)))
+    const got = new Set(sorted(after.tasks.map((t: Json) => shape(after, t))))
+    expect(wanted.filter((t) => !got.has(t))).toEqual([])
+    expect(after.scratchpads).toHaveLength(2)
+    expect((await b.api('/user/import/orangtask', 'POST', { hello: 1 })).status).toBe(400)
+  })
+})
+
+suite('connector', () => {
+  const redirect = 'https://claude.ai/api/mcp/auth_callback'
+
+  async function connect(scope = 'tasks:read tasks:write') {
+    const { api } = await demo()
+    const client = await (await fetch(`${BASE}/oauth/register`, {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ client_name: 'Test', redirect_uris: [redirect] }),
+    })).json() as Json
+    const verifier = randomBytes(32).toString('base64url')
+    const query = new URLSearchParams({
+      response_type: 'code', client_id: client.client_id, redirect_uri: redirect, state: 's1', scope,
+      code_challenge: createHash('sha256').update(verifier).digest('base64url'), code_challenge_method: 'S256',
+      resource: `${BASE}/mcp`,
+    })
+    const auth = await fetch(`${BASE}/oauth/authorize?${query}`, { redirect: 'manual' })
+    const request = new URL(auth.headers.get('location')!).searchParams.get('request')
+    const info = await api(`/oauth/requests/${request}`)
+    expect(info.data.host).toBe('claude.ai')
+    const { data } = await api(`/oauth/requests/${request}/approve`, 'POST')
+    const back = new URL(data.url)
+    expect(back.searchParams.get('state')).toBe('s1')
+    expect(back.searchParams.get('iss')).toBe(BASE!)
+    const token = (body: Json) => fetch(`${BASE}/oauth/token`, { method: 'POST', body: new URLSearchParams(body as never) })
+    const exchange = { grant_type: 'authorization_code', code: back.searchParams.get('code'), client_id: client.client_id, redirect_uri: redirect }
+    return { api, client, token, exchange, verifier }
+  }
+
+  const rpc = async (token: string, method: string, params: Json = {}) => {
+    const res = await fetch(`${BASE}/mcp`, {
+      method: 'POST',
+      headers: {
+        Authorization: `Bearer ${token}`, 'Content-Type': 'application/json',
+        Accept: 'application/json, text/event-stream', 'MCP-Protocol-Version': '2025-11-25',
+      },
+      body: JSON.stringify({ jsonrpc: '2.0', id: 1, method, params }),
+    })
+    const raw = await res.text()
+    const line = raw.split('\n').find((l) => l.startsWith('data: {'))
+    return JSON.parse(line ? line.slice(6) : raw) as Json
+  }
+  const tool = async (token: string, name: string, args: Json = {}) => {
+    const { result } = await rpc(token, 'tools/call', { name, arguments: args })
+    return { error: result.isError, value: result.isError ? result.content[0].text : JSON.parse(result.content[0].text) }
+  }
+
+  test('asks for sign in and publishes metadata', async () => {
+    const res = await fetch(`${BASE}/mcp`, { method: 'POST' })
+    expect(res.status).toBe(401)
+    const url = /resource_metadata="([^"]+)"/.exec(res.headers.get('www-authenticate')!)![1]
+    const meta = await (await fetch(url)).json() as Json
+    expect(meta.resource).toBe(`${BASE}/mcp`)
+    const as = await (await fetch(`${meta.authorization_servers[0]}/.well-known/oauth-authorization-server`)).json() as Json
+    expect(as.code_challenge_methods_supported).toEqual(['S256'])
+  })
+
+  test('full flow with task tools', async () => {
+    const { token, exchange, verifier, client, api } = await connect()
+    expect((await token({ ...exchange, code_verifier: 'x'.repeat(43) })).status).toBe(400)
+    const tokens = await (await token({ ...exchange, code_verifier: verifier })).json() as Json
+    const list = await rpc(tokens.access_token, 'tools/list')
+    expect(list.result.tools).toHaveLength(11)
+
+    const made = await tool(tokens.access_token, 'create_task', {
+      title: 'Birthday', due_date: '2099-07-01T09:00', remind_at: '2099-07-01T08:45', recurrence_rule: 'FREQ=YEARLY',
+    })
+    expect(made.value.due_date).toBe('2099-07-01T09:00:00+03:00')
+    expect(made.value.remind_at).toBe('2099-07-01T08:45:00+03:00')
+    const edited = await tool(tokens.access_token, 'update_task', { id: made.value.id, remind_at: '2099-07-01T07:00' })
+    expect(edited.value.remind_at).toBe('2099-07-01T07:00:00+03:00')
+    const done = await tool(tokens.access_token, 'complete_task', { id: made.value.id })
+    expect(done.value.due_date).toBe('2100-07-01T09:00:00+03:00')
+    expect((await tool(tokens.access_token, 'delete_task', { id: made.value.id })).error).toBeFalsy()
+    expect((await tool(tokens.access_token, 'get_task', { id: made.value.id })).error).toBe(true)
+
+    // connector tokens never open the normal api
+    expect((await fetch(`${BASE}/api/lists`, { headers: { Authorization: `Bearer ${tokens.access_token}` } })).status).toBe(401)
+
+    const next = await (await token({ grant_type: 'refresh_token', refresh_token: tokens.refresh_token, client_id: client.client_id })).json() as Json
+    expect((await tool(next.access_token, 'list_lists')).value.length).toBe(4)
+
+    const { data } = await api('/oauth/grants')
+    await api(`/oauth/grants/${data.grants[0].id}`, 'DELETE')
+    expect((await fetch(`${BASE}/mcp`, { method: 'POST', headers: { Authorization: `Bearer ${next.access_token}` } })).status).toBe(401)
+  })
+
+  test('a replayed code closes the connection', async () => {
+    const { token, exchange, verifier } = await connect()
+    const tokens = await (await token({ ...exchange, code_verifier: verifier })).json() as Json
+    expect((await token({ ...exchange, code_verifier: verifier })).status).toBe(400)
+    expect((await fetch(`${BASE}/mcp`, { method: 'POST', headers: { Authorization: `Bearer ${tokens.access_token}` } })).status).toBe(401)
+  })
+
+  test('read only access has no write tools', async () => {
+    const { token, exchange, verifier } = await connect('tasks:read')
+    const tokens = await (await token({ ...exchange, code_verifier: verifier })).json() as Json
+    const { result } = await rpc(tokens.access_token, 'tools/list')
+    expect(result.tools.map((t: Json) => t.name).sort()).toEqual(['get_task', 'list_lists', 'list_tags', 'list_tasks', 'search_tasks'])
+  })
+
+  test('unknown redirect addresses are refused', async () => {
+    const { client } = await connect()
+    const res = await fetch(`${BASE}/oauth/authorize?client_id=${client.client_id}&redirect_uri=https://evil.example/cb&response_type=code`, { redirect: 'manual' })
+    expect(res.status).toBe(400)
+  })
+})

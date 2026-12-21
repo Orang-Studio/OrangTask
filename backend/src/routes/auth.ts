@@ -9,6 +9,8 @@ import { rateLimit } from '../middleware/rateLimit.js'
 import { authMiddleware } from '../middleware/auth.js'
 import { nativePlatform, type NativePlatform } from '../lib/platform.js'
 import { createSessionTokens, InvalidSessionError, validCompanionDeviceId } from '../services/sessionTokens.js'
+import { createDemoUser } from '../services/demo.js'
+import { defaultTimezone, validTimezone } from '../lib/timezone.js'
 import type { AppEnv } from '../types.js'
 
 const app = new Hono<AppEnv>()
@@ -563,6 +565,18 @@ app.post('/guest', rateLimit({ windowMs: 60000, max: 10, keyPrefix: 'guest' }), 
     },
     ...nativeTokens(c, accessToken, refreshToken),
   })
+})
+
+// throwaway account filled with samples
+app.post('/demo', rateLimit({ windowMs: 60000, max: 5, keyPrefix: 'demo' }), async (c) => {
+  const { lang, timezone } = await c.req.json().catch(() => ({}))
+  const user = await createDemoUser(lang, validTimezone(timezone) ? timezone : defaultTimezone())
+  const { accessToken, refreshToken } = await createTokenPair(user.id)
+  setAuthCookies(c, accessToken, refreshToken)
+  return c.json({
+    user: { id: user.id, email: user.email, name: user.name, avatar_url: user.avatar_url, is_guest: true, timezone: user.timezone },
+    ...nativeTokens(c, accessToken, refreshToken),
+  }, 201)
 })
 
 app.get('/verify-email', async (c) => {

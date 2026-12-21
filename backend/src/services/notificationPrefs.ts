@@ -1,4 +1,5 @@
 export const NOTIFICATION_TYPES = [
+  'task_reminder',
   'task_due_soon',
   'task_assigned',
   'list_shared',
@@ -9,6 +10,7 @@ export type NotifType = (typeof NOTIFICATION_TYPES)[number]
 export type ChannelPrefs = Record<string, { push: boolean; email: boolean }>
 
 export const DEFAULT_PREFS: ChannelPrefs = {
+  task_reminder: { push: true, email: false },
   task_due_soon: { push: true, email: true },
   task_assigned: { push: true, email: false },
   list_shared: { push: true, email: false },

@@ -15,6 +15,10 @@ import {
   textField,
   uuidField,
 } from '../lib/validate.js'
+import { recurrenceError } from '../lib/recurrence.js'
+import { getInboxId } from '../services/inbox.js'
+import { finishTask, userTimezone } from '../services/taskCompletion.js'
+import { syncReminder } from '../services/reminders.js'
 import type { AppEnv } from '../types.js'
 
 const app = new Hono<AppEnv>()
@@ -58,6 +62,9 @@ app.get('/', async (c) => {
   const { limit, offset } = pageParams(c.req.query())
 
   let tasks
+  const tz = smart === 'today' || smart === 'week' || smart === 'overdue' ? await userTimezone(userId) : 'UTC'
+  const dayStart = sql`(date_trunc('day', now() AT TIME ZONE ${tz}) AT TIME ZONE ${tz})`
+  const dayEnd = sql`((date_trunc('day', now() AT TIME ZONE ${tz}) + interval '1 day') AT TIME ZONE ${tz})`
 
   if (smart === 'today') {
     tasks = await sql`
@@ -70,7 +77,7 @@ app.get('/', async (c) => {
       LEFT JOIN users au ON au.id = t.assigned_to
       WHERE (l.owner_id = ${userId} OR lm.user_id = ${userId})
         AND t.status != 'done'
-        AND (t.due_date::date = CURRENT_DATE OR t.start_date::date = CURRENT_DATE)
+        AND ((t.due_date >= ${dayStart} AND t.due_date < ${dayEnd}) OR (t.start_date >= ${dayStart} AND t.start_date < ${dayEnd}))
         AND t.parent_id IS NULL
       GROUP BY t.id, au.id
       ORDER BY t.position, t.due_date
@@ -104,7 +111,7 @@ app.get('/', async (c) => {
       LEFT JOIN users au ON au.id = t.assigned_to
       WHERE (l.owner_id = ${userId} OR lm.user_id = ${userId})
         AND t.status != 'done'
-        AND t.due_date BETWEEN CURRENT_DATE AND CURRENT_DATE + interval '7 days'
+        AND t.due_date BETWEEN ${dayStart} AND ${dayStart} + interval '7 days'
         AND t.parent_id IS NULL
       GROUP BY t.id, au.id
       ORDER BY t.due_date, t.position
@@ -148,7 +155,7 @@ app.get('/', async (c) => {
       LEFT JOIN users au ON au.id = t.assigned_to
       WHERE (l.owner_id = ${userId} OR lm.user_id = ${userId})
         AND t.status != 'done'
-        AND t.due_date < CURRENT_DATE
+        AND t.due_date < ${dayStart}
         AND t.parent_id IS NULL
       GROUP BY t.id, au.id
       ORDER BY t.due_date, t.position
@@ -232,11 +239,11 @@ async function notifyAssignees(
 app.post('/', async (c) => {
   const userId = c.get('userId')
   const body = await c.req.json()
-  const { list_id, title, notes, priority, due_date, start_date, parent_id, recurrence_rule } = body
+  const { title, notes, priority, due_date, start_date, remind_at, parent_id, recurrence_rule } = body
   const assignee_ids = normalizeAssignees(body)
   const assigned_to = assignee_ids?.[0] ?? null
 
-  if (!list_id || !title) return c.json({ error: 'list_id and title required' }, 400)
+  if (!title) return c.json({ error: 'title required' }, 400)
 
   const invalid = firstError(
     textField(title, 'title', MAX.title, { required: true }),
@@ -244,10 +251,21 @@ app.post('/', async (c) => {
     textField(recurrence_rule, 'recurrence_rule', MAX.recurrenceRule),
     enumField(priority, 'priority', PRIORITIES),
     dateField(due_date, 'due_date'),
+    recurrenceError(recurrence_rule),
     dateField(start_date, 'start_date'),
+    dateField(remind_at, 'remind_at'),
+    uuidField(body.list_id, 'list_id'),
     uuidField(parent_id, 'parent_id'),
   )
   if (invalid) return c.json({ error: invalid }, 400)
+
+  let list_id: string = body.list_id
+  if (!list_id && parent_id) {
+    const [parent] = await sql`SELECT list_id FROM tasks WHERE id = ${parent_id}`
+    if (!parent) return c.json({ error: 'Not found' }, 404)
+    list_id = parent.list_id
+  }
+  if (!list_id) list_id = await getInboxId(userId)
 
   const role = await getListRole(userId, list_id)
   if (!role) return c.json({ error: 'Not found' }, 404)
@@ -269,11 +287,11 @@ app.post('/', async (c) => {
   `
 
   const [task] = await sql`
-    INSERT INTO tasks (list_id, parent_id, created_by, assigned_to, assignee_ids, title, notes, priority, due_date, start_date, position, recurrence_rule)
+    INSERT INTO tasks (list_id, parent_id, created_by, assigned_to, assignee_ids, title, notes, priority, due_date, start_date, remind_at, position, recurrence_rule)
     VALUES (
       ${list_id}, ${parent_id || null}, ${userId}, ${assigned_to}, ${assignee_ids ?? []},
       ${title}, ${notes || null}, ${priority || 'none'},
-      ${due_date || null}, ${start_date || null}, ${maxPos.pos},
+      ${due_date || null}, ${start_date || null}, ${remind_at || null}, ${maxPos.pos},
       ${recurrence_rule || null}
     )
     RETURNING *
@@ -285,6 +303,7 @@ app.post('/', async (c) => {
   })
 
   broadcastToListMembers(list_id, { type: 'task.created', data: task }).catch(() => {})
+  syncReminder(task)
   fireWebhooks(userId, 'task.created', task).catch(() => {})
 
   return c.json({ task }, 201)
@@ -340,6 +359,20 @@ app.patch('/reorder', async (c) => {
   return c.json({ ok: true, updated: updated.length })
 })
 
+app.get('/:id', async (c) => {
+  const id = c.req.param('id')
+  if (uuidField(id, 'id')) return c.json({ error: 'Not found' }, 404)
+  const task = await canAccessTask(c.get('userId'), id)
+  if (!task) return c.json({ error: 'Not found' }, 404)
+  const [extra] = await sql`
+    SELECT l.name as list_name, (SELECT COUNT(*) FROM tasks sub WHERE sub.parent_id = ${id}) as subtask_count,
+      (SELECT ARRAY_AGG(tg.name ORDER BY tg.id) FROM task_tags tt JOIN tags tg ON tg.id = tt.tag_id WHERE tt.task_id = ${id}) as tag_names,
+      (SELECT ARRAY_AGG(tg.id ORDER BY tg.id) FROM task_tags tt JOIN tags tg ON tg.id = tt.tag_id WHERE tt.task_id = ${id}) as tag_ids
+    FROM lists l WHERE l.id = ${task.list_id}
+  `
+  return c.json({ task: { ...task, ...extra } })
+})
+
 app.patch('/:id', async (c) => {
   const userId = c.get('userId')
   const id = c.req.param('id')
@@ -353,7 +386,9 @@ app.patch('/:id', async (c) => {
 
     enumField(body.status, 'status', STATUSES),
     dateField(body.due_date, 'due_date'),
+    recurrenceError(body.recurrence_rule),
     dateField(body.start_date, 'start_date'),
+    dateField(body.remind_at, 'remind_at'),
     uuidField(body.parent_id, 'parent_id'),
   )
   if (invalid) return c.json({ error: invalid }, 400)
@@ -404,7 +439,11 @@ app.patch('/:id', async (c) => {
     }
   }
 
-  const allowed = ['title', 'notes', 'priority', 'status', 'due_date', 'start_date', 'assigned_to', 'assignee_ids', 'position', 'parent_id', 'recurrence_rule']
+  const finishing = body.status === 'done' && task.status !== 'done'
+  if (finishing) delete body.status
+  for (const key of ['due_date', 'start_date', 'remind_at']) if (body[key] === '') body[key] = null
+
+  const allowed = ['title', 'notes', 'priority', 'status', 'due_date', 'start_date', 'remind_at', 'assigned_to', 'assignee_ids', 'position', 'parent_id', 'recurrence_rule']
 
   const sets: string[] = ['updated_at = now()']
   const values: unknown[] = []
@@ -424,13 +463,19 @@ app.patch('/:id', async (c) => {
     idx++
   }
 
-  if (values.length === 0) return c.json({ task })
+  if (values.length === 0 && !finishing) return c.json({ task })
 
-  values.push(id)
-  const [updated] = await sql.unsafe(
-    `UPDATE tasks SET ${sets.join(', ')} WHERE id = $${idx} RETURNING *`,
-    values as never[]
-  )
+  if ('remind_at' in body) sets.push('reminder_sent_at = null')
+  if ('status' in body && body.status !== 'done') sets.push('completed_at = null')
+  let updated = task
+  if (values.length > 0) {
+    values.push(id)
+    ;[updated] = await sql.unsafe(
+      `UPDATE tasks SET ${sets.join(', ')} WHERE id = $${idx} RETURNING *`,
+      values as never[]
+    )
+  }
+  if (finishing) updated = (await finishTask(updated, userId)).task
 
   const before = new Set<string>(task.assignee_ids ?? [])
   const newlyAssigned = (assignees ?? []).filter((a) => !before.has(a))
@@ -438,6 +483,7 @@ app.patch('/:id', async (c) => {
 
   broadcastToListMembers(task.list_id, { type: 'task.updated', data: updated }).catch(() => {})
   fireWebhooks(userId, 'task.updated', updated).catch(() => {})
+  syncReminder(updated, task)
 
   return c.json({ task: updated })
 })
@@ -454,6 +500,7 @@ app.delete('/:id', async (c) => {
 
   broadcastToListMembers(task.list_id, { type: 'task.deleted', data: { id } }).catch(() => {})
   fireWebhooks(userId, 'task.deleted', task).catch(() => {})
+  syncReminder({ ...task, remind_at: null } as never, task)
 
   return c.json({ ok: true })
 })
@@ -466,11 +513,7 @@ app.post('/:id/complete', async (c) => {
   if (!task) return c.json({ error: 'Not found' }, 404)
   if (task.my_role === 'viewer') return c.json({ error: 'Viewers cannot complete tasks' }, 403)
 
-  const [updated] = await sql`
-    UPDATE tasks SET status = 'done', completed_at = now(), updated_at = now()
-    WHERE id = ${id}
-    RETURNING *
-  `
+  const { task: updated, rolled } = await finishTask(task, userId)
 
   const [list] = await sql`SELECT * FROM lists WHERE id = ${task.list_id}`
   if (list.owner_id !== userId) {
@@ -485,8 +528,9 @@ app.post('/:id/complete', async (c) => {
 
   broadcastToListMembers(task.list_id, { type: 'task.updated', data: updated }).catch(() => {})
   fireWebhooks(userId, 'task.completed', updated).catch(() => {})
+  syncReminder(updated, task)
 
-  return c.json({ task: updated })
+  return c.json({ task: updated, rolled })
 })
 
 app.post('/:id/uncomplete', async (c) => {
@@ -504,6 +548,7 @@ app.post('/:id/uncomplete', async (c) => {
   `
 
   broadcastToListMembers(task.list_id, { type: 'task.updated', data: updated }).catch(() => {})
+  syncReminder(updated, task)
   return c.json({ task: updated })
 })
 

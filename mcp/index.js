@@ -51,6 +51,8 @@ const slimTask = (t) => ({
   status: t.status,
   priority: t.priority,
   due_date: t.due_date,
+  remind_at: t.remind_at,
+  recurrence_rule: t.recurrence_rule,
   list_id: t.list_id,
   list_name: t.list_name,
   assignee: t.assignee_name,
@@ -59,7 +61,7 @@ const slimTask = (t) => ({
   notes: t.notes ? String(t.notes).slice(0, 300) : undefined,
 })
 
-const server = new McpServer({ name: 'orangtask', version: '0.2.0' })
+const server = new McpServer({ name: 'orangtask', version: '0.3.0' })
 
 server.registerTool(
   'list_tasks',
@@ -117,10 +119,10 @@ server.registerTool(
   {
     title: 'Create task',
     description:
-      'Add a task to a list. list_id is required, get one from list_lists. ' +
+      'Add a task. Without list_id it goes to the inbox, outside all lists. ' +
       'Pass parent_id to nest the new task under an existing one as a subtask.',
     inputSchema: {
-      list_id: z.string(),
+      list_id: z.string().optional(),
       title: z.string(),
       parent_id: z
         .string()
@@ -130,6 +132,7 @@ server.registerTool(
       priority: z.enum(['none', 'low', 'medium', 'high']).optional(),
       due_date: z.string().optional().describe('ISO 8601 timestamp'),
       start_date: z.string().optional().describe('ISO 8601 timestamp'),
+      remind_at: z.string().optional().describe('ISO 8601 timestamp of the exact reminder'),
       assigned_to: z.string().optional().describe('user id, must be a member of the list'),
       recurrence_rule: z.string().optional().describe('RRULE string'),
     },
@@ -157,6 +160,7 @@ server.registerTool(
       status: z.enum(['todo', 'doing', 'done']).optional(),
       due_date: z.string().nullable().optional(),
       start_date: z.string().nullable().optional(),
+      remind_at: z.string().nullable().optional(),
       assigned_to: z.string().nullable().optional(),
       recurrence_rule: z.string().nullable().optional(),
     },
@@ -205,7 +209,7 @@ server.registerTool(
     inputSchema: {},
   },
   wrap(async () => {
-    const { lists } = await api('/lists')
+    const { lists } = await api('/lists?inbox=1')
     return (lists || []).map((l) => ({
       id: l.id,
       name: l.name,
