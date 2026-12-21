@@ -98,7 +98,7 @@ android {
 // existing sources with one entry point removed, so every compiler sees the
 // same files. Sync tracks changes and deletes stale staged files on rebuild.
 val sharedWatchSources by tasks.registering(Sync::class) {
-    from("../app/src/main/java") { exclude("**/MainActivity.kt") }
+    from(files("../app/src/main/java", "../app/src/full/java")) { exclude("**/MainActivity.kt") }
     into(layout.buildDirectory.dir("generated/sharedWatchSources"))
 }
 kotlin.sourceSets.getByName("main").kotlin.srcDir(sharedWatchSources.map { it.destinationDir })

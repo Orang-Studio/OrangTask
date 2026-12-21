@@ -1,0 +1,6 @@
+First F-Droid release.
+
+* No Google libraries, remote changes are fetched every 15 minutes
+* Exact reminders that ring and vibrate while the phone is locked
+* Demo account from the sign-in screen
+* Spanish translation

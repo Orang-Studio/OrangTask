@@ -53,17 +53,23 @@ jobs:
             VERSION_ARGS+=("-PversionCode=$((MAJOR * 10000 + MINOR * 100 + PATCH))")
           fi
 
-          ./gradlew --no-daemon :app:assembleRelease :app:bundleRelease \
+          ./gradlew --no-daemon :app:assembleFullRelease :app:bundleFullRelease \
             "${VERSION_ARGS[@]}" \
             -Pandroid.injected.signing.store.file="$(pwd)/app/release.jks" \
             -Pandroid.injected.signing.store.password="$STORE_PASSWORD" \
             -Pandroid.injected.signing.key.alias="$KEY_ALIAS" \
             -Pandroid.injected.signing.key.password="$KEY_PASSWORD"
 
+      - name: Build F-Droid flavor
+        working-directory: android
+        run: |
+          ./gradlew --no-daemon :app:assembleFossRelease
+          ! "$(find "$ANDROID_HOME/build-tools" -name dexdump -type f | sort -V | tail -1)" app/build/outputs/apk/foss/release/app-foss-release-unsigned.apk | grep -E "Class descriptor.*L(com/google/firebase|com/google/android/gms)"
+
       - name: Verify APK signature
         run: |
           APKSIGNER=$(find "$ANDROID_HOME/build-tools" -name apksigner -type f | sort -V | tail -1)
-          APK=android/app/build/outputs/apk/release/app-release.apk
+          APK=android/app/build/outputs/apk/full/release/app-full-release.apk
           "$APKSIGNER" verify --print-certs "$APK"
           ACTUAL=$("$APKSIGNER" verify --print-certs "$APK" | grep -oiE 'SHA-256 digest: [0-9a-f]+' | head -1 | awk '{print $NF}')
           EXPECTED=$(echo "$SIGNER_SHA256" | tr -d ':' | tr 'A-Z' 'a-z')
@@ -76,9 +82,9 @@ jobs:
         id: prepare
         run: |
           APK_NAME="OrangTask-${GITHUB_REF_NAME#v}.apk"
-          cp android/app/build/outputs/apk/release/app-release.apk "$APK_NAME"
+          cp android/app/build/outputs/apk/full/release/app-full-release.apk "$APK_NAME"
           echo "apk_name=$APK_NAME" >> "$GITHUB_OUTPUT"
-          MAPPING=android/app/build/outputs/mapping/release/mapping.txt
+          MAPPING=android/app/build/outputs/mapping/fullRelease/mapping.txt
           if [ -f "$MAPPING" ]; then
             cp "$MAPPING" "OrangTask-${GITHUB_REF_NAME#v}-mapping.txt"
           fi
@@ -97,7 +103,7 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: play-bundle
-          path: android/app/build/outputs/bundle/release/app-release.aab
+          path: android/app/build/outputs/bundle/fullRelease/app-full-release.aab
           retention-days: 30
 
       - name: Wipe signing material

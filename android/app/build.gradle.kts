@@ -30,6 +30,18 @@ android {
         buildConfigField("boolean", "IS_WEAR_APP", "false")
     }
 
+    flavorDimensions += "dist"
+    productFlavors {
+        create("full") { dimension = "dist" }
+        // no proprietary libraries, for f-droid
+        create("foss") { dimension = "dist" }
+    }
+
+    dependenciesInfo {
+        // google-only encrypted block
+        includeInApk = false
+    }
+
     signingConfigs {
         if (keystoreProps.isNotEmpty()) {
             create("release") {
@@ -46,11 +58,8 @@ android {
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
-            signingConfig = if (keystoreProps.isNotEmpty()) {
-                signingConfigs.getByName("release")
-            } else {
-                signingConfigs.getByName("debug")
-            }
+            // unsigned without keystore.properties, f-droid signs itself
+            signingConfig = if (keystoreProps.isNotEmpty()) signingConfigs.getByName("release") else null
         }
     }
 
@@ -69,6 +78,8 @@ android {
         resources.excludes += "/META-INF/{AL2.0,LGPL2.1}"
     }
 }
+
+tasks.matching { it.name.startsWith("processFoss") && it.name.endsWith("GoogleServices") }.configureEach { enabled = false }
 
 dependencies {
     implementation(libs.androidx.core.ktx)
@@ -102,12 +113,12 @@ dependencies {
     ksp(libs.room.compiler)
     implementation(libs.work.runtime)
     implementation(libs.glance.appwidget)
-    implementation(libs.wearable.services)
-    implementation("org.jetbrains.kotlinx:kotlinx-coroutines-play-services:1.9.0")
+    "fullImplementation"(libs.wearable.services)
+    "fullImplementation"("org.jetbrains.kotlinx:kotlinx-coroutines-play-services:1.9.0")
     implementation(libs.hilt.work)
     ksp(libs.hilt.work.compiler)
     implementation(libs.coil.compose)
-    implementation(platform(libs.firebase.bom))
-    implementation(libs.firebase.messaging)
+    "fullImplementation"(platform(libs.firebase.bom))
+    "fullImplementation"(libs.firebase.messaging)
 }
 
