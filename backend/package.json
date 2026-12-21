@@ -21,7 +21,7 @@
     "resend": "^4.0.0",
     "rrule": "^2.8.1",
     "uuid": "^14.0.1",
-    "web-push": "^3.6.7"
+    "web-push": "^4.0.0"
   },
   "devDependencies": {
     "@types/bcryptjs": "^2.4.6",
