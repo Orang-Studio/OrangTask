@@ -99,6 +99,8 @@ jobs:
   desktop:
     runs-on: ubuntu-latest
     container: archlinux:latest
+    env:
+      TZ: Europe/Vilnius
     permissions:
       contents: read
     steps:
