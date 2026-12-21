@@ -1,0 +1,26 @@
+<resources>
+    <string name="wear_note_title">Note title</string>
+    <string name="wear_edit_note_source">Edit note source</string>
+    <string name="wear_note_source_hint">Markdown source; formatting is preserved.</string>
+    <string name="wear_refresh">Refresh</string>
+    <string name="wear_dismiss">Dismiss</string>
+    <string name="wear_mark_read">Mark read</string>
+    <string name="wear_unread">Unread</string>
+    <string name="wear_open_list">Open list</string>
+    <string name="wear_open_task">Open task</string>
+    <string name="wear_touch_vibration">Touch vibration</string>
+    <string name="wear_watch_theme">Dark colors keep watch text clear and use less display power.</string>
+    <string name="wear_phone_settings">More settings</string>
+    <string name="wear_phone_settings_hint">Manage integrations, webhooks, API keys, imports, exports and account deletion in OrangTask on your phone or at task.oranges.lt.</string>
+    <string name="wear_settings_on_phone">Open settings on phone</string>
+    <string name="wear_opening_phone">Opening on your phone…</string>
+    <string name="wear_phone_opened">Sent to your phone.</string>
+    <string name="wear_phone_open_failed">Could not open your phone. Check that it is connected, or open task.oranges.lt/settings.</string>
+    <string name="wear_sign_out_confirmation">Sign out of OrangTask on this watch?</string>
+    <string name="wear_pin_validation">Enter a PIN with 4 to 6 digits.</string>
+    <string name="wear_remove_pin_confirmation">Remove the app PIN from your account?</string>
+    <string name="wear_allow_watch_notifications">Allow watch notifications</string>
+    <string name="wear_watch_notifications_blocked">Watch notifications are blocked. Allow access to receive reminders here.</string>
+    <string name="wear_watch_notification_settings">Watch notification settings</string>
+    <string name="wear_notification_settings_unavailable">Open the watch system settings to allow OrangTask notifications.</string>
+</resources>

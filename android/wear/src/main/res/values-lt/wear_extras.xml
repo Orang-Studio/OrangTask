@@ -1,0 +1,26 @@
+<resources>
+    <string name="wear_note_title">Užrašo pavadinimas</string>
+    <string name="wear_edit_note_source">Redaguoti užrašo tekstą</string>
+    <string name="wear_note_source_hint">Markdown tekstas; formatavimas išsaugomas.</string>
+    <string name="wear_refresh">Atnaujinti</string>
+    <string name="wear_dismiss">Uždaryti</string>
+    <string name="wear_mark_read">Pažymėti perskaitytu</string>
+    <string name="wear_unread">Neperskaityta</string>
+    <string name="wear_open_list">Atverti sąrašą</string>
+    <string name="wear_open_task">Atverti užduotį</string>
+    <string name="wear_touch_vibration">Lietimo vibracija</string>
+    <string name="wear_watch_theme">Tamsios spalvos padeda įskaityti tekstą ir taupo ekrano energiją.</string>
+    <string name="wear_phone_settings">Daugiau nustatymų</string>
+    <string name="wear_phone_settings_hint">Integracijas, žiniatinklio įvykius, API raktus, importą, eksportą ir paskyros ištrynimą valdykite OrangTask telefone arba task.oranges.lt.</string>
+    <string name="wear_settings_on_phone">Atverti nustatymus telefone</string>
+    <string name="wear_opening_phone">Atveriama telefone…</string>
+    <string name="wear_phone_opened">Išsiųsta į telefoną.</string>
+    <string name="wear_phone_open_failed">Nepavyko atverti telefone. Patikrinkite, ar jis prijungtas, arba atverkite task.oranges.lt/settings.</string>
+    <string name="wear_sign_out_confirmation">Atsijungti nuo OrangTask šiame laikrodyje?</string>
+    <string name="wear_pin_validation">Įveskite PIN kodą iš 4–6 skaitmenų.</string>
+    <string name="wear_remove_pin_confirmation">Pašalinti programos PIN kodą iš jūsų paskyros?</string>
+    <string name="wear_allow_watch_notifications">Leisti laikrodžio pranešimus</string>
+    <string name="wear_watch_notifications_blocked">Laikrodžio pranešimai užblokuoti. Suteikite leidimą, kad čia gautumėte priminimus.</string>
+    <string name="wear_watch_notification_settings">Laikrodžio pranešimų nustatymai</string>
+    <string name="wear_notification_settings_unavailable">Laikrodžio sistemos nustatymuose leiskite OrangTask pranešimus.</string>
+</resources>

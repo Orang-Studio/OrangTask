@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="wear_pairing_title">Phone sign-in</string>
+    <string name="wear_pairing_checking">Checking your phone…</string>
+    <string name="wear_pairing_checking_hint">Your phone will sign this watch in automatically.</string>
+    <string name="wear_pairing_waiting">Waiting for your phone</string>
+    <string name="wear_pairing_waiting_hint">Connect your watch to the Android phone with OrangTask installed.</string>
+    <string name="wear_pairing_sign_in">Sign in on your phone</string>
+    <string name="wear_pairing_sign_in_hint">Sign in to OrangTask on your phone. Your account will appear here automatically.</string>
+    <string name="wear_pairing_unlock">Unlock OrangTask on your phone</string>
+    <string name="wear_pairing_unlock_hint">Unlock OrangTask on your phone to finish signing in on this watch.</string>
+    <string name="wear_pairing_signing_in">Signing in from your phone…</string>
+    <string name="wear_pairing_signing_in_hint">Your phone account is being transferred to this watch.</string>
+    <string name="wear_pairing_connected">Connected to your account</string>
+    <string name="wear_pairing_connected_hint">Opening your tasks…</string>
+    <string name="wear_pairing_open_phone">Open phone app</string>
+    <string name="wear_pairing_opening_phone">Opening phone app…</string>
+    <string name="wear_pairing_phone_opened">Continue on your phone.</string>
+    <string name="wear_pairing_phone_unavailable">Could not open OrangTask on your phone. Check the connection and try again.</string>
+    <string name="wear_manage_login_on_phone">Manage login on phone</string>
+    <string name="wear_manage_login_hint">Your watch uses your phone account. Manage sign-in, sign-out and PIN on your phone.</string>
+</resources>

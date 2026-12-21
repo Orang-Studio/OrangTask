@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="wear_pairing_title">Prisijungimas telefonu</string>
+    <string name="wear_pairing_checking">Tikrinamas telefonas…</string>
+    <string name="wear_pairing_checking_hint">Telefonas automatiškai prijungs šį laikrodį.</string>
+    <string name="wear_pairing_waiting">Laukiama telefono</string>
+    <string name="wear_pairing_waiting_hint">Prijunkite laikrodį prie „Android“ telefono, kuriame įdiegta „OrangTask“.</string>
+    <string name="wear_pairing_sign_in">Prisijunkite telefone</string>
+    <string name="wear_pairing_sign_in_hint">Prisijunkite prie „OrangTask“ telefone. Jūsų paskyra čia atsiras automatiškai.</string>
+    <string name="wear_pairing_unlock">Atrakinkite „OrangTask“ telefone</string>
+    <string name="wear_pairing_unlock_hint">Atrakinkite „OrangTask“ telefone, kad šis laikrodis galėtų prisijungti.</string>
+    <string name="wear_pairing_signing_in">Prisijungiama per telefoną…</string>
+    <string name="wear_pairing_signing_in_hint">Jūsų telefono paskyra perkeliama į šį laikrodį.</string>
+    <string name="wear_pairing_connected">Prisijungta prie paskyros</string>
+    <string name="wear_pairing_connected_hint">Atveriamos jūsų užduotys…</string>
+    <string name="wear_pairing_open_phone">Atverti programėlę telefone</string>
+    <string name="wear_pairing_opening_phone">Atveriama programėlė telefone…</string>
+    <string name="wear_pairing_phone_opened">Tęskite telefone.</string>
+    <string name="wear_pairing_phone_unavailable">Nepavyko atverti „OrangTask“ telefone. Patikrinkite ryšį ir bandykite dar kartą.</string>
+    <string name="wear_manage_login_on_phone">Valdyti prisijungimą telefone</string>
+    <string name="wear_manage_login_hint">Laikrodis naudoja jūsų telefono paskyrą. Prisijungimą, atsijungimą ir PIN valdykite telefone.</string>
+</resources>

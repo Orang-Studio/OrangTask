@@ -1,0 +1,115 @@
+package lt.oranges.orangtask.auth
+
+import android.content.Context
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import dagger.hilt.android.lifecycle.HiltViewModel
+import dagger.hilt.android.qualifiers.ApplicationContext
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.launch
+import lt.oranges.orangtask.core.network.TokenStore
+import lt.oranges.orangtask.core.network.UserDto
+import lt.oranges.orangtask.core.network.userMessage
+import lt.oranges.orangtask.notifications.PushRegistrar
+import javax.inject.Inject
+
+sealed interface SessionState {
+    data object Loading : SessionState
+    data object LoggedOut : SessionState
+    data object RequiresPin : SessionState
+    data class Active(val user: UserDto?) : SessionState
+}
+
+@HiltViewModel
+class SessionViewModel @Inject constructor(
+    private val repo: AuthRepository,
+    private val tokenStore: TokenStore,
+    private val pushRegistrar: PushRegistrar,
+    @ApplicationContext private val context: Context,
+) : ViewModel() {
+
+    private val _state = MutableStateFlow<SessionState>(SessionState.Loading)
+    val state: StateFlow<SessionState> = _state
+    private var loadJob: Job? = null
+
+    init {
+        viewModelScope.launch {
+            tokenStore.sessionChanges.collect { refresh() }
+        }
+    }
+
+    fun refresh() {
+        loadJob?.cancel()
+        loadJob = viewModelScope.launch { load() }
+    }
+
+    fun logout() {
+        viewModelScope.launch {
+            pushRegistrar.unregister()
+            repo.logout()
+        }
+    }
+
+    fun onOAuthTokens(access: String, refresh: String) {
+        _state.value = SessionState.Loading
+        viewModelScope.launch {
+            try {
+                repo.acceptOAuthTokens(access, refresh)
+                refresh()
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Exception) {
+                _state.value = fromCache()
+            }
+        }
+    }
+
+    fun onMagicLink(url: String, onError: (String) -> Unit) {
+        viewModelScope.launch {
+            try {
+                repo.verifyMagicLink(url)
+                _state.value = SessionState.Loading
+                refresh()
+            } catch (e: Exception) {
+                onError(e.userMessage(context))
+            }
+        }
+    }
+
+    private suspend fun load() {
+        val revision = tokenStore.sessionRevision
+        if (!tokenStore.hasSession) {
+            _state.value = SessionState.LoggedOut
+            return
+        }
+        val next = try {
+            val me = repo.me()
+            if (repo.requiresPinLocally(me.user)) SessionState.RequiresPin
+            else {
+                pushRegistrar.register()
+                SessionState.Active(me.user)
+            }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            // A request's 401 may be the original failure after refresh got a timeout or 5xx.
+            // The authenticator clears credentials only when the refresh token itself is rejected.
+            fromCache()
+        }
+        if (tokenStore.sessionRevision == revision) _state.value = next
+    }
+
+    private fun fromCache(): SessionState {
+        val cached = repo.cachedUser()
+        return recoverStoredSession(tokenStore.hasSession, cached, cached?.let(repo::requiresPinLocally) == true)
+    }
+}
+
+internal fun recoverStoredSession(hasSession: Boolean, cached: UserDto?, requiresPin: Boolean): SessionState = when {
+    !hasSession -> SessionState.LoggedOut
+    requiresPin -> SessionState.RequiresPin
+    else -> SessionState.Active(cached)
+}
