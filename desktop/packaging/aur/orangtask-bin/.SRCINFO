@@ -1,0 +1,23 @@
+pkgbase = orangtask-bin
+	pkgdesc = Native desktop client for OrangTask (prebuilt binary)
+	pkgver = 2.1.5
+	pkgrel = 1
+	url = https://task.oranges.lt
+	arch = x86_64
+	license = GPL-3.0-only
+	depends = qt6-base
+	depends = qt6-declarative
+	depends = qt6-svg
+	depends = qt6-websockets
+	depends = qtkeychain-qt6
+	depends = layer-shell-qt
+	depends = hicolor-icon-theme
+	optdepends = krunner: search tasks from KRunner
+	optdepends = kwallet: store sign-in tokens in KWallet
+	provides = orangtask
+	conflicts = orangtask
+	conflicts = orangtask-git
+	source = orangtask-v2.1.5-linux-x86_64.tar.gz::https://github.com/Orang-Studio/OrangTask/releases/download/v2.1.5/orangtask-v2.1.5-linux-x86_64.tar.gz
+	sha256sums = e80651b2f7b1c2a788e18688b893caee1a2595ef137bd5814e0ea13c87c6a553
+
+pkgname = orangtask-bin
