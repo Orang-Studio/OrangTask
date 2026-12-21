@@ -200,9 +200,13 @@ export async function exchangeCode(input: Record<string, string>) {
   return issueTokens(row.grant_id, row.scope)
 }
 
+// a known default would make later tokens predictable
+const secret = process.env.SESSION_SECRET ?? ''
+const ROTATION_KEY = secret.length >= 16 && !/change/i.test(secret) ? secret : randomBytes(32).toString('hex')
+
 // a retry derives the same pair, nothing new is minted
 const successor = (kind: 'oto_' | 'otr_', refresh: string) =>
-  kind + createHmac('sha256', process.env.SESSION_SECRET || 'change-me').update(`next:${kind}${refresh}`).digest('base64url')
+  kind + createHmac('sha256', ROTATION_KEY).update(`next:${kind}${refresh}`).digest('base64url')
 
 export async function refreshTokens(input: Record<string, string>) {
   const old = input.refresh_token ?? ''
