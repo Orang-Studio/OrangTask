@@ -1,7 +1,7 @@
 # Maintainer: Orang Studio <https://github.com/Orang-Studio>
 pkgname=orangtask-bin
 _pkgname=orangtask
-pkgver=2.1.0
+pkgver=2.1.5
 pkgrel=1
 pkgdesc="Native desktop client for OrangTask (prebuilt binary)"
 arch=('x86_64')

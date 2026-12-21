@@ -1,4 +1,4 @@
-import webpush from 'web-push'
+import * as webpush from 'web-push'
 import sql from '../db/client.js'
 
 const PUBLIC = process.env.VAPID_PUBLIC_KEY || ''
