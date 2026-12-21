@@ -189,6 +189,22 @@ suite('connector', () => {
     expect((await fetch(`${BASE}/mcp`, { method: 'POST', headers: { Authorization: `Bearer ${next.access_token}` } })).status).toBe(401)
   })
 
+  test('a refresh retry returns the same pair and later reuse closes the connection', async () => {
+    const { token, exchange, verifier, client } = await connect()
+    const first = await (await token({ ...exchange, code_verifier: verifier })).json() as Json
+    const refresh = (t: string) => token({ grant_type: 'refresh_token', refresh_token: t, client_id: client.client_id })
+    const status = async (t: string) => (await fetch(`${BASE}/mcp`, { method: 'POST', headers: { Authorization: `Bearer ${t}` } })).status
+    const [a, b] = await Promise.all([refresh(first.refresh_token), refresh(first.refresh_token)].map(async (r) => (await r).json() as Promise<Json>))
+    expect(a.refresh_token).toBe(b.refresh_token)
+    expect(a.access_token).toBe(b.access_token)
+    expect(await status(first.access_token)).toBe(401)
+    const next = await (await refresh(a.refresh_token)).json() as Json
+    expect(await status(next.access_token)).not.toBe(401)
+    expect((await refresh(first.refresh_token)).status).toBe(400)
+    expect(await status(next.access_token)).toBe(401)
+    expect((await refresh(next.refresh_token)).status).toBe(400)
+  })
+
   test('a replayed code closes the connection', async () => {
     const { token, exchange, verifier } = await connect()
     const tokens = await (await token({ ...exchange, code_verifier: verifier })).json() as Json
@@ -207,5 +223,8 @@ suite('connector', () => {
     const { client } = await connect()
     const res = await fetch(`${BASE}/oauth/authorize?client_id=${client.client_id}&redirect_uri=https://evil.example/cb&response_type=code`, { redirect: 'manual' })
     expect(res.status).toBe(400)
+    const bad = await fetch(`${BASE}/oauth/authorize?client_id=${client.client_id}&redirect_uri=${encodeURIComponent(redirect)}&response_type=token`, { redirect: 'manual' })
+    expect(bad.status).toBe(400)
+    expect(bad.headers.get('location')).toBeNull()
   })
 })

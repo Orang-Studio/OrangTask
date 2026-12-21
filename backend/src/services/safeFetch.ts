@@ -75,6 +75,10 @@ function isPublicIp(ip: string): boolean {
 }
 
 export async function assertPublicUrl(raw: string): Promise<URL> {
+  return (await resolvePublicUrl(raw)).url
+}
+
+async function resolvePublicUrl(raw: string): Promise<{ url: URL; address: string }> {
   let url: URL
   try {
     url = new URL(raw)
@@ -104,7 +108,7 @@ export async function assertPublicUrl(raw: string): Promise<URL> {
     if (!isPublicIp(literal)) {
       throw new UnsafeUrlError('Webhook URL must not point at a private address')
     }
-    return url
+    return { url, address: literal }
   }
 
   let addresses: { address: string }[]
@@ -118,7 +122,19 @@ export async function assertPublicUrl(raw: string): Promise<URL> {
     throw new UnsafeUrlError('Webhook URL must not point at a private address')
   }
 
-  return url
+  return { url, address: (addresses.find((a) => isIPv4(a.address)) ?? addresses[0]).address }
+}
+
+// connects to the checked address, a second lookup could answer differently
+export async function fetchPublic(raw: string, init: RequestInit = {}): Promise<Response> {
+  const { url, address } = await resolvePublicUrl(raw)
+  const target = new URL(url)
+  target.hostname = isIPv6(address) ? `[${address}]` : address
+  const headers = new Headers(init.headers)
+  headers.set('Host', url.host)
+  const name = url.hostname.replace(/\.$/, '')
+  const tls = url.protocol === 'https:' && name !== target.hostname ? { serverName: name } : undefined
+  return fetch(target, { ...init, headers, redirect: 'manual', ...(tls && { tls }) } as RequestInit)
 }
 
 const MAX_REDIRECTS = 3
@@ -133,13 +149,10 @@ export async function safePostJson(
   let method: 'POST' | 'GET' = 'POST'
 
   for (let hop = 0; hop <= MAX_REDIRECTS; hop++) {
-    const url = await assertPublicUrl(target)
-
-    const res = await fetch(url, {
+    const res = await fetchPublic(target, {
       method,
       headers: method === 'POST' ? headers : {},
       body: method === 'POST' ? body : undefined,
-      redirect: 'manual',
       signal: AbortSignal.timeout(timeoutMs),
     })
 
@@ -148,7 +161,7 @@ export async function safePostJson(
     const location = res.headers.get('location')
     if (!location) return res
 
-    target = new URL(location, url).toString()
+    target = new URL(location, target).toString()
 
     if (res.status === 303 || res.status === 301 || res.status === 302) method = 'GET'
   }

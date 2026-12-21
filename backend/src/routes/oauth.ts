@@ -4,7 +4,7 @@ import sql from '../db/client.js'
 import { authMiddleware } from '../middleware/auth.js'
 import { rateLimit } from '../middleware/rateLimit.js'
 import {
-  ISSUER, MCP_RESOURCE, OAuthError, SCOPES, approveRequest, callbackUrl, cleanClientName, denyRequest,
+  ISSUER, MCP_RESOURCE, OAuthError, SCOPES, approveRequest, cleanClientName, denyRequest,
   exchangeCode, loadClient, normalizeScope, randomToken, redirectAllowed, refreshTokens, registerClient,
   revokeToken, validRedirectUri,
 } from '../services/oauth.js'
@@ -75,8 +75,8 @@ app.get('/authorize', rateLimit({ windowMs: 60000, max: 60, keyPrefix: 'oauth-au
     return c.text('redirect_uri is not registered for this client', 400)
   }
 
-  const fail = (error: string, description: string) =>
-    c.redirect(callbackUrl(q.redirect_uri, { error, error_description: description, state: q.state }))
+  // anyone can register a client, so no redirect before consent
+  const fail = (error: string, description: string) => c.text(`${error}: ${description}`, 400)
 
   if (q.response_type !== 'code') return fail('unsupported_response_type', 'Only code is supported')
   if (q.code_challenge_method !== 'S256' || !/^[A-Za-z0-9_-]{43}$/.test(q.code_challenge ?? '')) {

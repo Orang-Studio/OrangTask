@@ -1,11 +1,14 @@
 import { createHash, createHmac, randomBytes, timingSafeEqual } from 'crypto'
+import type { TransactionSql } from 'postgres'
 import sql from '../db/client.js'
 import redis from './redis.js'
-import { assertPublicUrl } from './safeFetch.js'
+import { fetchPublic } from './safeFetch.js'
 
 export const SCOPES = ['tasks:read', 'tasks:write'] as const
 export const ISSUER = (process.env.API_URL || process.env.APP_URL || 'http://localhost:3001').replace(/\/+$/, '')
 export const MCP_RESOURCE = `${ISSUER}/mcp`
+
+type Db = typeof sql | TransactionSql
 
 const ACCESS_TTL = 60 * 60
 const REFRESH_TTL = 90 * 24 * 60 * 60
@@ -77,9 +80,7 @@ async function fetchClientDocument(id: string): Promise<OAuthClient> {
   const cached = await redis.get(`oauth-client:${id}`).catch(() => null)
   if (cached) return JSON.parse(cached)
 
-  const url = await assertPublicUrl(id)
-  const res = await fetch(url, {
-    redirect: 'manual',
+  const res = await fetchPublic(id, {
     headers: { Accept: 'application/json' },
     signal: AbortSignal.timeout(5000),
   })
@@ -161,11 +162,9 @@ export async function denyRequest(requestId: string): Promise<string | null> {
   return req ? callbackUrl(req.redirect_uri, { error: 'access_denied', state: req.state }) : null
 }
 
-async function issueTokens(grantId: string, scope: string) {
-  const access = randomToken('oto_')
-  const refresh = randomToken('otr_')
+async function issueTokens(grantId: string, scope: string, db: Db = sql, access = randomToken('oto_'), refresh = randomToken('otr_')) {
   const inSeconds = (s: number) => new Date(Date.now() + s * 1000)
-  await sql`
+  await db`
     INSERT INTO oauth_tokens (token_hash, grant_id, kind, expires_at) VALUES
       (${hashToken(access)}, ${grantId}, 'access', ${inSeconds(ACCESS_TTL)}),
       (${hashToken(refresh)}, ${grantId}, 'refresh', ${inSeconds(REFRESH_TTL)})
@@ -201,19 +200,42 @@ export async function exchangeCode(input: Record<string, string>) {
   return issueTokens(row.grant_id, row.scope)
 }
 
+// a retry derives the same pair, nothing new is minted
+const successor = (kind: 'oto_' | 'otr_', refresh: string) =>
+  kind + createHmac('sha256', process.env.SESSION_SECRET || 'change-me').update(`next:${kind}${refresh}`).digest('base64url')
+
 export async function refreshTokens(input: Record<string, string>) {
-  const bad = () => new OAuthError('invalid_grant', 'The refresh token is invalid or expired')
-  const [row] = await sql`
-    SELECT t.*, g.client_id, g.scope FROM oauth_tokens t JOIN oauth_grants g ON g.id = t.grant_id
-    WHERE t.token_hash = ${hashToken(input.refresh_token ?? '')} AND t.kind = 'refresh' AND t.expires_at > now()
-  `
-  if (!row || row.client_id !== input.client_id) throw bad()
-  if (row.rotated_at && Date.now() - row.rotated_at.getTime() > ROTATION_GRACE_MS) {
-    await sql`DELETE FROM oauth_grants WHERE id = ${row.grant_id}`
-    throw bad()
-  }
-  await sql`UPDATE oauth_tokens SET rotated_at = COALESCE(rotated_at, now()) WHERE token_hash = ${row.token_hash}`
-  return issueTokens(row.grant_id, row.scope)
+  const old = input.refresh_token ?? ''
+  const access = successor('oto_', old)
+  const refresh = successor('otr_', old)
+  const result = await sql.begin(async (tx) => {
+    const [row] = await tx`
+      SELECT t.*, g.client_id, g.scope FROM oauth_tokens t JOIN oauth_grants g ON g.id = t.grant_id
+      WHERE t.token_hash = ${hashToken(old)} AND t.kind = 'refresh' AND t.expires_at > now()
+      FOR UPDATE OF t
+    `
+    if (!row || row.client_id !== input.client_id) return null
+
+    if (!row.rotated_at) {
+      await tx`UPDATE oauth_tokens SET rotated_at = now() WHERE token_hash = ${row.token_hash}`
+      await tx`DELETE FROM oauth_tokens WHERE grant_id = ${row.grant_id} AND kind = 'access'`
+      return issueTokens(row.grant_id, row.scope, tx, access, refresh)
+    }
+
+    const [live] = await tx`
+      SELECT expires_at FROM oauth_tokens a WHERE token_hash = ${hashToken(access)} AND expires_at > now()
+        AND EXISTS (SELECT 1 FROM oauth_tokens r WHERE r.token_hash = ${hashToken(refresh)} AND r.rotated_at IS NULL)
+    `
+    if (live && Date.now() - row.rotated_at.getTime() <= ROTATION_GRACE_MS) {
+      const expires_in = Math.floor((live.expires_at.getTime() - Date.now()) / 1000)
+      return { access_token: access, token_type: 'Bearer', expires_in, refresh_token: refresh, scope: row.scope }
+    }
+    // reuse means it leaked
+    await tx`DELETE FROM oauth_grants WHERE id = ${row.grant_id}`
+    return null
+  })
+  if (!result) throw new OAuthError('invalid_grant', 'The refresh token is invalid or expired')
+  return result
 }
 
 export async function revokeToken(token: string) {

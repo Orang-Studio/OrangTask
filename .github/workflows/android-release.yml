@@ -150,6 +150,27 @@ jobs:
     permissions:
       contents: write
     steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Write release notes
+        run: |
+          PREV=$(git describe --tags --abbrev=0 --match 'v*' "$GITHUB_REF_NAME^" 2>/dev/null || true)
+          {
+            echo "## What changed"
+            echo
+            git log --reverse --no-merges --format='%H' "${PREV:+$PREV..}$GITHUB_REF_NAME" | while read -r SHA; do
+              git log -1 --format='- %s (%h)' "$SHA"
+              git log -1 --format='%b' "$SHA" | grep -viE '^(co-authored-by|signed-off-by):' | sed '/^$/d; s/^/  /' || true
+            done
+            if [ -n "$PREV" ]; then
+              echo
+              echo "**Full changelog**: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/compare/$PREV...$GITHUB_REF_NAME"
+            fi
+          } > notes.md
+          cat notes.md
+
       - name: Download APK artifact
         uses: actions/download-artifact@v4
         with:
@@ -164,5 +185,5 @@ jobs:
             artifacts/*-mapping.txt
             artifacts/*-linux-x86_64.tar.gz
           name: OrangTask ${{ github.ref_name }}
-          generate_release_notes: true
+          body_path: notes.md
           fail_on_unmatched_files: true
