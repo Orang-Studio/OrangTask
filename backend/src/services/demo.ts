@@ -64,7 +64,7 @@ export async function createDemoUser(langInput: unknown, tz: string) {
   const inbox = await getInboxId(user.id)
   const work = await list(s.work, '#f97316', 'briefcase', 0)
   const home = await list(s.home, '#22c55e', 'home', 1)
-  const shopping = await list(s.shopping, '#3b82f6', 'shopping-cart', 2)
+  const shopping = await list(s.shopping, '#3b82f6', 'cart', 2)
 
   await task(inbox, s.today1, { due_date: at(0, 23, 59), notes: s.note })
   const report = await task(work, s.today2, { due_date: at(0, 23, 30), priority: 'high' })

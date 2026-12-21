@@ -1,3 +1,4 @@
+import { useMemo } from 'react'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { requireTaskEdit } from '../lib/taskAccess'
 import { useAuthStore } from '../stores/auth'
@@ -6,8 +7,15 @@ import { api, fetchAllPages, List, Member, Tag, Task } from '../lib/api'
 export function useLists() {
   return useQuery({
     queryKey: ['lists'],
-    queryFn: () => fetchAllPages<List>('/lists', 'lists'),
+    queryFn: () => fetchAllPages<List>('/lists', 'lists', new URLSearchParams({ inbox: '1' })),
   })
+}
+
+// the inbox holds tasks added without a list and is never shown as one
+export function useVisibleLists() {
+  const query = useLists()
+  const data = useMemo(() => query.data?.filter((list) => !list.is_inbox), [query.data])
+  return { ...query, data }
 }
 
 export function useCreateList() {

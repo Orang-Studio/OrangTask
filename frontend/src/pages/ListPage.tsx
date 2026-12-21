@@ -28,7 +28,8 @@ export function ListPage() {
   const [renaming, setRenaming] = useState(false)
   const [renameValue, setRenameValue] = useState('')
 
-  const list = lists?.find((l) => l.id === id)
+  const found = lists?.find((l) => l.id === id)
+  const list = found?.is_inbox ? { ...found, name: t('lists.inbox' as MessageKey) } : found
   if (!list) {
     return (
       <div className="flex items-center justify-center h-full text-gray-400">
@@ -47,7 +48,7 @@ export function ListPage() {
     setMenuOpen(false)
   }
 
-  const accessory = (
+  const accessory = list.is_inbox ? null : (
     <div className="relative flex items-center gap-1">
       <button
         onClick={() => { haptics.tap(); setShareOpen(true) }}

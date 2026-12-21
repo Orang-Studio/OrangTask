@@ -7,6 +7,8 @@ export function canEditList(list: List | undefined, userId?: string) {
 }
 
 export function requireListEdit(qc: QueryClient, listId?: string) {
+  // no list means the inbox
+  if (!listId) return
   const list = qc.getQueryData<List[]>(['lists'])?.find((list) => list.id === listId)
   if (!canEditList(list, useAuthStore.getState().user?.id)) {
     throw new ApiError('This list is read-only', 403)
@@ -16,5 +18,5 @@ export function requireListEdit(qc: QueryClient, listId?: string) {
 export function requireTaskEdit(qc: QueryClient, taskId: string) {
   const task = qc.getQueriesData<Task[]>({ queryKey: ['tasks'] })
     .flatMap(([, tasks]) => tasks ?? []).find((task) => task.id === taskId)
-  requireListEdit(qc, task?.list_id)
+  requireListEdit(qc, task?.list_id ?? 'missing')
 }

@@ -157,7 +157,6 @@ function DayPopover({
 export function UpcomingPage() {
   const isMobile = useIsMobile()
   const haptics = useHaptics()
-  const { data: lists } = useLists()
   const createTask = useCreateTask()
   const completeTask = useCompleteTask()
   const deleteTask = useDeleteTask()
@@ -194,13 +193,7 @@ export function UpcomingPage() {
     return map
   }, [tasks])
 
-  const defaultList = lists?.[0]
-
   useEffect(() => {
-    if (!defaultList) {
-      registerQuickAdd(null)
-      return
-    }
     registerQuickAdd(() => {
       if (isMobile) quickAddRef.current?.focus()
       else {
@@ -209,7 +202,7 @@ export function UpcomingPage() {
       }
     })
     return () => registerQuickAdd(null)
-  }, [registerQuickAdd, defaultList, isMobile, selectedDay])
+  }, [registerQuickAdd, isMobile, selectedDay])
 
   useEffect(() => {
     if (selectedTask && tasks) {
@@ -225,9 +218,7 @@ export function UpcomingPage() {
   }
 
   const addTask = (key: string, data: { title: string; due_date?: string | null; priority?: string; recurrence_rule?: string | null }) => {
-    if (!defaultList) return
     createTask.mutate({
-      list_id: defaultList.id,
       title: data.title,
       due_date: data.due_date || dueOn(key),
       priority: (data.priority as Task['priority']) || 'none',
@@ -421,7 +412,7 @@ export function UpcomingPage() {
                 <p className="px-4 py-2 text-sm text-gray-400">{t('calendar.noTasks' as MessageKey)}</p>
               )}
             </div>
-            {defaultList && (
+            {(
               <QuickAdd
                 ref={quickAddRef}
                 placeholder={t('calendar.addPlaceholder' as MessageKey)}

@@ -1,6 +1,6 @@
 import { useState, useEffect, useRef } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
-import { X, Calendar, Flag, Repeat, Tag as TagIcon, Trash2, Plus, Check, UserCircle2, ChevronDown, ExternalLink, Users } from 'lucide-react'
+import { X, Bell, Calendar, Flag, Repeat, Tag as TagIcon, Trash2, Plus, Check, UserCircle2, ChevronDown, ExternalLink, Users } from 'lucide-react'
 import { Task } from '../lib/api'
 import { useTaskAccess } from '../hooks/useTaskAccess'
 import { Avatar } from './Avatar'
@@ -26,6 +26,44 @@ interface Props {
   onClose: () => void
   onUpdate: (patch: Partial<Task> & { id: string }) => void
   onDelete: (task: Task) => void
+}
+
+// saved on blur, a half typed date must not ring
+function ReminderField({ value, onChange }: { value?: string | null; onChange: (iso: string | null) => void }) {
+  const [draft, setDraft] = useState(toDateTimeLocal(value))
+  useEffect(() => setDraft(toDateTimeLocal(value)), [value])
+
+  const commit = () => {
+    if (draft === toDateTimeLocal(value)) return
+    const date = draft ? new Date(draft) : null
+    onChange(date && !isNaN(date.getTime()) ? date.toISOString() : null)
+  }
+
+  return (
+    <div className="flex items-center gap-3">
+      <Bell size={18} className="text-gray-400 flex-shrink-0" />
+      <input
+        type="datetime-local"
+        aria-label={t('taskDetail.reminder' as MessageKey)}
+        title={t('taskDetail.reminder' as MessageKey)}
+        value={draft}
+        onChange={(e) => setDraft(e.target.value)}
+        onBlur={commit}
+        onKeyDown={(e) => e.key === 'Enter' && e.currentTarget.blur()}
+        className="input-field flex-1"
+      />
+      {value && (
+        <button
+          type="button"
+          onClick={() => onChange(null)}
+          aria-label={t('taskDetail.removeReminder' as MessageKey)}
+          className="p-1.5 text-gray-400 hover:text-red-500"
+        >
+          <X size={16} />
+        </button>
+      )}
+    </div>
+  )
 }
 
 const PRIORITIES = ['none', 'low', 'medium', 'high'] as const
@@ -216,6 +254,12 @@ export function TaskDetail({ task, onClose, onUpdate, onDelete }: Props) {
             className="input-field flex-1"
           />
         </div>
+
+        <ReminderField
+          key={task.id}
+          value={task.remind_at}
+          onChange={(remind_at) => onUpdate({ id: task.id, remind_at })}
+        />
 
         <div className="flex items-center gap-3">
           <Repeat size={18} className="text-gray-400 flex-shrink-0" />

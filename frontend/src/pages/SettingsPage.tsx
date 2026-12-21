@@ -13,7 +13,7 @@ import { useLangStore, LANGUAGES, setLanguage, getEndonym, t, tCount, tNodes, ty
 import { WebhookManager } from '../components/WebhookManager'
 import { useApiKeys, useCreateApiKey, useDeleteApiKey } from '../hooks/useApiKeys'
 import { useGithubStatus, useSyncGithub, useUpdateGithubSettings, useDisconnectGithub } from '../hooks/useGithub'
-import { api } from '../lib/api'
+import { api, type ConnectedApp } from '../lib/api'
 import { formatDueDate } from '../lib/date'
 import { safeHttpUrl } from '../lib/safeUrl'
 import { getPushState, enablePush, disablePush, sendTestPush, showLocalTestNotification, type PushState } from '../lib/push'
@@ -555,6 +555,7 @@ function NotificationsSection() {
   const [testMsg, setTestMsg] = useState('')
 
   const NOTIF_TYPES = [
+    { key: 'task_reminder', label: t('settings.notifTaskReminder' as MessageKey), desc: t('settings.notifTaskReminderDesc' as MessageKey) },
     { key: 'task_due_soon', label: t('settings.notifTaskDueSoon' as MessageKey), desc: t('settings.notifTaskDueSoonDesc' as MessageKey) },
     { key: 'task_assigned', label: t('settings.notifTaskAssigned' as MessageKey), desc: t('settings.notifTaskAssignedDesc' as MessageKey) },
     { key: 'list_shared', label: t('settings.notifListShared' as MessageKey), desc: t('settings.notifListSharedDesc' as MessageKey) },
@@ -767,6 +768,68 @@ function ApiKeysManager() {
   )
 }
 
+function AssistantsSection() {
+  const haptics = useHaptics()
+  const [apps, setApps] = useState<ConnectedApp[]>([])
+  const [url, setUrl] = useState(`${window.location.origin}/mcp`)
+  const [copied, setCopied] = useState(false)
+
+  const load = () =>
+    api.get<{ grants: ConnectedApp[]; mcp_url: string }>('/oauth/grants')
+      .then((d) => { setApps(d.grants); setUrl(d.mcp_url) })
+      .catch(() => {})
+  useEffect(() => { load() }, [])
+
+  const copy = async () => {
+    await navigator.clipboard.writeText(url)
+    haptics.success()
+    setCopied(true)
+    setTimeout(() => setCopied(false), 2000)
+  }
+
+  const disconnect = async (app: ConnectedApp) => {
+    if (!confirm(t('settings.assistantsDisconnectConfirm' as MessageKey, { name: app.client_name }))) return
+    await api.delete(`/oauth/grants/${app.id}`).catch(() => {})
+    load()
+  }
+
+  return (
+    <div className="space-y-4">
+      <SectionTitle title={t('settings.assistants' as MessageKey)} />
+      <p className="text-sm text-gray-500 dark:text-gray-400">{t('settings.assistantsDescription' as MessageKey)}</p>
+      <div className="flex gap-2">
+        <code className="flex-1 text-sm bg-gray-100 dark:bg-ink-900 px-3 py-2 truncate rounded select-all">{url}</code>
+        <button onClick={copy} className="btn-secondary px-3" aria-label={t('settings.assistantsCopy' as MessageKey)}>
+          {copied ? <Check size={14} /> : <Copy size={14} />}
+        </button>
+      </div>
+      <div className="surface p-4 space-y-2 text-sm text-gray-500 dark:text-gray-400">
+        <p><strong className="text-gray-900 dark:text-white">Claude</strong> {t('settings.assistantsClaude' as MessageKey)}</p>
+        <p><strong className="text-gray-900 dark:text-white">ChatGPT</strong> {t('settings.assistantsChatgpt' as MessageKey)}</p>
+      </div>
+      {apps.map((app) => (
+        <div key={app.id} className="surface p-3 flex items-center gap-3">
+          <div className="flex-1 min-w-0">
+            <div className="text-sm font-medium truncate">{app.client_name}</div>
+            <div className="text-xs text-gray-400">
+              {app.last_used_at
+                ? t('settings.apiKeyLastUsed' as MessageKey, { date: formatDueDate(app.last_used_at) })
+                : t('settings.apiKeyNeverUsed' as MessageKey)}
+            </div>
+          </div>
+          <button
+            onClick={() => disconnect(app)}
+            className="text-gray-400 hover:text-red-500"
+            aria-label={t('settings.revokeLabel' as MessageKey, { name: app.client_name })}
+          >
+            <Trash2 size={15} />
+          </button>
+        </div>
+      ))}
+    </div>
+  )
+}
+
 function IntegrationsSection() {
   const examples = [
     { name: 'n8n', desc: t('settings.integrationN8nDesc' as MessageKey) },
@@ -775,6 +838,8 @@ function IntegrationsSection() {
   ]
   return (
     <div className="max-w-2xl space-y-8">
+      <AssistantsSection />
+
       <div className="space-y-4">
         <SectionTitle title={t('settings.apiKeys' as MessageKey)} />
         <p className="text-sm text-gray-500 dark:text-gray-400">
@@ -957,6 +1022,55 @@ function KeepImport() {
   )
 }
 
+function BackupImport() {
+  const qc = useQueryClient()
+  const [busy, setBusy] = useState(false)
+  const [message, setMessage] = useState<{ text: string; error?: boolean } | null>(null)
+
+  const onFile = async (input: HTMLInputElement) => {
+    const file = input.files?.[0]
+    input.value = ''
+    if (!file) return
+    setBusy(true)
+    setMessage(null)
+    try {
+      let data: unknown
+      try {
+        data = JSON.parse(await file.text())
+      } catch {
+        throw new Error(t('settings.importInvalid' as MessageKey))
+      }
+      const res = await api.post<{ lists: number; tasks: number }>('/user/import/orangtask', data)
+      setMessage({ text: t('settings.importDone' as MessageKey, { lists: res.lists, tasks: res.tasks }) })
+      qc.invalidateQueries()
+    } catch (e) {
+      setMessage({ text: e instanceof Error ? e.message : t('settings.importInvalid' as MessageKey), error: true })
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  return (
+    <div>
+      <div className="text-sm font-medium mb-1">{t('settings.importData' as MessageKey)}</div>
+      <p className="text-sm text-gray-500 dark:text-gray-400 mb-2">{t('settings.importDataDescription' as MessageKey)}</p>
+      <label className={`btn-secondary inline-flex focus-within:ring-2 focus-within:ring-orange-500 ${busy ? 'opacity-60 pointer-events-none' : 'cursor-pointer'}`}>
+        <Upload size={16} className="mr-2" /> {t('settings.importJson' as MessageKey)}
+        <input
+          type="file"
+          accept=".json,application/json"
+          className="sr-only"
+          disabled={busy}
+          onChange={(e) => onFile(e.currentTarget)}
+        />
+      </label>
+      {message && (
+        <p role="status" className={`mt-2 text-sm ${message.error ? 'text-red-500' : 'text-green-600 dark:text-green-400'}`}>{message.text}</p>
+      )}
+    </div>
+  )
+}
+
 function DataSection({ user, logout }: { user: any; logout: () => void }) {
   const navigate = useNavigate()
   const haptics = useHaptics()
@@ -987,6 +1101,8 @@ function DataSection({ user, logout }: { user: any; logout: () => void }) {
           <Download size={16} className="mr-2" /> {t('settings.exportJson' as MessageKey)}
         </button>
       </div>
+
+      <BackupImport />
 
       <div className="pt-6 border-t border-gray-200 dark:border-ink-700">
         <KeepImport />

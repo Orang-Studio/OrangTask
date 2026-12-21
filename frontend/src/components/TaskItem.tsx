@@ -1,6 +1,6 @@
 import { useState, useRef } from 'react'
 import { motion, useAnimation } from 'framer-motion'
-import { Check, Trash2, CheckCircle2, GitBranch, GripVertical } from 'lucide-react'
+import { Check, Trash2, CheckCircle2, GitBranch, GripVertical, Bell, Repeat } from 'lucide-react'
 import { useTaskAccess } from '../hooks/useTaskAccess'
 import { Task } from '../lib/api'
 import { Avatar } from './Avatar'
@@ -141,7 +141,7 @@ export function TaskItem({ task, onToggleComplete, onDelete, onOpen, selected, d
             </span>
           </div>
 
-          {(task.due_date || (task.tag_names && task.tag_names.length > 0) || (task.subtask_count ?? 0) > 0 || task.assigned_to) && (
+          {(task.due_date || task.remind_at || (task.tag_names && task.tag_names.length > 0) || (task.subtask_count ?? 0) > 0 || task.assigned_to) && (
             <div className="flex items-center gap-2 mt-1 flex-wrap">
               {task.due_date && (
                 <span
@@ -154,6 +154,10 @@ export function TaskItem({ task, onToggleComplete, onDelete, onOpen, selected, d
                   {formatDueDate(task.due_date)}
                 </span>
               )}
+              {task.remind_at && !done && (
+                <Bell size={12} className="text-gray-400" aria-label={formatDueDate(task.remind_at)} />
+              )}
+              {task.recurrence_rule && <Repeat size={12} className="text-gray-400" aria-hidden />}
               {(task.subtask_count ?? 0) > 0 && (
                 <span className="text-xs text-gray-500 dark:text-gray-400 flex items-center gap-0.5">
                   <GitBranch size={11} />

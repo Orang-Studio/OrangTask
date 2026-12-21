@@ -27,7 +27,7 @@ registerRoute(
 )
 
 self.addEventListener('push', (event) => {
-  let data: { title?: string; body?: string; url?: string } = {}
+  let data: { title?: string; body?: string; url?: string; type?: string } = {}
   try {
     data = event.data ? event.data.json() : {}
   } catch {
@@ -40,6 +40,7 @@ self.addEventListener('push', (event) => {
       icon: '/icons/icon-192.png',
       badge: '/icons/icon-192.png',
       data: { url: data.url || '/' },
+      requireInteraction: data.type === 'task_reminder',
     })
   )
 })

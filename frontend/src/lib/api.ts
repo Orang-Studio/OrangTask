@@ -117,6 +117,7 @@ export interface User {
   avatar_url?: string | null
   pin_enabled?: boolean
   is_guest?: boolean
+  timezone?: string | null
 }
 
 export interface List {
@@ -128,6 +129,7 @@ export interface List {
   position: number
   task_count?: number
   is_shared?: boolean
+  is_inbox?: boolean
   my_role?: string
   created_at: string
 }
@@ -158,6 +160,7 @@ export interface Task {
   status: 'todo' | 'in_progress' | 'done'
   due_date?: string | null
   start_date?: string | null
+  remind_at?: string | null
   completed_at?: string | null
   position: number
   recurrence_rule?: string | null
@@ -194,6 +197,14 @@ export interface ApiKey {
   key_prefix: string
   last_used_at?: string | null
   created_at: string
+}
+
+export interface ConnectedApp {
+  id: string
+  client_name: string
+  scope: string
+  created_at: string
+  last_used_at?: string | null
 }
 
 export interface WebhookDelivery {

@@ -13,6 +13,8 @@ import { ScratchpadsPage } from './pages/ScratchpadsPage'
 import { SettingsPage } from './pages/SettingsPage'
 import { NotificationsPage } from './pages/NotificationsPage'
 import { LegalPage } from './pages/LegalPage'
+import { ConnectPage } from './pages/ConnectPage'
+import { takePendingConnect } from './lib/pendingConnect'
 import { DeleteAccountPage } from './pages/DeleteAccountPage'
 import { useAuthStore } from './stores/auth'
 import { useTheme } from './hooks/useTheme'
@@ -52,6 +54,10 @@ function AuthGate({ children }: { children: React.ReactNode }) {
   if (!user) return <Navigate to="/login" replace />
   if (requiresPin) return <Navigate to="/pin" replace />
 
+  // signing in for a connector returns to its consent screen
+  const pending = takePendingConnect()
+  if (pending) return <Navigate to={pending} replace />
+
   return <>{children}</>
 }
 
@@ -77,6 +83,7 @@ function AppRoutes() {
       <Route path="/login" element={<LoginPage />} />
       <Route path="/pin" element={<PinPage />} />
       <Route path="/auth/magic" element={<MagicPage />} />
+      <Route path="/connect" element={<ConnectPage />} />
       <Route path="/legal" element={<LegalPage />} />
       <Route path="/delete-account" element={<DeleteAccountPage />} />
 

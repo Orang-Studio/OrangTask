@@ -13,6 +13,7 @@ const HOLD = { delay: 250, tolerance: 6 }
 const verticalOnly: Modifier = ({ transform }) => ({ ...transform, x: 0 })
 
 const DisabledContext = createContext(false)
+const MoveContext = createContext<(id: string, step: number) => boolean>(() => false)
 
 // the click that ends a drag would open the row or follow its link so eat it
 function swallowNextClick() {
@@ -24,16 +25,17 @@ function swallowNextClick() {
   setTimeout(() => window.removeEventListener('click', stop, { capture: true }), 100)
 }
 
-export function SortableList({ ids, onReorder, disabled = false, immediate = false, children }: {
+export function SortableList({ ids, onReorder, disabled = false, immediate = false, mouseDrag = false, children }: {
   ids: string[]
   onReorder: (ids: string[]) => void
   disabled?: boolean
   immediate?: boolean
+  mouseDrag?: boolean
   children: ReactNode
 }) {
   const haptics = useHaptics()
   const sensors = useSensors(
-    useSensor(MouseSensor, { activationConstraint: immediate ? { distance: 4 } : HOLD }),
+    useSensor(MouseSensor, { activationConstraint: immediate || mouseDrag ? { distance: 5 } : HOLD }),
     useSensor(TouchSensor, { activationConstraint: immediate ? { delay: 120, tolerance: 6 } : HOLD }),
   )
 
@@ -47,6 +49,14 @@ export function SortableList({ ids, onReorder, disabled = false, immediate = fal
     onReorder(arrayMove(ids, from, to))
   }
 
+  const moveBy = (id: string, step: number) => {
+    const from = ids.indexOf(id)
+    const to = from + step
+    if (disabled || from < 0 || to < 0 || to >= ids.length) return false
+    onReorder(arrayMove(ids, from, to))
+    return true
+  }
+
   return (
     <DndContext
       sensors={sensors}
@@ -57,7 +67,9 @@ export function SortableList({ ids, onReorder, disabled = false, immediate = fal
       onDragCancel={swallowNextClick}
     >
       <SortableContext items={ids} strategy={verticalListSortingStrategy} disabled={disabled}>
-        <DisabledContext.Provider value={disabled}>{children}</DisabledContext.Provider>
+        <DisabledContext.Provider value={disabled}>
+          <MoveContext.Provider value={moveBy}>{children}</MoveContext.Provider>
+        </DisabledContext.Provider>
       </SortableContext>
     </DndContext>
   )
@@ -70,6 +82,7 @@ export function SortableItem({ id, className = '', useHandle = false, children }
   children: (dragging: boolean, handleProps?: Record<string, unknown>) => ReactNode
 }) {
   const disabled = useContext(DisabledContext)
+  const moveBy = useContext(MoveContext)
   const { setNodeRef, setActivatorNodeRef, attributes, listeners, transform, transition, isDragging } = useSortable({ id, disabled })
 
   const style: CSSProperties = {
@@ -87,6 +100,11 @@ export function SortableItem({ id, className = '', useHandle = false, children }
     <div
       ref={setNodeRef}
       style={style}
+      onKeyDown={(e) => {
+        // alt and arrows reorder without a pointer
+        if (!e.altKey || (e.key !== 'ArrowUp' && e.key !== 'ArrowDown')) return
+        if (moveBy(id, e.key === 'ArrowUp' ? -1 : 1)) e.preventDefault()
+      }}
       {...(disabled || useHandle ? {} : listeners)}
       className={`${disabled ? '' : '[-webkit-touch-callout:none]'} ${
         isDragging ? 'shadow-lg ring-1 ring-orange-500/60 cursor-grabbing' : ''

@@ -4,7 +4,7 @@ import {
   PanelLeftClose, UserCheck, NotebookPen,
 } from 'lucide-react'
 import { useState } from 'react'
-import { useLists, useReorderLists } from '../hooks/useLists'
+import { useVisibleLists, useReorderLists } from '../hooks/useLists'
 import { NewListModal } from './NewListModal'
 import { SortableList, SortableItem } from './Sortable'
 import { useTasks } from '../hooks/useTasks'
@@ -29,7 +29,7 @@ function SmartBadge({ smart }: { smart: 'today' | 'overdue' | 'assigned' }) {
 }
 
 export function Sidebar() {
-  const { data: lists } = useLists()
+  const { data: lists } = useVisibleLists()
   const hasSharedLists = lists?.some((l) => l.is_shared || (l.my_role && l.my_role !== 'owner')) ?? false
   const reorderLists = useReorderLists()
   const { user, logout } = useAuthStore()
@@ -123,7 +123,7 @@ export function Sidebar() {
           </button>
         </div>
         <div className="px-2 space-y-0.5">
-          <SortableList ids={lists?.map((l) => l.id) ?? []} onReorder={(ids) => reorderLists.mutate(ids)}>
+          <SortableList mouseDrag ids={lists?.map((l) => l.id) ?? []} onReorder={(ids) => reorderLists.mutate(ids)}>
             {lists?.map((list) => (
               <SortableItem key={list.id} id={list.id} className="bg-white dark:bg-ink-850">
                 {() => (

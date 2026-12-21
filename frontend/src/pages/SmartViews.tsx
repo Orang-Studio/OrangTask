@@ -28,7 +28,6 @@ interface SmartConfig {
 
 function SmartPage({ config }: { config: SmartConfig }) {
   const { data: tasks, isLoading } = useTasks({ smart: config.smart })
-  const { data: lists } = useLists()
   const createTask = useCreateTask()
   const completeTask = useCompleteTask()
   const deleteTask = useDeleteTask()
@@ -39,16 +38,13 @@ function SmartPage({ config }: { config: SmartConfig }) {
   const [selectedTask, setSelectedTask] = useState<Task | null>(null)
   const quickAddRef = useRef<HTMLInputElement>(null)
 
-  const userId = useAuthStore((state) => state.user?.id)
-  const defaultList = lists?.find((list) => canEditList(list, userId))
-
   useEffect(() => {
-    if (config.allowAdd && defaultList) {
+    if (config.allowAdd) {
       registerQuickAdd(() => quickAddRef.current?.focus())
       return () => registerQuickAdd(null)
     }
     registerQuickAdd(null)
-  }, [registerQuickAdd, config.allowAdd, defaultList])
+  }, [registerQuickAdd, config.allowAdd])
 
   useEffect(() => {
     if (selectedTask && tasks) {
@@ -58,8 +54,6 @@ function SmartPage({ config }: { config: SmartConfig }) {
   }, [tasks])
 
   const handleAdd = (data: { title: string; due_date: string | null; priority: string; recurrence_rule: string | null }) => {
-    if (!defaultList) return
-
     let due = data.due_date
     if (config.smart === 'today' && !due) {
       const now = new Date()
@@ -67,7 +61,6 @@ function SmartPage({ config }: { config: SmartConfig }) {
       due = now.toISOString()
     }
     createTask.mutate({
-      list_id: defaultList.id,
       title: data.title,
       due_date: due,
       priority: (data.priority as Task['priority']) || 'none',
@@ -112,7 +105,7 @@ function SmartPage({ config }: { config: SmartConfig }) {
           )}
         </div>
 
-        {config.allowAdd && defaultList && <QuickAdd ref={quickAddRef} onAdd={handleAdd} />}
+        {config.allowAdd && <QuickAdd ref={quickAddRef} onAdd={handleAdd} />}
       </div>
 
       <AnimatePresence mode="wait">

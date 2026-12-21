@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router-dom'
 import {
   Plus, Layers, ChevronRight, CalendarDays, AlertCircle,
 } from 'lucide-react'
-import { useLists, useReorderLists } from '../hooks/useLists'
+import { useVisibleLists, useReorderLists } from '../hooks/useLists'
 import { NewListModal } from '../components/NewListModal'
 import { SortableList, SortableItem } from '../components/Sortable'
 import { useHaptics } from '../hooks/useHaptics'
@@ -12,7 +12,7 @@ import { ListIcon } from '../lib/listIcons'
 import { t, type MessageKey } from '../lib/i18n'
 
 export function ListsPage() {
-  const { data: lists } = useLists()
+  const { data: lists } = useVisibleLists()
   const reorderLists = useReorderLists()
   const navigate = useNavigate()
   const haptics = useHaptics()
@@ -54,7 +54,7 @@ export function ListsPage() {
         ))}
 
         <p className="px-4 md:px-6 pt-4 pb-1 text-xs uppercase tracking-wider text-gray-400 font-semibold">{t('lists.listsSection' as MessageKey)}</p>
-        <SortableList ids={lists?.map((l) => l.id) ?? []} onReorder={(ids) => reorderLists.mutate(ids)}>
+        <SortableList mouseDrag ids={lists?.map((l) => l.id) ?? []} onReorder={(ids) => reorderLists.mutate(ids)}>
           {lists?.map((list) => (
             <SortableItem key={list.id} id={list.id} className="bg-gray-50 dark:bg-ink-900">
               {() => (

@@ -1,9 +1,9 @@
 import { useState } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
-import { Mail, Github, Lock, ArrowRight, Check, KeyRound, UserX, AlertTriangle } from 'lucide-react'
+import { Mail, Github, Lock, ArrowRight, Check, KeyRound, PlayCircle, UserX, AlertTriangle } from 'lucide-react'
 import { api } from '../lib/api'
-import { t, tNodes, type MessageKey } from '../lib/i18n'
-import { useAuthStore } from '../stores/auth'
+import { resolveLanguage, t, tNodes, useLangStore, type MessageKey } from '../lib/i18n'
+import { browserTimezone, useAuthStore } from '../stores/auth'
 import { Logo } from '../components/Logo'
 import { Recaptcha } from '../components/Recaptcha'
 
@@ -100,6 +100,21 @@ export function LoginPage() {
       navigate('/today')
     } catch (e) {
       setError(e instanceof Error ? e.message : t('login.guestError' as MessageKey))
+    } finally {
+      setLoading(false)
+    }
+  }
+
+  const doDemo = async () => {
+    setLoading(true)
+    setError('')
+    try {
+      const lang = resolveLanguage(useLangStore.getState().pref)
+      const res = await api.post<{ user?: any }>('/auth/demo', { lang, timezone: browserTimezone() })
+      setUser(res.user)
+      navigate('/today')
+    } catch (e) {
+      setError(e instanceof Error ? e.message : t('login.demoError' as MessageKey))
     } finally {
       setLoading(false)
     }
@@ -441,6 +456,10 @@ export function LoginPage() {
                       </svg>
                       {t('login.continueWithGoogle' as MessageKey)}
                     </a>
+                    <button type="button" onClick={doDemo} disabled={loading} className="btn-secondary w-full">
+                      <PlayCircle size={16} className="mr-2" /> {t('login.tryDemo' as MessageKey)}
+                    </button>
+                    <p className="text-xs text-center text-gray-400">{t('login.demoHint' as MessageKey)}</p>
                   </div>
                 </>
               )}

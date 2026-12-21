@@ -1,5 +1,6 @@
 import { create } from 'zustand'
 import { api, User } from '../lib/api'
+export const browserTimezone = () => Intl.DateTimeFormat().resolvedOptions().timeZone
 interface AuthState {
   user: User | null
   loading: boolean
@@ -21,6 +22,9 @@ export const useAuthStore = create<AuthState>((set) => ({
 
       const res = await api.get<{ user: User; requires_pin?: boolean }>('/auth/me')
       set({ user: res.user, loading: false, requiresPin: !!res.requires_pin })
+      // the server needs it for repeats and today
+      const timezone = browserTimezone()
+      if (timezone && res.user.timezone !== timezone) api.patch('/user', { timezone }).catch(() => {})
     } catch {
       set({ user: null, loading: false, requiresPin: false })
     }
