@@ -17,12 +17,14 @@ import lt.oranges.orangtask.widget.WidgetEntryPoint
 import lt.oranges.orangtask.widget.todayWidgetTasks
 import lt.oranges.orangtask.core.i18n.RemoteI18n
 import lt.oranges.orangtask.companion.WearAuthCompanion
+import lt.oranges.orangtask.notifications.ReminderScheduler
 
 @HiltAndroidApp
 class OrangTaskApp : Application(), Configuration.Provider {
 
     @Inject lateinit var workerFactory: HiltWorkerFactory
     @Inject lateinit var wearAuthCompanion: WearAuthCompanion
+    @Inject lateinit var reminders: ReminderScheduler
 
     override fun onCreate() {
         super.onCreate()
@@ -31,6 +33,7 @@ class OrangTaskApp : Application(), Configuration.Provider {
         wearAuthCompanion.start()
         // redraw the home screen widget whenever its tasks change in Room
         if (!BuildConfig.IS_WEAR_APP) {
+            appScope.launch { reminders.watch() }
             appScope.launch {
                 todayWidgetTasks(EntryPointAccessors.fromApplication(this@OrangTaskApp, WidgetEntryPoint::class.java).taskRepository())
                     .drop(1)

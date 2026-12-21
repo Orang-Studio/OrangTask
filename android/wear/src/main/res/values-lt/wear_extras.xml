@@ -23,4 +23,6 @@
     <string name="wear_watch_notifications_blocked">Laikrodžio pranešimai užblokuoti. Suteikite leidimą, kad čia gautumėte priminimus.</string>
     <string name="wear_watch_notification_settings">Laikrodžio pranešimų nustatymai</string>
     <string name="wear_notification_settings_unavailable">Laikrodžio sistemos nustatymuose leiskite OrangTask pranešimus.</string>
+    <string name="wear_move_up">Perkelti aukštyn</string>
+    <string name="wear_move_down">Perkelti žemyn</string>
 </resources>

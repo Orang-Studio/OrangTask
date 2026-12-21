@@ -45,7 +45,9 @@ ReminderScheduler::ReminderScheduler(AppController *app, Notifier *notifier)
 
     connect(app->sync(), &SyncEngine::notification, this, [this](const QJsonObject &row) {
         // due soon reminders are produced locally they work offline
-        if (!m_app->settings()->remindersEnabled() || row.value(QStringLiteral("type")).toString() == QLatin1String("task_due_soon"))
+        const QString type = row.value(QStringLiteral("type")).toString();
+        if (!m_app->settings()->remindersEnabled() || type == QLatin1String("task_due_soon")
+            || type == QLatin1String("task_reminder"))
             return;
         const QString taskId = row.value(QStringLiteral("metadata")).toObject().value(QStringLiteral("task_id")).toString();
         m_notifier->notify(row.value(QStringLiteral("title")).toString(), row.value(QStringLiteral("body")).toString(),
@@ -67,7 +69,9 @@ void ReminderScheduler::reschedule()
         const QJsonObject &t = it.value();
         if (Store::isDone(t) || it.key().startsWith(QLatin1String("tmp-")))
             continue;
-        const QString due = Store::str(t, "due_date");
+        // exact reminder wins
+        const QString remindAt = Store::str(t, "remind_at");
+        const QString due = remindAt.isEmpty() ? Store::str(t, "due_date") : remindAt;
         QDateTime at = m_snoozed.value(it.key());
         QString key = it.key() + QLatin1Char('|') + (at.isValid() ? QStringLiteral("snooze:") + at.toString(Qt::ISODate) : due);
         if (!at.isValid()) {
@@ -114,7 +118,7 @@ void ReminderScheduler::remind(const QString &id, const QJsonObject &task)
     I18n *i = m_app->i18n();
     const QString due = Store::str(task, "due_date");
     QString body = due.isEmpty() ? QString() : Format::dueLabel(due);
-    const QString list = Store::str(m_app->store()->list(Store::str(task, "list_id")), "name");
+    const QString list = m_app->store()->listName(Store::str(task, "list_id"));
     if (!list.isEmpty())
         body = body.isEmpty() ? list : body + QStringLiteral(" · ") + list;
     m_notifier->notify(Store::str(task, "title"), body, id,

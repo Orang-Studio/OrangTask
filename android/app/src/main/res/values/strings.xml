@@ -439,4 +439,18 @@
     <string name="no_tasks_this_day">No tasks this day</string>
     <string name="widget_today_name">OrangTask: Today</string>
     <string name="widget_today_description">Overdue and today’s tasks, tick to complete</string>
+    <string name="try_demo">Try the demo</string>
+    <string name="demo_hint">No account needed. Demo data is deleted after 7 days.</string>
+    <string name="inbox">Inbox</string>
+    <string name="reminder">Reminder</string>
+    <string name="add_reminder">Add reminder</string>
+    <string name="clear_reminder">Remove reminder</string>
+    <string name="exact_reminder_channel">Exact reminders</string>
+    <string name="task_reminder_label">Reminders</string>
+    <string name="task_reminder_description">At the exact time you set on a task</string>
+    <string name="exact_alarm_title">Ring on time</string>
+    <string name="exact_alarm_message">Android needs your permission to ring at the exact minute while the phone is locked. Turn on “Alarms and reminders” for OrangTask.</string>
+    <string name="open_settings">Open settings</string>
+    <string name="not_now">Not now</string>
+    <string name="language_spanish">Español</string>
 </resources>

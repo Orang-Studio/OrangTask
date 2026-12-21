@@ -99,7 +99,7 @@ class TaskRepository @Inject constructor(
     }
 
     suspend fun createTask(
-        listId: String,
+        listId: String?,
         title: String,
         dueDate: Instant? = null,
         priority: String? = null,
@@ -107,7 +107,7 @@ class TaskRepository @Inject constructor(
         recurrenceRule: String? = null,
     ): TaskEntity {
         val revision = session.capture()
-        requireEditableList(listId)
+        if (listId != null) requireEditableList(listId)
         val request = CreateTaskRequest(
             listId = listId,
             title = title,
@@ -125,7 +125,7 @@ class TaskRepository @Inject constructor(
         session.write(revision) {
             taskDao.upsert(entity)
             if (parentId != null) taskDao.adjustSubtaskCount(parentId, +1)
-            listDao.adjustTaskCount(listId, +1)
+            listDao.adjustTaskCount(entity.listId, +1)
         }
         return entity
     }
@@ -140,10 +140,12 @@ class TaskRepository @Inject constructor(
             expectedRevision = revision,
         )
         val now = Instant.now().toString()
+        val list = if (request.listId == null) listDao.inbox() else listDao.getById(request.listId)
         return TaskEntity(
             id = tempId,
-            listId = request.listId,
-            listName = listDao.getById(request.listId)?.name,
+            // replaced by the real id once the queue replays
+            listId = request.listId ?: list?.id ?: "inbox",
+            listName = list?.name,
             parentId = request.parentId,
             createdBy = null,
             assignedTo = request.assignedTo,
@@ -185,7 +187,11 @@ class TaskRepository @Inject constructor(
         try {
             val tag = SessionRequest(revision)
             val dto = (if (complete) api.completeTask(id, tag) else api.uncompleteTask(id, tag)).task
-            session.write(revision) { taskDao.upsert(dto.toEntity(taskDao.getById(id))) }
+            session.write(revision) {
+                taskDao.upsert(dto.toEntity(taskDao.getById(id)))
+                // a repeating task stays open on its next date
+                if (complete && !before.done && dto.status != "done") listDao.adjustTaskCount(before.listId, +1)
+            }
         } catch (e: IOException) {
             offlineQueue.enqueue("POST", "api/tasks/$id/${if (complete) "complete" else "uncomplete"}", expectedRevision = revision)
         } catch (e: Exception) {
@@ -274,6 +280,18 @@ class TaskRepository @Inject constructor(
         patchTask(id, fieldsOf("due_date" to (iso?.let(::JsonPrimitive) ?: JsonNull))) {
             it.copy(dueDate = iso, dueAtMillis = isoToMillis(iso))
         }
+    }
+
+    suspend fun setReminder(id: String, at: Instant?) {
+        val iso = at?.toString()
+        patchTask(id, fieldsOf("remind_at" to (iso?.let(::JsonPrimitive) ?: JsonNull))) {
+            it.copy(remindAt = iso, remindAtMillis = at?.toEpochMilli())
+        }
+    }
+
+    // a notification can name a task this phone has not synced yet
+    suspend fun ensureCached(id: String) {
+        if (taskDao.getById(id) == null) refreshAllTasks()
     }
 
     suspend fun setRecurrence(id: String, rule: String?) =

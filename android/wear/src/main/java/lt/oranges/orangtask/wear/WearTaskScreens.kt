@@ -31,7 +31,8 @@ internal fun parseWearDueInput(text: String, zone: ZoneId = ZoneId.systemDefault
 
 @Composable
 fun WearListsScreen(onBack: () -> Unit, onList: (String) -> Unit, vm: WearTasksViewModel = hiltViewModel()) {
-    val lists by vm.lists.collectAsStateWithLifecycle()
+    val allLists by vm.lists.collectAsStateWithLifecycle()
+    val lists = allLists.filterNot { it.isInbox }
     val error by vm.error.collectAsStateWithLifecycle()
     val busy by vm.busy.collectAsStateWithLifecycle()
     val input = rememberWearTextInput()
@@ -66,7 +67,6 @@ fun WearTaskListScreen(vm: WearTasksViewModel, onMenu: () -> Unit, onBack: () ->
     var added by rememberSaveable { mutableStateOf(false) }
     val input = rememberWearTextInput()
     val list = lists.find { it.id == vm.listId }
-    val writable = lists.filter(vm::editable)
     val title = list?.name ?: tr(when (vm.kind) {
         "today" -> R.string.today; "upcoming" -> R.string.upcoming
         "overdue" -> R.string.overdue; "assigned" -> R.string.assigned_to_me
@@ -74,34 +74,20 @@ fun WearTaskListScreen(vm: WearTasksViewModel, onMenu: () -> Unit, onBack: () ->
     })
     LifecycleStartEffect(vm) { vm.refresh(); onStopOrDispose {} }
     BackHandler(panel != "tasks") { panel = "tasks" }
-    if (panel == "options" && list != null) {
+    if (panel == "options" && list != null && !list.isInbox) {
         WearListOptions(vm, list, onBack = { panel = "tasks" }, onDeleted = onBack)
-        return
-    }
-    if (panel == "add") {
-        WearPage(tr(R.string.wear_choose_list), onBack = { panel = "tasks" }) {
-            item { WearMessage(draft) }
-            if (error != null) item { WearMessage(error!!) }
-            items(writable.size) { index ->
-                val target = writable[index]
-                WearAction(target.name, enabled = !busy) {
-                    vm.quickAdd(draft, target.id) { panel = "tasks"; added = true; draft = "" }
-                }
-            }
-        }
         return
     }
     key(error) { WearPage(title, if (vm.listId != null || vm.kind != "today") onBack else null) {
         item { WearAction(tr(R.string.wear_menu), icon = Icons.Default.Menu, onClick = onMenu) }
-        if (writable.isNotEmpty() && (vm.listId == null || vm.editable(list))) item {
+        if (vm.listId == null || vm.editable(list)) item {
             val label = tr(R.string.add_task)
             WearAction(label, icon = Icons.Default.Add, enabled = !busy) {
                 input(label, draft) { text ->
                     if (text.isNotBlank()) {
                         draft = text
-                        val target = list?.takeIf(vm::editable) ?: writable.singleOrNull()
-                        if (target == null) panel = "add"
-                        else vm.quickAdd(text, target.id) { added = true; draft = "" }
+                        // smart views add to the inbox
+                        vm.quickAdd(text, list?.id) { added = true; draft = "" }
                     }
                 }
             }
@@ -113,13 +99,13 @@ fun WearTaskListScreen(vm: WearTasksViewModel, onMenu: () -> Unit, onBack: () ->
         }
         if (list != null && !vm.editable(list)) item { WearMessage(tr(R.string.wear_read_only)) }
         if (refreshing && tasks.isEmpty()) item { WearMessage(tr(R.string.loading)) }
-        else if (tasks.isEmpty()) item { WearMessage(tr(if (lists.isEmpty()) R.string.create_list_first else R.string.no_tasks_yet)) }
+        else if (tasks.isEmpty()) item { WearMessage(tr(R.string.no_tasks_yet)) }
         items(tasks.size) { index ->
             val task = tasks[index]
             WearTaskRow(task, enabled = !busy && vm.editable(lists.find { it.id == task.listId }),
                 onToggle = { vm.toggle(task) }, onOpen = { onTask(task.listId, task.id) })
         }
-        if (list != null) item {
+        if (list != null && !list.isInbox) item {
             WearAction(tr(R.string.list_options), icon = Icons.Default.Tune) { panel = "options" }
         }
         item { WearAction(tr(R.string.wear_refresh), icon = Icons.Default.Refresh, enabled = !refreshing) { vm.refresh() } }
@@ -255,6 +241,14 @@ fun WearTaskDetailScreen(vm: WearTasksViewModel, onBack: () -> Unit, onTask: (St
                 current.notes?.takeIf(String::isNotBlank)?.chunked(160)?.forEach { block -> item { WearMessage(block) } }
                 item { WearAction(tr(R.string.wear_priority), priorityLabel(current.priority), enabled = editable) { panel = "priority" } }
                 item { WearAction(tr(R.string.wear_due_date), formatDueDate(current.dueAtMillis), enabled = editable) { panel = "due" } }
+                item { val label = tr(R.string.reminder)
+                    WearAction(label, current.remindAtMillis?.let { formatDueDate(it) } ?: tr(R.string.wear_date_hint), enabled = editable && !busy) {
+                        input(label, current.remindAtMillis?.let { Instant.ofEpochMilli(it).atZone(ZoneId.systemDefault()).toLocalDateTime().toString() }.orEmpty()) {
+                            if (it.isBlank()) vm.remind(current, null)
+                            else runCatching { parseWearDueInput(it) }.onSuccess { at -> vm.remind(current, at) }.onFailure { vm.invalidDate() }
+                        }
+                    }
+                }
                 item { WearAction(tr(R.string.repeat_title), current.recurrenceRule ?: tr(R.string.repeat_never), enabled = editable) { panel = "repeat" } }
                 item { WearAction(tr(R.string.wear_tags), current.tagNames.joinToString(", "), enabled = editable) { panel = "tags" } }
                 item { WearAction(tr(R.string.wear_assignee), current.assigneeName ?: tr(R.string.wear_unassigned), enabled = editable && !busy) {
@@ -311,6 +305,8 @@ private fun WearListOptions(vm: WearTasksViewModel, list: ListEntity, onBack: ()
             item { val label = tr(R.string.rename_list)
                 WearAction(label, list.name, enabled = !busy && owner) { input(label, list.name) { vm.renameList(list, it) } }
             }
+            item { WearAction(tr(R.string.wear_move_up), icon = Icons.Default.ArrowUpward, enabled = !busy) { vm.move(list, -1) } }
+            item { WearAction(tr(R.string.wear_move_down), icon = Icons.Default.ArrowDownward, enabled = !busy) { vm.move(list, 1) } }
             item { WearAction(tr(R.string.wear_list_color), enabled = owner) { panel = "color" } }
             item { WearMessage(tr(R.string.share)) }
             item { val label = tr(R.string.invite_by_email)

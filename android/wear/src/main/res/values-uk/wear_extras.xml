@@ -23,4 +23,6 @@
     <string name="wear_watch_notifications_blocked">Сповіщення на годиннику заблоковано. Надайте дозвіл, щоб отримувати нагадування тут.</string>
     <string name="wear_watch_notification_settings">Налаштування сповіщень годинника</string>
     <string name="wear_notification_settings_unavailable">Дозвольте сповіщення OrangTask у системних налаштуваннях годинника.</string>
+    <string name="wear_move_up">Перемістити вгору</string>
+    <string name="wear_move_down">Перемістити вниз</string>
 </resources>

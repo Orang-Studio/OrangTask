@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import en from './en.json'
+import es from './es.json'
 import lt from './lt.json'
 // applyLanguage sets document documentElement lang these tests run without a DOM
 globalThis.document ??= { documentElement: {} } as Document
@@ -30,6 +31,10 @@ describe('i18n catalogs', () => {
 
   it('has a Lithuanian translation for every English key', () => {
     expect(Object.keys(en).filter((k) => !(k in lt))).toEqual([])
+  })
+
+  it('has a Spanish translation for every English key', () => {
+    expect(Object.keys(en).filter((k) => !(k in es))).toEqual([])
   })
 
   it('resolves an explicit preference over the system language', () => {

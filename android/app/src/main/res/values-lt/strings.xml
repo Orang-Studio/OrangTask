@@ -465,4 +465,18 @@
     <string name="no_tasks_this_day">Šią dieną užduočių nėra</string>
     <string name="widget_today_name">OrangTask: Šiandien</string>
     <string name="widget_today_description">Vėluojančios ir šiandienos užduotys, pažymėkite atliktas</string>
+    <string name="try_demo">Išbandyti demo</string>
+    <string name="demo_hint">Paskyros nereikia. Demo duomenys ištrinami po 7 dienų.</string>
+    <string name="inbox">Gautieji</string>
+    <string name="reminder">Priminimas</string>
+    <string name="add_reminder">Pridėti priminimą</string>
+    <string name="clear_reminder">Pašalinti priminimą</string>
+    <string name="exact_reminder_channel">Tikslūs priminimai</string>
+    <string name="task_reminder_label">Priminimai</string>
+    <string name="task_reminder_description">Tiksliai užduotyje nustatytu laiku</string>
+    <string name="exact_alarm_title">Priminti laiku</string>
+    <string name="exact_alarm_message">Kad primintų tikslią minutę, kai telefonas užrakintas, „Android“ reikia jūsų leidimo. Įjunkite „Signalai ir priminimai“ programai OrangTask.</string>
+    <string name="open_settings">Atverti nustatymus</string>
+    <string name="not_now">Ne dabar</string>
+    <string name="language_spanish">Español</string>
 </resources>

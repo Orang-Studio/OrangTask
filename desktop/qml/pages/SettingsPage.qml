@@ -351,7 +351,8 @@ Item {
                 model: [
                     { value: "system", text: Tr.t("language.system") },
                     { value: "en", text: Tr.t("language.en") },
-                    { value: "lt", text: Tr.t("language.lt") }
+                    { value: "lt", text: Tr.t("language.lt") },
+                    { value: "es", text: Tr.t("language.es") }
                 ]
                 Component.onCompleted: selectValue(AppSettings.language)
                 onActivated: AppSettings.language = currentValue
@@ -462,6 +463,7 @@ Item {
             spacing: 14
             property var prefs: null
             readonly property var types: [
+                { key: "task_reminder", label: Tr.t("settings.notifTaskReminder"), desc: Tr.t("settings.notifTaskReminderDesc") },
                 { key: "task_due_soon", label: Tr.t("settings.notifTaskDueSoon"), desc: Tr.t("settings.notifTaskDueSoonDesc") },
                 { key: "task_assigned", label: Tr.t("settings.notifTaskAssigned"), desc: Tr.t("settings.notifTaskAssignedDesc") },
                 { key: "list_shared", label: Tr.t("settings.notifListShared"), desc: Tr.t("settings.notifListSharedDesc") },

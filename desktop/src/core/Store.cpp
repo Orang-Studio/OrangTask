@@ -1,6 +1,7 @@
 #include "Store.h"
 #include "Database.h"
 #include "Format.h"
+#include "I18n.h"
 
 #include <QJsonArray>
 #include <QTimer>
@@ -352,7 +353,16 @@ QVariantMap Store::taskMap(const QString &id) const
 
 QVariantMap Store::listMap(const QString &id) const
 {
-    return m_lists.value(id).toVariantMap();
+    QVariantMap m = m_lists.value(id).toVariantMap();
+    if (!m.isEmpty())
+        m.insert(QStringLiteral("name"), listName(id));
+    return m;
+}
+
+QString Store::listName(const QString &id) const
+{
+    const QJsonObject list = m_lists.value(id);
+    return isInbox(list) ? I18n::instance()->t(QStringLiteral("lists.inbox")) : str(list, "name");
 }
 
 QVariantList Store::tagList() const
@@ -367,9 +377,25 @@ QVariantList Store::tagList() const
     return out;
 }
 
+bool Store::isInbox(const QJsonObject &list)
+{
+    return list.value(QStringLiteral("is_inbox")).toBool();
+}
+
+QString Store::inboxId() const
+{
+    for (auto it = m_lists.cbegin(); it != m_lists.cend(); ++it)
+        if (isInbox(it.value()))
+            return it.key();
+    return {};
+}
+
 QVariantList Store::listList() const
 {
-    QList<QJsonObject> rows = m_lists.values();
+    QList<QJsonObject> rows;
+    for (const QJsonObject &l : m_lists)
+        if (!isInbox(l))
+            rows.append(l);
     std::sort(rows.begin(), rows.end(), [](const QJsonObject &a, const QJsonObject &b) {
         const double pa = num(a, "position"), pb = num(b, "position");
         if (pa != pb)
@@ -406,7 +432,7 @@ QVariantList Store::search(const QString &text, int limit) const
     });
     for (const QJsonObject &t : hits.mid(0, limit)) {
         QVariantMap m = t.toVariantMap();
-        m.insert(QStringLiteral("list_name"), str(m_lists.value(str(t, "list_id")), "name"));
+        m.insert(QStringLiteral("list_name"), listName(str(t, "list_id")));
         out.append(m);
     }
     return out;

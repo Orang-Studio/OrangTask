@@ -115,6 +115,21 @@ private slots:
         QCOMPARE(f.server.requests.first().body.value(QStringLiteral("title")).toString(), QStringLiteral("Pay rent"));
     }
 
+    void quickAddWithoutListGoesToTheInbox()
+    {
+        Fixture f(dbPath());
+        f.sync.createTask({{QStringLiteral("list_id"), QStringLiteral("l1")}, {QStringLiteral("title"), QStringLiteral("seed")}});
+        f.store.upsert(Store::Lists, {{QStringLiteral("id"), QStringLiteral("in")},
+                                      {QStringLiteral("name"), QStringLiteral("Inbox")},
+                                      {QStringLiteral("is_inbox"), true}}, false);
+        const QString tmp = f.sync.quickAdd(QString(), QStringLiteral("Buy milk today"));
+        QCOMPARE(f.store.task(tmp).value(QStringLiteral("list_id")).toString(), QStringLiteral("in"));
+        const QVariantList shown = f.store.listList();
+        QCOMPARE(shown.size(), 1);
+        QCOMPARE(shown.first().toMap().value(QStringLiteral("id")).toString(), QStringLiteral("l1"));
+        QVERIFY(f.settle());
+    }
+
     void rejectsEmptyTasks()
     {
         Fixture f(dbPath());

@@ -7,6 +7,7 @@
 
 #include <QDesktopServices>
 #include <QJsonArray>
+#include <QTimeZone>
 #include <QUrlQuery>
 
 AuthManager::AuthManager(ApiClient *api, TokenStore *tokens, Settings *settings, QObject *parent)
@@ -50,6 +51,7 @@ void AuthManager::refreshMe()
             const bool pin = u.value(QStringLiteral("pin_enabled")).toBool();
             setUser(u);
             m_settings->setValue(QStringLiteral("auth/pinEnabled"), pin);
+            syncTimezone();
             // the PIN is a local gate once unlocked in this run stay unlocked
             if (m_state != LoggedIn)
                 setState(o.value(QStringLiteral("requires_pin")).toBool() || (pin && m_state == NeedsPin) ? NeedsPin : LoggedIn);
@@ -160,6 +162,30 @@ void AuthManager::continueAsGuest()
         else
             failed(r);
     }, {false, {}});
+}
+
+void AuthManager::startDemo()
+{
+    setBusy(true);
+    setError({});
+    const QJsonObject body{{QStringLiteral("lang"), I18n::instance()->language()},
+                           {QStringLiteral("timezone"), QString::fromLatin1(QTimeZone::systemTimeZoneId())}};
+    m_api->request("POST", QStringLiteral("/api/auth/demo"), body, [this](const ApiResult &r) {
+        setBusy(false);
+        if (r.ok())
+            acceptSession(r);
+        else
+            failed(r);
+    }, {false, {}});
+}
+
+void AuthManager::syncTimezone()
+{
+    // recurrence needs it
+    const QString zone = QString::fromLatin1(QTimeZone::systemTimeZoneId());
+    if (zone.isEmpty() || m_user.value(QStringLiteral("timezone")).toString() == zone)
+        return;
+    m_api->request("PATCH", QStringLiteral("/api/user"), QJsonObject{{QStringLiteral("timezone"), zone}}, {});
 }
 
 void AuthManager::requestMagicLink(const QString &email)

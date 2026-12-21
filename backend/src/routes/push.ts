@@ -28,9 +28,9 @@ app.post('/unsubscribe', authMiddleware, async (c) => {
 
 app.post('/device', authMiddleware, async (c) => {
   const userId = c.get('userId')
-  const { token, platform } = await c.req.json().catch(() => ({}))
+  const { token, platform, reminders } = await c.req.json().catch(() => ({}))
   if (!token) return c.json({ error: 'Missing token' }, 400)
-  await saveDeviceToken(userId, token, platform || 'android')
+  await saveDeviceToken(userId, token, platform || 'android', reminders === true)
   return c.json({ ok: true })
 })
 

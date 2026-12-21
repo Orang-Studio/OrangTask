@@ -129,6 +129,22 @@ fun LoginScreen(
                         ) {
                             OAuthSection(state, onOAuth)
                         }
+                        if (state.mode in setOf(LoginMode.MAGIC, LoginMode.PASSWORD, LoginMode.REGISTER)) {
+                            BrandButton(
+                                text = tr(R.string.try_demo),
+                                secondary = true,
+                                onClick = viewModel::startDemo,
+                                enabled = !state.loading,
+                                modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
+                            )
+                            Text(
+                                tr(R.string.demo_hint),
+                                fontSize = 12.sp,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                textAlign = TextAlign.Center,
+                                modifier = Modifier.fillMaxWidth().padding(top = 6.dp),
+                            )
+                        }
                         ModeToggles(state, viewModel)
                     }
                 }

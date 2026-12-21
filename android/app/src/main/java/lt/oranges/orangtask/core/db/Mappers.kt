@@ -33,6 +33,8 @@ fun TaskDto.toEntity(existing: TaskEntity? = null) = TaskEntity(
     completedAt = completedAt,
     position = position,
     recurrenceRule = recurrenceRule,
+    remindAt = remindAt,
+    remindAtMillis = isoToMillis(remindAt),
     tagIds = tagIds ?: existing?.tagIds ?: emptyList(),
     tagNames = tagNames ?: existing?.tagNames ?: emptyList(),
     subtaskCount = subtaskCountInt ?: existing?.subtaskCount ?: 0,
@@ -51,6 +53,7 @@ fun ListDto.toEntity(existing: ListEntity? = null) = ListEntity(
     isShared = isShared ?: existing?.isShared ?: false,
     myRole = myRole ?: existing?.myRole,
     createdAt = createdAt ?: existing?.createdAt,
+    isInbox = isInbox ?: existing?.isInbox ?: false,
 )
 
 fun TagDto.toEntity() = TagEntity(id = id, name = name, color = color)

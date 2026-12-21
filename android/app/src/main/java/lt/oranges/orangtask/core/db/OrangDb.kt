@@ -4,6 +4,8 @@ import androidx.room.Database
 import androidx.room.RoomDatabase
 import androidx.room.TypeConverter
 import androidx.room.TypeConverters
+import androidx.room.migration.Migration
+import androidx.sqlite.db.SupportSQLiteDatabase
 import kotlinx.serialization.builtins.ListSerializer
 import kotlinx.serialization.builtins.serializer
 import kotlinx.serialization.json.Json
@@ -19,6 +21,15 @@ class Converters {
             .getOrDefault(emptyList())
 }
 
+// keeps queued offline edits across the update
+val MIGRATION_4_5 = object : Migration(4, 5) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        db.execSQL("ALTER TABLE tasks ADD COLUMN remindAt TEXT")
+        db.execSQL("ALTER TABLE tasks ADD COLUMN remindAtMillis INTEGER")
+        db.execSQL("ALTER TABLE lists ADD COLUMN isInbox INTEGER NOT NULL DEFAULT 0")
+    }
+}
+
 @Database(
     entities = [
         TaskEntity::class,
@@ -27,7 +38,7 @@ class Converters {
         ScratchpadEntity::class,
         PendingOpEntity::class,
     ],
-    version = 4,
+    version = 5,
     exportSchema = false,
 )
 @TypeConverters(Converters::class)

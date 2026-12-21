@@ -15,6 +15,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.AccountTree
+import androidx.compose.material.icons.outlined.Notifications
 import androidx.compose.material.icons.outlined.CheckCircle
 import androidx.compose.material.icons.outlined.Delete
 import androidx.compose.material.icons.filled.Check
@@ -153,7 +154,7 @@ private fun TaskRowContent(
                     )
                 }
 
-                val hasMeta = task.dueAtMillis != null || task.tagNames.isNotEmpty() ||
+                val hasMeta = task.dueAtMillis != null || task.remindAtMillis != null || task.tagNames.isNotEmpty() ||
                     task.subtaskCount > 0 || task.assignedTo != null ||
                     (showListName && task.listName != null)
                 if (hasMeta) {
@@ -184,6 +185,14 @@ private fun TaskRowContent(
                                         RoundedCornerShape(4.dp),
                                     )
                                     .padding(horizontal = 6.dp, vertical = 2.dp),
+                            )
+                        }
+                        if (task.remindAtMillis != null && !task.done) {
+                            Icon(
+                                Icons.Outlined.Notifications,
+                                contentDescription = tr(R.string.reminder),
+                                tint = mutedColor,
+                                modifier = Modifier.size(12.dp),
                             )
                         }
                         if (task.subtaskCount > 0) {

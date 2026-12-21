@@ -1,7 +1,10 @@
 package lt.oranges.orangtask.core.network
 
+import kotlinx.serialization.EncodeDefault
+import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
+import lt.oranges.orangtask.BuildConfig
 
 @Serializable
 data class UserDto(
@@ -10,6 +13,7 @@ data class UserDto(
     val name: String? = null,
     @SerialName("avatar_url") val avatarUrl: String? = null,
     @SerialName("pin_enabled") val pinEnabled: Boolean = false,
+    val timezone: String? = null,
 )
 
 @Serializable
@@ -38,8 +42,14 @@ data class OkResponse(
 @Serializable
 data class ProvidersResponse(val github: Boolean = false, val google: Boolean = false)
 
+@OptIn(ExperimentalSerializationApi::class)
 @Serializable
-data class DeviceTokenRequest(val token: String, val platform: String = "android")
+data class DeviceTokenRequest(
+    val token: String,
+    val platform: String = "android",
+    // tells the server this version understands silent reminder messages
+    @EncodeDefault val reminders: Boolean = !BuildConfig.IS_WEAR_APP,
+)
 
 @Serializable data class LoginRequest(
     val email: String,
@@ -52,6 +62,8 @@ data class DeviceTokenRequest(val token: String, val platform: String = "android
     val name: String,
     @SerialName("recaptcha_token") val recaptchaToken: String? = null,
 )
+@Serializable data class DemoRequest(val lang: String, val timezone: String)
+@Serializable data class TimezoneRequest(val timezone: String)
 @Serializable data class EmailCodeRequest(val email: String, val code: String)
 @Serializable data class EmailRequest(val email: String)
 @Serializable data class ResetPasswordRequest(val email: String, val code: String, val password: String)

@@ -29,6 +29,8 @@ data class TaskEntity(
     val completedAt: String?,
     val position: Int,
     val recurrenceRule: String?,
+    val remindAt: String? = null,
+    val remindAtMillis: Long? = null,
     val tagIds: List<String>,
     val tagNames: List<String>,
     val subtaskCount: Int,
@@ -50,6 +52,7 @@ data class ListEntity(
     val isShared: Boolean,
     val myRole: String?,
     val createdAt: String?,
+    val isInbox: Boolean = false,
 )
 
 @Entity(tableName = "scratchpads")

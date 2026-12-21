@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="wear_back">Atrás</string>
+    <string name="wear_save">Guardar</string>
+    <string name="wear_menu">Menú</string>
+    <string name="wear_search_hint">Escribe al menos dos caracteres.</string>
+    <string name="wear_new_list">Nueva lista</string>
+    <string name="wear_read_only">Solo lectura</string>
+    <string name="wear_choose_list">Elige una lista</string>
+    <string name="wear_task_added">Tarea añadida</string>
+    <string name="wear_retry">Reintentar</string>
+    <string name="wear_task">Tarea</string>
+    <string name="wear_task_missing">La tarea no está disponible. Actualiza para volver a intentarlo.</string>
+    <string name="wear_saving">Guardando…</string>
+    <string name="wear_due_date">Fecha límite</string>
+    <string name="wear_next_week">La semana que viene</string>
+    <string name="wear_custom_date">Elegir fecha y hora</string>
+    <string name="wear_date_hint">AAAA-MM-DD, con HH:mm opcional</string>
+    <string name="wear_clear_date">Quitar fecha</string>
+    <string name="wear_tags">Etiquetas</string>
+    <string name="wear_assignee">Asignada a</string>
+    <string name="wear_unassigned">Sin asignar</string>
+    <string name="wear_delete_task_confirm">¿Eliminar \"%1$s\"?</string>
+    <string name="wear_reopen">Reabrir tarea</string>
+    <string name="wear_priority">Prioridad</string>
+    <string name="wear_list_color">Color de la lista</string>
+    <string name="wear_make_viewer">Solo permitir ver</string>
+    <string name="wear_make_editor">Permitir editar</string>
+    <string name="wear_invalid_date">Usa AAAA-MM-DD o AAAA-MM-DD HH:mm.</string>
+    <string name="wear_new_tag">Nueva etiqueta</string>
+    <string name="wear_color_orange">Naranja</string>
+    <string name="wear_color_red">Rojo</string>
+    <string name="wear_color_yellow">Amarillo</string>
+    <string name="wear_color_green">Verde</string>
+    <string name="wear_color_blue">Azul</string>
+    <string name="wear_color_purple">Morado</string>
+    <string name="wear_color_pink">Rosa</string>
+    <string name="wear_color_gray">Gris</string>
+</resources>

@@ -8,12 +8,12 @@ const PRIVATE_KEY = (process.env.FCM_PRIVATE_KEY || '').replace(/\\n/g, '\n')
 
 export const fcmConfigured = !!(PROJECT_ID && CLIENT_EMAIL && PRIVATE_KEY)
 
-export async function saveDeviceToken(userId: string, token: string, platform = 'android') {
+export async function saveDeviceToken(userId: string, token: string, platform = 'android', reminders = false) {
   await sql`
-    INSERT INTO device_tokens (user_id, token, platform)
-    VALUES (${userId}, ${token}, ${platform})
+    INSERT INTO device_tokens (user_id, token, platform, reminders)
+    VALUES (${userId}, ${token}, ${platform}, ${reminders})
     ON CONFLICT (token)
-    DO UPDATE SET user_id = ${userId}, platform = ${platform}, last_seen_at = now()
+    DO UPDATE SET user_id = ${userId}, platform = ${platform}, reminders = ${reminders}, last_seen_at = now()
   `
 }
 
@@ -79,12 +79,14 @@ export async function sendFcm(userId: string, payload: PushPayload) {
 // silent, only high priority when the alarm is close
 export async function sendFcmSync(userId: string, data: Record<string, string>) {
   const soon = Number(data.remind_at) - Date.now() < 60 * 60 * 1000
-  await sendData(userId, data, data.remind_at && soon ? 'high' : 'normal')
+  await sendData(userId, data, data.remind_at && soon ? 'high' : 'normal', true)
 }
 
-async function sendData(userId: string, data: Record<string, string>, priority: 'high' | 'normal') {
+async function sendData(userId: string, data: Record<string, string>, priority: 'high' | 'normal', sync = false) {
   if (!fcmConfigured) return
-  const tokens = await sql`SELECT token FROM device_tokens WHERE user_id = ${userId}`
+  const tokens = await sql`
+    SELECT token FROM device_tokens WHERE user_id = ${userId} AND (${!sync} OR reminders)
+  `
   if (tokens.length === 0) return
 
   let accessToken: string

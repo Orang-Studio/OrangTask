@@ -7,6 +7,8 @@ import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.media.AudioAttributes
+import android.media.RingtoneManager
 import android.os.Build
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
@@ -18,8 +20,12 @@ import lt.oranges.orangtask.core.i18n.AppStrings
 object AppNotifications {
     const val CHANNEL_ID = "orangtask_reminders"
 
+    // separate since a channel can not gain vibration later
+    private const val REMINDER_CHANNEL_ID = "orangtask_exact_reminders"
+
     const val ACTION_DONE = "lt.oranges.orangtask.action.MARK_DONE"
     const val ACTION_SNOOZE = "lt.oranges.orangtask.action.SNOOZE"
+    const val ACTION_SNOOZE_REMINDER = "lt.oranges.orangtask.action.SNOOZE_REMINDER"
     const val EXTRA_TASK_ID = "task_id"
     const val EXTRA_NOTIF_ID = "notif_id"
 
@@ -40,18 +46,45 @@ object AppNotifications {
         )
     }
 
+    private fun ensureReminderChannel(context: Context) {
+        val mgr = context.getSystemService(NotificationManager::class.java) ?: return
+        if (mgr.getNotificationChannel(REMINDER_CHANNEL_ID) != null) return
+        mgr.createNotificationChannel(
+            NotificationChannel(
+                REMINDER_CHANNEL_ID,
+                AppStrings.get(context, R.string.exact_reminder_channel),
+                NotificationManager.IMPORTANCE_HIGH,
+            ).apply {
+                description = AppStrings.get(context, R.string.task_reminder_description)
+                enableVibration(true)
+                vibrationPattern = longArrayOf(0, 400, 200, 400, 200, 400)
+                setSound(
+                    RingtoneManager.getDefaultUri(RingtoneManager.TYPE_NOTIFICATION),
+                    AudioAttributes.Builder()
+                        .setUsage(AudioAttributes.USAGE_NOTIFICATION_EVENT)
+                        .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
+                        .build(),
+                )
+            }
+        )
+    }
+
     fun show(context: Context, type: String, taskId: String?, title: String, body: String) {
-        ensureChannel(context)
+        val reminder = type == "task_reminder"
+        if (reminder) ensureReminderChannel(context) else ensureChannel(context)
+        val text = body.ifBlank { if (reminder) AppStrings.get(context, R.string.reminder) else "" }
         val notifId = (taskId ?: title).hashCode()
 
-        val builder = NotificationCompat.Builder(context, CHANNEL_ID)
+        val builder = NotificationCompat.Builder(context, if (reminder) REMINDER_CHANNEL_ID else CHANNEL_ID)
             .setSmallIcon(R.drawable.ic_notification)
             .setContentTitle(title)
-            .setContentText(body)
-            .setStyle(NotificationCompat.BigTextStyle().bigText(body))
+            .setContentText(text)
+            .setStyle(NotificationCompat.BigTextStyle().bigText(text))
             .setAutoCancel(true)
             .setPriority(NotificationCompat.PRIORITY_HIGH)
             .setContentIntent(openIntent(context, taskId))
+
+        if (reminder) builder.setCategory(NotificationCompat.CATEGORY_REMINDER)
 
         if (taskId != null && type in TASK_TYPES) {
             builder.addAction(
@@ -62,7 +95,7 @@ object AppNotifications {
             builder.addAction(
                 0,
                 AppStrings.get(context, R.string.notification_action_snooze_one_hour),
-                actionIntent(context, ACTION_SNOOZE, taskId, notifId),
+                actionIntent(context, if (reminder) ACTION_SNOOZE_REMINDER else ACTION_SNOOZE, taskId, notifId),
             )
         }
 

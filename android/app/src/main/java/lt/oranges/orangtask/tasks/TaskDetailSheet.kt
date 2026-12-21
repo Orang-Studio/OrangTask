@@ -36,6 +36,7 @@ import androidx.compose.material.icons.outlined.Schedule
 import androidx.compose.material.icons.outlined.Delete
 import androidx.compose.material.icons.outlined.Flag
 import androidx.compose.material.icons.outlined.LocalOffer
+import androidx.compose.material.icons.outlined.Notifications
 import androidx.compose.material.icons.outlined.Person
 import androidx.compose.material.icons.outlined.Repeat
 import androidx.compose.material3.AlertDialog
@@ -118,6 +119,8 @@ fun TaskDetailSheet(
     var showTagPicker by rememberSaveable(task.id) { mutableStateOf(false) }
     var showAssignPicker by remember { mutableStateOf(false) }
     val subtaskDrafts = remember(task.id) { mutableMapOf<String, String>() }
+    var pickReminder by remember { mutableStateOf(false) }
+    var askExactAlarms by remember { mutableStateOf(false) }
     var showDatePicker by remember { mutableStateOf(false) }
     var showTimePicker by remember { mutableStateOf(false) }
     var pendingDayMillis by remember { mutableStateOf<Long?>(null) }
@@ -279,6 +282,35 @@ fun TaskDetailSheet(
                                 .size(18.dp)
                                 .alpha(if (canEdit) 1f else 0.4f)
                                 .clickable(enabled = canEdit) { viewModel.setDueDate(task.id, null) },
+                        )
+                    }
+                }
+            }
+
+            DetailRow(icon = Icons.Outlined.Notifications) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    Text(
+                        text = task.remindAtMillis?.let { formatDueDate(it) } ?: tr(R.string.add_reminder),
+                        fontSize = 14.sp,
+                        color = if (task.remindAtMillis != null) MaterialTheme.colorScheme.onSurface else muted,
+                        modifier = Modifier
+                            .border(1.dp, if (dark) Ink600 else Color(0xFFD1D5DB))
+                            .alpha(if (canEdit) 1f else 0.4f)
+                            .clickable(enabled = canEdit) { pickReminder = true }
+                            .padding(horizontal = 12.dp, vertical = 8.dp),
+                    )
+                    if (task.remindAtMillis != null) {
+                        Icon(
+                            Icons.Outlined.Close,
+                            contentDescription = tr(R.string.clear_reminder),
+                            tint = muted,
+                            modifier = Modifier
+                                .size(18.dp)
+                                .alpha(if (canEdit) 1f else 0.4f)
+                                .clickable(enabled = canEdit) { viewModel.setReminder(task.id, null) },
                         )
                     }
                 }
@@ -584,6 +616,19 @@ fun TaskDetailSheet(
             Spacer(Modifier.height(8.dp))
         }
     }
+
+    if (canEdit && pickReminder) {
+        ReminderPicker(
+            initial = task.remindAtMillis ?: task.dueAtMillis,
+            onDismiss = { pickReminder = false },
+            onPicked = {
+                viewModel.setReminder(task.id, it)
+                pickReminder = false
+                askExactAlarms = !viewModel.canRingExactly()
+            },
+        )
+    }
+    if (askExactAlarms) ExactAlarmDialog(onDismiss = { askExactAlarms = false })
 
     if (canEdit && showDatePicker) {
         val dateState = rememberDatePickerState(

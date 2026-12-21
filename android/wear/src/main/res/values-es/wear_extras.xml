@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="wear_note_title">Título de la nota</string>
+    <string name="wear_edit_note_source">Editar el texto de la nota</string>
+    <string name="wear_note_source_hint">Texto en Markdown; se conserva el formato.</string>
+    <string name="wear_refresh">Actualizar</string>
+    <string name="wear_dismiss">Descartar</string>
+    <string name="wear_mark_read">Marcar como leída</string>
+    <string name="wear_unread">Sin leer</string>
+    <string name="wear_open_list">Abrir lista</string>
+    <string name="wear_open_task">Abrir tarea</string>
+    <string name="wear_touch_vibration">Vibración al tocar</string>
+    <string name="wear_watch_theme">Los colores oscuros mantienen el texto legible y gastan menos batería.</string>
+    <string name="wear_phone_settings">Más ajustes</string>
+    <string name="wear_phone_settings_hint">Gestiona integraciones, webhooks, claves de API, importaciones, exportaciones y la eliminación de la cuenta en OrangTask en el móvil o en task.oranges.lt.</string>
+    <string name="wear_settings_on_phone">Abrir ajustes en el móvil</string>
+    <string name="wear_opening_phone">Abriendo en el móvil…</string>
+    <string name="wear_phone_opened">Enviado al móvil.</string>
+    <string name="wear_phone_open_failed">No se ha podido abrir en el móvil. Comprueba que está conectado o abre task.oranges.lt/settings.</string>
+    <string name="wear_sign_out_confirmation">¿Cerrar sesión de OrangTask en este reloj?</string>
+    <string name="wear_pin_validation">Escribe un PIN de 4 a 6 dígitos.</string>
+    <string name="wear_remove_pin_confirmation">¿Quitar el PIN de la aplicación de tu cuenta?</string>
+    <string name="wear_allow_watch_notifications">Permitir notificaciones en el reloj</string>
+    <string name="wear_watch_notifications_blocked">Las notificaciones del reloj están bloqueadas. Permite el acceso para recibir recordatorios aquí.</string>
+    <string name="wear_watch_notification_settings">Ajustes de notificaciones del reloj</string>
+    <string name="wear_notification_settings_unavailable">Abre los ajustes del reloj para permitir las notificaciones de OrangTask.</string>
+    <string name="wear_move_up">Mover arriba</string>
+    <string name="wear_move_down">Mover abajo</string>
+</resources>

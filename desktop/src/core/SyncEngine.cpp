@@ -213,7 +213,7 @@ void SyncEngine::doRefresh()
     if (!m_started)
         return;
     m_refreshOk = true;
-    m_api->getAll(QStringLiteral("/api/lists"), QStringLiteral("lists"),
+    m_api->getAll(QStringLiteral("/api/lists?inbox=1"), QStringLiteral("lists"),
                   [this](bool ok, const QJsonArray &rows, const ApiResult &) {
         if (!m_started)
             return;
@@ -445,6 +445,10 @@ void SyncEngine::onEvent(const QString &type, const QJsonValue &data)
 
 QString SyncEngine::defaultListId() const
 {
+    const QString inbox = m_store->inboxId();
+    if (!inbox.isEmpty())
+        return inbox;
+    // older servers
     const QString last = m_db->kv(QStringLiteral("lastListId"));
     if (!last.isEmpty() && m_store->lists().contains(last))
         return last;
@@ -542,6 +546,7 @@ void SyncEngine::updateTask(const QString &id, const QVariantMap &fields)
         QStringLiteral("title"), QStringLiteral("notes"), QStringLiteral("priority"), QStringLiteral("status"),
         QStringLiteral("due_date"), QStringLiteral("start_date"), QStringLiteral("assigned_to"),
         QStringLiteral("assignee_ids"), QStringLiteral("position"), QStringLiteral("parent_id"), QStringLiteral("recurrence_rule"),
+        QStringLiteral("remind_at"),
     };
     QJsonObject body;
     for (auto it = fields.cbegin(); it != fields.cend(); ++it) {

@@ -68,12 +68,16 @@ public:
 
     Q_INVOKABLE QVariantMap taskMap(const QString &id) const;
     Q_INVOKABLE QVariantMap listMap(const QString &id) const;
+    QString listName(const QString &id) const;
     Q_INVOKABLE QVariantList tagList() const;
+    // the inbox is left out
     Q_INVOKABLE QVariantList listList() const;
+    Q_INVOKABLE QString inboxId() const;
     Q_INVOKABLE int countFor(const QString &view, const QString &id = {}) const;
     Q_INVOKABLE QVariantList search(const QString &text, int limit = 20) const;
 
     static bool isDone(const QJsonObject &t);
+    static bool isInbox(const QJsonObject &list);
     static QString str(const QJsonObject &o, const char *key);
 
 signals:

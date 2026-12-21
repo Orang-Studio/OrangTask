@@ -32,11 +32,13 @@ import lt.oranges.orangtask.core.network.UserDto
 import lt.oranges.orangtask.core.network.WebhookDeliveryDto
 import lt.oranges.orangtask.core.network.WebhookDto
 import java.io.File
+import lt.oranges.orangtask.notifications.ReminderScheduler
 import javax.inject.Inject
 import javax.inject.Singleton
 
 @Singleton
 class SettingsRepository @Inject constructor(
+    private val reminders: ReminderScheduler,
     private val api: OrangApi,
     private val tokenStore: TokenStore,
     private val json: Json,
@@ -76,10 +78,17 @@ class SettingsRepository @Inject constructor(
             json.encodeToString(UserDto.serializer(), cached.copy(pinEnabled = enabled))
     }
 
-    suspend fun notificationPrefs(): Map<String, ChannelPref> = api.getNotificationPrefs().prefs
+    suspend fun notificationPrefs(): Map<String, ChannelPref> =
+        api.getNotificationPrefs().prefs.also { mirrorReminderPref(it) }
 
     suspend fun saveNotificationPrefs(prefs: Map<String, ChannelPref>): Map<String, ChannelPref> =
-        api.putNotificationPrefs(NotificationPrefs(prefs)).prefs
+        api.putNotificationPrefs(NotificationPrefs(prefs)).prefs.also { mirrorReminderPref(it) }
+
+    // local alarms follow the same switch as the push
+    private suspend fun mirrorReminderPref(prefs: Map<String, ChannelPref>) =
+        reminders.setEnabled(prefs["task_reminder"]?.push != false)
+
+    fun canRingExactly(): Boolean = reminders.canRingExactly()
 
     suspend fun apiKeys(): List<ApiKeyDto> = api.getApiKeys().keys
 

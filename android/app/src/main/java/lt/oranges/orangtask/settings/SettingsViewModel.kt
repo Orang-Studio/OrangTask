@@ -100,6 +100,8 @@ class SettingsViewModel @Inject constructor(
         }
     }
 
+    fun canRingExactly(): Boolean = repo.canRingExactly()
+
     fun setChannel(type: String, channel: String, value: Boolean) {
         val current = prefs ?: return
         val pref = current[type] ?: ChannelPref()

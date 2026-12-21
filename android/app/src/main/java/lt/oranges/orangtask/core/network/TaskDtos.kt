@@ -27,6 +27,7 @@ data class TaskDto(
     @SerialName("completed_at") val completedAt: String? = null,
     val position: Int = 0,
     @SerialName("recurrence_rule") val recurrenceRule: String? = null,
+    @SerialName("remind_at") val remindAt: String? = null,
     @SerialName("tag_names") val tagNames: List<String>? = null,
     @SerialName("tag_ids") val tagIds: List<String>? = null,
     @SerialName("subtask_count") val subtaskCount: JsonPrimitive? = null,
@@ -46,6 +47,7 @@ data class ListDto(
     val position: Int = 0,
     @SerialName("task_count") val taskCount: JsonPrimitive? = null,
     @SerialName("is_shared") val isShared: Boolean? = null,
+    @SerialName("is_inbox") val isInbox: Boolean? = null,
     @SerialName("my_role") val myRole: String? = null,
     @SerialName("created_at") val createdAt: String? = null,
 ) {
@@ -121,7 +123,8 @@ data class SearchResultDto(
 
 @Serializable
 data class CreateTaskRequest(
-    @SerialName("list_id") val listId: String,
+    // left out for the inbox
+    @SerialName("list_id") val listId: String? = null,
     val title: String,
     val notes: String? = null,
     val priority: String? = null,

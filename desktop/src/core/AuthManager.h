@@ -45,6 +45,7 @@ public:
     Q_INVOKABLE void resendTwoFactor();
     Q_INVOKABLE void registerAccount(const QString &name, const QString &email, const QString &password);
     Q_INVOKABLE void continueAsGuest();
+    Q_INVOKABLE void startDemo();
     Q_INVOKABLE void requestMagicLink(const QString &email);
     // accepts a bare token or any link that carries token
     Q_INVOKABLE void verifyMagicLink(const QString &tokenOrLink);
@@ -89,6 +90,7 @@ private:
     void acceptSession(const ApiResult &r);
     void failed(const ApiResult &r);
     void clearLocalSession();
+    void syncTimezone();
 
     ApiClient *m_api;
     TokenStore *m_tokens;

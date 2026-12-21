@@ -2,12 +2,19 @@ package lt.oranges.orangtask.core.network
 
 import retrofit2.http.Body
 import retrofit2.http.GET
+import retrofit2.http.PATCH
 import retrofit2.http.POST
 import retrofit2.http.Query
 
 interface AuthApi {
     @POST("api/auth/login")
     suspend fun login(@Body body: LoginRequest): AuthResponse
+
+    @POST("api/auth/demo")
+    suspend fun demo(@Body body: DemoRequest): AuthResponse
+
+    @PATCH("api/user")
+    suspend fun setTimezone(@Body body: TimezoneRequest): UserResponse
 
     @POST("api/auth/register")
     suspend fun register(@Body body: RegisterRequest): AuthResponse

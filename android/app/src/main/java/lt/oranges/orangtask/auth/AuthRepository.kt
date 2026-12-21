@@ -11,10 +11,12 @@ import kotlinx.serialization.json.Json
 import lt.oranges.orangtask.BuildConfig
 import lt.oranges.orangtask.R
 import lt.oranges.orangtask.core.i18n.AppStrings
+import lt.oranges.orangtask.core.i18n.LocalePreferences
 import lt.oranges.orangtask.core.db.OrangDb
 import lt.oranges.orangtask.core.network.AuthApi
 import lt.oranges.orangtask.core.network.AuthResponse
 import lt.oranges.orangtask.core.network.CodeRequest
+import lt.oranges.orangtask.core.network.DemoRequest
 import lt.oranges.orangtask.core.network.EmailCodeRequest
 import lt.oranges.orangtask.core.network.EmailRequest
 import lt.oranges.orangtask.core.network.LoginRequest
@@ -24,9 +26,12 @@ import lt.oranges.orangtask.core.network.PinRequest
 import lt.oranges.orangtask.core.network.RegisterRequest
 import lt.oranges.orangtask.core.network.ResetPasswordRequest
 import lt.oranges.orangtask.core.network.SessionCacheGuard
+import lt.oranges.orangtask.core.network.TimezoneRequest
 import lt.oranges.orangtask.core.network.TokenStore
 import lt.oranges.orangtask.core.network.UserDto
 import lt.oranges.orangtask.core.sync.OfflineQueue
+import java.time.ZoneId
+import java.util.Locale
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -61,6 +66,17 @@ class AuthRepository @Inject constructor(
     suspend fun register(email: String, password: String, name: String, recaptchaToken: String): LoginOutcome {
         val res = api.register(RegisterRequest(email.trim(), password, name.trim(), recaptchaToken))
         return completeLogin(res)
+    }
+
+    suspend fun startDemo(): LoginOutcome {
+        val lang = LocalePreferences.getTag(context) ?: Locale.getDefault().language
+        return completeLogin(api.demo(DemoRequest(lang, ZoneId.systemDefault().id)))
+    }
+
+    // the server needs it for repeats and for what today means
+    suspend fun syncTimezone(user: UserDto) {
+        val zone = ZoneId.systemDefault().id
+        if (!BuildConfig.IS_WEAR_APP && user.timezone != zone) api.setTimezone(TimezoneRequest(zone))
     }
 
     suspend fun verifyLoginCode(email: String, code: String): LoginOutcome =

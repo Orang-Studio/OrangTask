@@ -53,6 +53,7 @@ interface OrangApi {
 
     @GET("api/lists")
     suspend fun getLists(
+        @Query("inbox") inbox: Int = 1,
         @Query("limit") limit: Int = PAGE_SIZE,
         @Query("offset") offset: Int = 0,
         @Tag session: SessionRequest? = null,

@@ -256,6 +256,18 @@ Rectangle {
                             view: listRepeater
                             model: lists
                             flickable: flick
+                            mouseDrag: true
+                        }
+                        function shift(by) {
+                            const to = index + by
+                            if (to < 0 || to >= lists.count) return
+                            lists.move(index, to)
+                            lists.commitMove()
+                        }
+                        Keys.onPressed: (e) => {
+                            if (!(e.modifiers & Qt.AltModifier) || (e.key !== Qt.Key_Up && e.key !== Qt.Key_Down)) return
+                            shift(e.key === Qt.Key_Up ? -1 : 1)
+                            e.accepted = true
                         }
                     }
                 }

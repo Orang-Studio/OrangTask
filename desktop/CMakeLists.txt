@@ -56,11 +56,11 @@ endif()
 qt_add_resources(orangtask_core "i18n"
     PREFIX "/i18n"
     BASE "${WEB_I18N_DIR}"
-    FILES "${WEB_I18N_DIR}/en.json" "${WEB_I18N_DIR}/lt.json")
+    FILES "${WEB_I18N_DIR}/en.json" "${WEB_I18N_DIR}/lt.json" "${WEB_I18N_DIR}/es.json")
 qt_add_resources(orangtask_core "i18n_desktop"
     PREFIX "/i18n/desktop"
     BASE i18n
-    FILES i18n/en.json i18n/lt.json)
+    FILES i18n/en.json i18n/lt.json i18n/es.json)
 
 qt_add_executable(orangtask
     src/main.cpp

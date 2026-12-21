@@ -15,7 +15,7 @@ class ListsViewModel @Inject constructor(
     private val listRepository: ListRepository,
 ) : ViewModel() {
 
-    val lists: StateFlow<List<ListEntity>> = listRepository.lists
+    val lists: StateFlow<List<ListEntity>> = listRepository.visibleLists
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
 
     fun createList(name: String, color: String, icon: String?, onCreated: (String) -> Unit) {

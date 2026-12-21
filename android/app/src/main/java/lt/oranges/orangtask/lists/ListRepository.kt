@@ -1,6 +1,7 @@
 package lt.oranges.orangtask.lists
 
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.map
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
@@ -35,6 +36,8 @@ class ListRepository @Inject constructor(
     private val session: SessionCacheGuard,
 ) {
     val lists: Flow<List<ListEntity>> = listDao.observeAll()
+    // the inbox holds tasks added without a list and is never shown as one
+    val visibleLists: Flow<List<ListEntity>> = lists.map { all -> all.filterNot { it.isInbox } }
     val tags: Flow<List<TagEntity>> = tagDao.observeAll()
 
     fun observeList(id: String): Flow<ListEntity?> = listDao.observeById(id)

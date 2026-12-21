@@ -90,6 +90,7 @@ class SessionViewModel @Inject constructor(
             if (repo.requiresPinLocally(me.user)) SessionState.RequiresPin
             else {
                 pushRegistrar.register()
+                viewModelScope.launch { runCatching { repo.syncTimezone(me.user) } }
                 SessionState.Active(me.user)
             }
         } catch (e: CancellationException) {

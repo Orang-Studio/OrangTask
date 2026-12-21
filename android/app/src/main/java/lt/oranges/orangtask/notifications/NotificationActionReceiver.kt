@@ -18,6 +18,7 @@ import javax.inject.Inject
 class NotificationActionReceiver : BroadcastReceiver() {
 
     @Inject lateinit var taskRepo: TaskRepository
+    @Inject lateinit var reminders: ReminderScheduler
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
@@ -28,10 +29,15 @@ class NotificationActionReceiver : BroadcastReceiver() {
         val pending = goAsync()
         scope.launch {
             try {
+                taskRepo.ensureCached(taskId)
                 when (action) {
                     AppNotifications.ACTION_DONE -> taskRepo.setCompleted(taskId, true)
                     AppNotifications.ACTION_SNOOZE ->
                         taskRepo.setDueDate(taskId, Instant.now().plus(1, ChronoUnit.HOURS))
+                    AppNotifications.ACTION_SNOOZE_REMINDER -> {
+                        taskRepo.setReminder(taskId, Instant.now().plus(1, ChronoUnit.HOURS))
+                        reminders.resync()
+                    }
                 }
             } catch (_: Exception) {
 

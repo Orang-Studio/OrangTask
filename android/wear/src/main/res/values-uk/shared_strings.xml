@@ -1,3 +1,7 @@
 <resources>
     <string name="leave_shared_list">Вийти зі спільного списку</string>
+    <string name="inbox">Вхідні</string>
+    <string name="reminder">Нагадування</string>
+    <string name="add_reminder">Додати нагадування</string>
+    <string name="clear_reminder">Прибрати нагадування</string>
 </resources>

@@ -10,12 +10,14 @@ enum class AppLanguage(val storageValue: String) {
     SYSTEM("system"),
     ENGLISH("en"),
     LITHUANIAN("lt"),
+    SPANISH("es"),
 }
 
 fun AppLanguage.labelRes(): Int = when (this) {
     AppLanguage.SYSTEM -> R.string.language_system
     AppLanguage.ENGLISH -> R.string.language_english
     AppLanguage.LITHUANIAN -> R.string.language_lithuanian
+    AppLanguage.SPANISH -> R.string.language_spanish
 }
 
 object LocalePreferences {

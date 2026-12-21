@@ -38,6 +38,7 @@ public:
         AssigneeAvatarRole,
         AssigneeCountRole,
         RecurrenceRole,
+        ReminderRole,
         PendingRole,
         HeldRole,
     };

@@ -100,7 +100,7 @@ class WearTasksViewModel @Inject constructor(
         }
     }
 
-    fun quickAdd(text: String, targetList: String, onAdded: () -> Unit) {
+    fun quickAdd(text: String, targetList: String?, onAdded: () -> Unit) {
         val parsed = parseQuickAdd(text.trim())
         if (parsed.title.isBlank()) return
         val due = parsed.dueAt ?: if (kind == "today")
@@ -115,6 +115,7 @@ class WearTasksViewModel @Inject constructor(
     fun notes(task: TaskEntity, text: String) = mutate { tasksRepository.setNotes(task.id, text) }
     fun priority(task: TaskEntity, priority: String) = mutate { tasksRepository.setPriority(task.id, priority) }
     fun due(task: TaskEntity, due: Instant?) = mutate { tasksRepository.setDueDate(task.id, due) }
+    fun remind(task: TaskEntity, at: Instant?) = mutate { tasksRepository.setReminder(task.id, at) }
     fun recurrence(task: TaskEntity, rule: String?) = mutate { tasksRepository.setRecurrence(task.id, rule) }
     fun assign(task: TaskEntity, member: MemberDto?) = mutate {
         tasksRepository.setAssignees(task.id, listOfNotNull(member))
@@ -136,6 +137,16 @@ class WearTasksViewModel @Inject constructor(
     }
     fun renameList(list: ListEntity, name: String) = mutate {
         if (name.isNotBlank()) listsRepository.renameList(list.id, name.trim())
+    }
+    // same order as the phone, positions follow the visible lists
+    fun move(list: ListEntity, step: Int) = mutate {
+        val ids = lists.value.filterNot { it.isInbox }.map { it.id }.toMutableList()
+        val from = ids.indexOf(list.id)
+        val to = from + step
+        if (from >= 0 && to in ids.indices) {
+            ids.add(to, ids.removeAt(from))
+            listsRepository.reorder(ids)
+        }
     }
     fun color(list: ListEntity, color: String) = mutate { listsRepository.setListColor(list.id, color) }
     fun loadMembers(id: String) = mutate { members.value = listsRepository.members(id) }

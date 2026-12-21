@@ -105,6 +105,7 @@ QHash<int, QByteArray> TaskModel::roleNames() const
         {AssigneeAvatarRole, "assigneeAvatar"},
         {AssigneeCountRole, "assigneeCount"},
         {RecurrenceRole, "recurrenceRule"},
+        {ReminderRole, "remindAt"},
         {PendingRole, "pending"},
         {HeldRole, "held"},
     };
@@ -153,6 +154,7 @@ QVariant TaskModel::data(const QModelIndex &index, int role) const
         return int(n ? n : !S::str(t, "assigned_to").isEmpty());
     }
     case RecurrenceRole: return S::str(t, "recurrence_rule");
+    case ReminderRole: return S::str(t, "remind_at");
     case PendingRole: return m_ids.at(index.row()).startsWith(QLatin1String("tmp-"));
     case HeldRole: return m_held.contains(m_ids.at(index.row()));
     }
@@ -247,7 +249,7 @@ QJsonObject TaskModel::withList(const QJsonObject &task) const
     QJsonObject out = task;
     const QJsonObject list = Store::instance()->list(S::str(task, "list_id"));
     if (!list.isEmpty()) {
-        out.insert(QStringLiteral("list_name"), list.value(QStringLiteral("name")));
+        out.insert(QStringLiteral("list_name"), Store::instance()->listName(S::str(task, "list_id")));
         out.insert(QStringLiteral("list_color"), list.value(QStringLiteral("color")));
         out.insert(QStringLiteral("list_icon"), list.value(QStringLiteral("icon")));
     }

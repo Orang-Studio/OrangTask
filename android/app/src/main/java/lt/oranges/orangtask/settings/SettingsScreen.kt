@@ -77,6 +77,7 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import kotlinx.coroutines.delay
 import lt.oranges.orangtask.BuildConfig
 import lt.oranges.orangtask.R
+import lt.oranges.orangtask.tasks.openExactAlarmSettings
 import lt.oranges.orangtask.core.network.UserDto
 import lt.oranges.orangtask.ui.components.Avatar
 import lt.oranges.orangtask.ui.components.BrandButton
@@ -125,6 +126,7 @@ private fun themeLabelRes(mode: ThemeMode): Int = when (mode) {
 private data class NotifType(val key: String, val labelRes: Int, val descRes: Int)
 
 private val NOTIF_TYPES = listOf(
+    NotifType("task_reminder", R.string.task_reminder_label, R.string.task_reminder_description),
     NotifType("task_due_soon", R.string.task_due_soon_label, R.string.task_due_soon_description),
     NotifType("task_assigned", R.string.task_assigned_label, R.string.task_assigned_description),
     NotifType("list_shared", R.string.list_shared_label, R.string.list_shared_description),
@@ -467,6 +469,12 @@ private fun NotificationPrefsSection(viewModel: SettingsViewModel) {
             FieldLabel(tr(R.string.email))
         }
         HorizontalDivider(color = if (dark) Ink700 else Color(0xFFE5E7EB))
+
+        if (!viewModel.canRingExactly()) {
+            val context = LocalContext.current
+            Text(tr(R.string.exact_alarm_message), fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            TextButton(onClick = { openExactAlarmSettings(context) }) { Text(tr(R.string.open_settings)) }
+        }
 
         NOTIF_TYPES.forEach { type ->
             val pref = prefs[type.key]

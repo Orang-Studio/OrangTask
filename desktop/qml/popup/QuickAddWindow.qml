@@ -111,6 +111,20 @@ Window {
 
                     OMenu {
                         id: listMenu
+                        OMenuItem {
+                            readonly property string inbox: (Store.listsRevision, Store.inboxId())
+                            visible: inbox !== ""
+                            height: visible ? implicitHeight : 0
+                            text: Tr.t("lists.inbox")
+                            iconName: "inbox"
+                            checkable: true
+                            checked: inbox === win.targetList
+                            onTriggered: {
+                                win.listId = ""
+                                AppSettings.setValue("quickAddList", "")
+                                input.forceActiveFocus()
+                            }
+                        }
                         Instantiator {
                             model: ListsModel { writableOnly: true }
                             delegate: OMenuItem {
@@ -125,7 +139,7 @@ Window {
                                     input.forceActiveFocus()
                                 }
                             }
-                            onObjectAdded: (i, o) => listMenu.insertItem(i, o)
+                            onObjectAdded: (i, o) => listMenu.insertItem(i + 1, o)
                             onObjectRemoved: (i, o) => listMenu.removeItem(o)
                         }
                     }

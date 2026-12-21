@@ -49,6 +49,15 @@ interface TaskDao {
     @Query("SELECT * FROM tasks WHERE parentId IS NULL ORDER BY position, createdAt DESC")
     fun observeAll(): Flow<List<TaskEntity>>
 
+    @Query("SELECT * FROM tasks WHERE remindAtMillis IS NOT NULL AND status != 'done'")
+    fun observeReminders(): Flow<List<TaskEntity>>
+
+    @Query("SELECT * FROM tasks WHERE remindAtMillis IS NOT NULL AND status != 'done'")
+    suspend fun reminders(): List<TaskEntity>
+
+    @Query("UPDATE tasks SET remindAt = :iso, remindAtMillis = :millis WHERE id = :id")
+    suspend fun setReminder(id: String, iso: String?, millis: Long?)
+
     @Query("SELECT * FROM tasks WHERE id = :id")
     suspend fun getById(id: String): TaskEntity?
 
@@ -94,6 +103,9 @@ interface ListDao {
 
     @Query("SELECT * FROM lists WHERE id = :id")
     fun observeById(id: String): Flow<ListEntity?>
+
+    @Query("SELECT * FROM lists WHERE isInbox = 1 LIMIT 1")
+    suspend fun inbox(): ListEntity?
 
     @Query("SELECT * FROM lists WHERE id = :id")
     suspend fun getById(id: String): ListEntity?

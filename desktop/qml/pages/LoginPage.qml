@@ -301,7 +301,7 @@ Rectangle {
                             visible: root.mode === "register" && root.guestWarningOpen
                             Layout.fillWidth: true
                             implicitHeight: guestWarnCol.implicitHeight + 24
-                            radius: Theme.radius
+                            radius: Theme.radiusInput
                             color: Theme.dark ? "#2c2112" : "#fffbeb"
                             border.width: 1
                             border.color: Theme.dark ? "#92400e" : "#fcd34d"
@@ -363,6 +363,25 @@ Rectangle {
                                     }
                                 }
                             }
+                        }
+
+                        OButton {
+                            objectName: "demoButton"
+                            Layout.fillWidth: true
+                            primary: false
+                            iconName: "sun"
+                            enabled: !Auth.busy
+                            text: Tr.t("login.tryDemo")
+                            onClicked: Auth.startDemo()
+                        }
+                        Text {
+                            Layout.fillWidth: true
+                            text: Tr.t("login.demoHint")
+                            font.family: Theme.fontFamily
+                            font.pixelSize: Theme.fontXs
+                            color: Theme.textFaint
+                            horizontalAlignment: Text.AlignHCenter
+                            wrapMode: Text.WordWrap
                         }
 
                         RowLayout {

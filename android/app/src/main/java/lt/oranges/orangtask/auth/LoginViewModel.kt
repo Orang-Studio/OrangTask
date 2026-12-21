@@ -77,6 +77,8 @@ class LoginViewModel @Inject constructor(
 
     fun useDifferentEmail() = _state.update { it.copy(magicSent = false, pastedLink = "") }
 
+    fun startDemo() = launchBusy { handleOutcome(repo.startDemo()) }
+
     fun sendMagic() {
         val s = _state.value
         if (!s.email.contains("@")) return showEmailError()

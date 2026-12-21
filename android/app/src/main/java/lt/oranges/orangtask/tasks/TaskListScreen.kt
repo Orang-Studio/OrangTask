@@ -137,7 +137,7 @@ fun TaskListScreen(
     val isListRoute = viewModel.listId != null
     val smart = if (isListRoute) null else SMART_CONFIGS[viewModel.kind] ?: SMART_CONFIGS.getValue("today")
     val canEdit = if (isListRoute) viewModel.canEditList(viewModel.listId!!)
-        else lists.any { viewModel.canEditList(it.id) }
+        else true
     val showQuickAdd = canEdit && (isListRoute || smart?.allowAdd == true)
 
     val snackbar = remember { SnackbarHostState() }
@@ -174,7 +174,7 @@ fun TaskListScreen(
                     Icon(smart!!.icon, contentDescription = null, tint = Orange500, modifier = Modifier.size(20.dp))
                 }
                 Text(
-                    text = (if (isListRoute) list?.name ?: "" else tr(smart!!.titleRes)).uppercase(),
+                    text = (if (isListRoute) (if (list?.isInbox == true) tr(R.string.inbox) else list?.name ?: "") else tr(smart!!.titleRes)).uppercase(),
                     fontSize = 17.sp,
                     fontWeight = FontWeight.Bold,
                     letterSpacing = 1.sp,
@@ -193,7 +193,7 @@ fun TaskListScreen(
                 if (onOpenNotifications != null && !isListRoute) {
                     NotificationBell(onClick = onOpenNotifications)
                 }
-                if (isListRoute && list != null) {
+                if (isListRoute && list != null && list?.isInbox != true) {
                     ListMenu(
                         isOwner = list?.ownerId == viewModel.myUserId || list?.myRole == "owner",
                         canEdit = canEdit,
@@ -309,6 +309,8 @@ private fun TaskLazyList(
     reorderable: Boolean,
     viewModel: TaskListViewModel,
 ) {
+    val lists by viewModel.lists.collectAsStateWithLifecycle()
+    val inboxId = lists.firstOrNull { it.isInbox }?.id
     val haptics = rememberHaptics()
     val listState = rememberLazyListState()
     // order shown while a drag runs and until Room emits the saved order
@@ -359,7 +361,7 @@ private fun TaskLazyList(
             ) {
                 TaskRow(
                     task = task,
-                    showListName = showListName,
+                    showListName = showListName && task.listId != inboxId,
                     onToggleComplete = { viewModel.toggleComplete(task) },
                     onDelete = { viewModel.deleteTask(task) },
                     onOpen = { viewModel.openTask(task) },

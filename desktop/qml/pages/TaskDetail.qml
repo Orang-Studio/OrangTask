@@ -70,6 +70,14 @@ Rectangle {
         setDue(datePicker.iso(d), dueTime)
     }
 
+    readonly property string remindLocal: Format.toLocalInput(task.remind_at || "")
+    readonly property string remindDate: remindLocal.slice(0, 10)
+    readonly property string remindTime: remindLocal.slice(11)
+
+    function setReminder(date, time) {
+        save({ remind_at: date ? Format.fromLocalInput(date + "T" + (time || dueTime || "09:00")) : "" })
+    }
+
     onTaskIdChanged: {
         reload()
         if (taskId) Sync.loadSubtasks(taskId)
@@ -338,6 +346,82 @@ Rectangle {
                             compact: true
                             text: Tr.t("desktop.task.nextWeek")
                             onClicked: root.dueInDays(7)
+                        }
+                    }
+                }
+
+                SectionRow {
+                    iconName: "bell"
+                    RowLayout {
+                        Layout.fillWidth: true
+                        spacing: 8
+                        AbstractButton {
+                            id: remindButton
+                            Layout.fillWidth: true
+                            implicitHeight: 36
+                            hoverEnabled: true
+                            Accessible.name: Tr.t("taskDetail.reminder")
+                            onClicked: remindPicker.open()
+                            background: Rectangle {
+                                radius: 2
+                                color: Theme.inputBg
+                                border.width: 1
+                                border.color: remindButton.hovered || remindPicker.visible ? Theme.accent : Theme.inputBorder
+                            }
+                            contentItem: Text {
+                                leftPadding: 12
+                                rightPadding: 12
+                                verticalAlignment: Text.AlignVCenter
+                                elide: Text.ElideRight
+                                font.family: Theme.fontFamily
+                                font.pixelSize: Theme.fontSm
+                                color: root.remindDate ? Theme.text : Theme.textFaint
+                                text: root.remindDate
+                                      ? new Date(root.remindDate + "T00:00:00").toLocaleDateString(root.locale, "ddd, d MMM yyyy")
+                                      : Tr.t("taskDetail.reminder")
+                            }
+                            DatePicker {
+                                id: remindPicker
+                                y: remindButton.height + 4
+                                value: root.remindDate || root.dueDate
+                                onPicked: (date) => root.setReminder(date, root.remindTime)
+                            }
+                        }
+                        OInput {
+                            id: remindInput
+                            visible: root.remindDate !== ""
+                            compact: true
+                            implicitWidth: 76
+                            horizontalAlignment: TextInput.AlignHCenter
+                            placeholderText: "--:--"
+                            inputMethodHints: Qt.ImhTime
+                            validator: RegularExpressionValidator { regularExpression: /^([01]?\d|2[0-3])?(:[0-5]?\d?)?$/ }
+                            Accessible.name: Tr.t("taskDetail.reminder")
+                            Binding on text {
+                                when: !remindInput.activeFocus
+                                value: root.remindTime
+                                restoreMode: Binding.RestoreNone
+                            }
+                            function commit() {
+                                const m = /^(\d{1,2}):?(\d{2})?$/.exec(text.trim())
+                                if (!m) {
+                                    text = root.remindTime
+                                    return
+                                }
+                                const pad = (n) => (n < 10 ? "0" : "") + n
+                                const time = pad(Number(m[1])) + ":" + pad(Number(m[2] || 0))
+                                if (time !== root.remindTime) root.setReminder(root.remindDate, time)
+                                text = time
+                            }
+                            onAccepted: focus = false
+                            onActiveFocusChanged: if (!activeFocus) commit()
+                        }
+                        IconButton {
+                            visible: root.remindDate !== ""
+                            iconName: "x"
+                            iconSize: 16
+                            tip: Tr.t("taskDetail.removeReminder")
+                            onClicked: root.setReminder("", "")
                         }
                     }
                 }

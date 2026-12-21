@@ -31,6 +31,7 @@ import lt.oranges.orangtask.core.db.TaskEntity
 import lt.oranges.orangtask.core.network.MemberDto
 import lt.oranges.orangtask.core.network.ApiErrorBody
 import lt.oranges.orangtask.lists.ListRepository
+import lt.oranges.orangtask.notifications.ReminderScheduler
 import lt.oranges.orangtask.ui.format.DAY_MILLIS
 import lt.oranges.orangtask.ui.format.dayStartMillis
 import retrofit2.HttpException
@@ -61,6 +62,7 @@ class TaskListViewModel @Inject constructor(
     private val taskRepository: TaskRepository,
     private val listRepository: ListRepository,
     private val undoableTaskDelete: UndoableTaskDeleteCoordinator,
+    private val reminders: ReminderScheduler,
     authRepository: AuthRepository,
 ) : ViewModel() {
 
@@ -169,11 +171,6 @@ class TaskListViewModel @Inject constructor(
 
         val parsed = parseQuickAdd(title.trim())
         if (parsed.title.isBlank()) return
-        val targetList = listId ?: lists.value.firstOrNull { canEditList(it.id) }?.id
-        if (targetList == null) {
-            errors.tryEmit(AppStrings.get(context, R.string.create_list_first))
-            return
-        }
 
         // same end of day default as the web
         val due = parsed.dueAt ?: when (kind) {
@@ -184,7 +181,8 @@ class TaskListViewModel @Inject constructor(
         viewModelScope.launch {
             mutate {
                 taskRepository.createTask(
-                    listId = targetList,
+                    // smart views have no list so the task goes to the inbox
+                    listId = listId,
                     title = parsed.title,
                     dueDate = due,
                     priority = parsed.priority.takeIf { it != "none" },
@@ -214,6 +212,10 @@ class TaskListViewModel @Inject constructor(
     fun setPriority(id: String, priority: String) = launchMutation { taskRepository.setPriority(id, priority) }
 
     fun setDueDate(id: String, due: Instant?) = launchMutation { taskRepository.setDueDate(id, due) }
+
+    fun setReminder(id: String, at: Instant?) = launchMutation { taskRepository.setReminder(id, at) }
+
+    fun canRingExactly(): Boolean = reminders.canRingExactly()
 
     fun setRecurrence(id: String, rule: String) = launchMutation {
         taskRepository.setRecurrence(id, rule.trim().ifEmpty { null })

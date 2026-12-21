@@ -11,6 +11,9 @@ ALTER TABLE tasks
 CREATE INDEX IF NOT EXISTS idx_tasks_pending_reminder
   ON tasks(remind_at) WHERE remind_at IS NOT NULL AND reminder_sent_at IS NULL;
 
+-- older apps would show the silent sync message as a notification
+ALTER TABLE device_tokens ADD COLUMN IF NOT EXISTS reminders BOOLEAN NOT NULL DEFAULT false;
+
 CREATE TABLE IF NOT EXISTS oauth_clients (
   id TEXT PRIMARY KEY,
   name TEXT NOT NULL,

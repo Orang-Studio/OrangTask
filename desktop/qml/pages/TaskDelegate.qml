@@ -21,6 +21,7 @@ Rectangle {
     required property string assigneeAvatar
     required property int assigneeCount
     required property string recurrenceRule
+    required property string remindAt
     required property bool pending
     required property bool held
     property bool selected: false
@@ -36,6 +37,7 @@ Rectangle {
 
     readonly property bool hasMeta: dueLabel !== "" || subtaskCount > 0 || (tagNames && tagNames.length > 0)
                                     || assignedTo !== "" || (showList && listName !== "") || recurrenceRule !== ""
+                                    || remindAt !== ""
 
     implicitHeight: Math.max(52, content.implicitHeight + 24)
     color: reorder.grabbed ? Theme.surface : selected ? Theme.selected : mouse.containsMouse ? Theme.hover : Theme.surface
@@ -202,6 +204,11 @@ Rectangle {
                         font.pixelSize: Theme.fontXs
                         color: root.overdue && !root.done ? Theme.overdueText : Theme.badgeText
                     }
+                }
+                Row {
+                    visible: root.remindAt !== "" && !root.done
+                    height: 20
+                    Icon { name: "bell"; size: 12; color: Theme.textMuted; anchors.verticalCenter: parent.verticalCenter }
                 }
                 Row {
                     visible: root.recurrenceRule !== ""

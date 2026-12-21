@@ -76,8 +76,9 @@ private slots:
     {
         // every desktop key exists in both languages lt may add _few forms
         I18n i;
-        for (const QString &lang : {QStringLiteral("en"), QStringLiteral("lt")}) {
+        for (const QString &lang : {QStringLiteral("en"), QStringLiteral("lt"), QStringLiteral("es")}) {
             i.setPreference(lang);
+            QCOMPARE(i.language(), lang);
             for (const char *key : {"desktop.tray.dueToday_other", "desktop.settings.corner.auto",
                                     "desktop.settings.theme.system", "desktop.quickAdd.hint"})
                 QVERIFY2(i.t(QLatin1String(key)) != QLatin1String(key), key);

@@ -26,7 +26,7 @@ I18n::I18n(QObject *parent)
     : QObject(parent)
 {
     s_instance = this;
-    for (const QString &lang : {QStringLiteral("en"), QStringLiteral("lt")})
+    for (const QString &lang : {QStringLiteral("en"), QStringLiteral("lt"), QStringLiteral("es")})
         load(lang);
     setPreference(QStringLiteral("system"));
 }
@@ -73,7 +73,9 @@ void I18n::setPreference(const QString &pref)
         return;
     m_pref = pref;
     m_lang = lang;
-    QLocale::setDefault(QLocale(lang == QLatin1String("lt") ? QStringLiteral("lt_LT") : QStringLiteral("en_US")));
+    QLocale::setDefault(QLocale(lang == QLatin1String("lt")   ? QStringLiteral("lt_LT")
+                                 : lang == QLatin1String("es") ? QStringLiteral("es_ES")
+                                                               : QStringLiteral("en_US")));
     ++m_revision;
     emit languageChanged();
 }

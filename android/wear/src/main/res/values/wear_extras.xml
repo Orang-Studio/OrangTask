@@ -23,4 +23,6 @@
     <string name="wear_watch_notifications_blocked">Watch notifications are blocked. Allow access to receive reminders here.</string>
     <string name="wear_watch_notification_settings">Watch notification settings</string>
     <string name="wear_notification_settings_unavailable">Open the watch system settings to allow OrangTask notifications.</string>
+    <string name="wear_move_up">Move up</string>
+    <string name="wear_move_down">Move down</string>
 </resources>

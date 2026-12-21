@@ -11,6 +11,8 @@ PointHandler {
     property var ignore: []
     property Item handle: null
     property int holdMs: 300
+    // skips the hold
+    property bool mouseDrag: false
     acceptedButtons: Qt.LeftButton
 
     // set it when the handler sits on an item covering the row such as its MouseArea
@@ -122,8 +124,10 @@ PointHandler {
         if (!grabbed) {
             const d = Qt.styleHints.startDragDistance
             if (Math.abs(point.position.x - point.pressPosition.x) > d
-                    || Math.abs(point.position.y - point.pressPosition.y) > d)
+                    || Math.abs(point.position.y - point.pressPosition.y) > d) {
                 hold.stop()
+                if (mouseDrag && point.device.pointerType !== PointerDevice.Finger) beginGrab()
+            }
             return
         }
         track(point.scenePosition)

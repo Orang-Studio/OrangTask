@@ -6,7 +6,7 @@ import en from './en.json'
 export type Catalog = typeof en
 export type MessageKey = keyof Catalog
 
-export type Language = 'en' | 'lt'
+export type Language = 'en' | 'lt' | 'es'
 export type LanguagePref = 'system' | Language
 
 const files = import.meta.glob<Record<string, unknown>>('./*.json', { eager: true })

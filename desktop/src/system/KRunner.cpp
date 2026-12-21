@@ -93,8 +93,8 @@ RemoteMatches KRunner::Match(const QString &query)
         m.iconName = QStringLiteral("list-add");
         m.categoryRelevance = Highest;
         m.relevance = 1.0;
-        // say where it goes without a list it lands in the last list opened
-        QStringList sub{Store::str(m_app->store()->list(m_app->sync()->defaultListId()), "name")};
+        // say where it goes without a list it lands in the inbox
+        QStringList sub{m_app->store()->listName(m_app->sync()->defaultListId())};
         for (const char *k : {"dueLabel", "recurrence"}) {
             const QString v = p.value(QLatin1String(k)).toString();
             if (!v.isEmpty())
