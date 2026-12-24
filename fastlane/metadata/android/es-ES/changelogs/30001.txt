@@ -4,3 +4,6 @@ Primera versión en F-Droid.
 * Recordatorios exactos que suenan con el teléfono bloqueado
 * Cuenta de demostración en la pantalla de inicio de sesión
 * Traducción al español
+* Más opciones para posponer: 10 minutos, 1 hora, mañana por la mañana
+* Repetir el último día del mes, elegir el primer día de la semana
+* Posponer ya no mueve un recordatorio repetido
