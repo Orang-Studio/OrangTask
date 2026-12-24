@@ -25,9 +25,9 @@ object AppNotifications {
 
     const val ACTION_DONE = "lt.oranges.orangtask.action.MARK_DONE"
     const val ACTION_SNOOZE = "lt.oranges.orangtask.action.SNOOZE"
-    const val ACTION_SNOOZE_REMINDER = "lt.oranges.orangtask.action.SNOOZE_REMINDER"
     const val EXTRA_TASK_ID = "task_id"
     const val EXTRA_NOTIF_ID = "notif_id"
+    const val EXTRA_TITLE = "title"
 
     private val TASK_TYPES = setOf("task_due_soon", "task_assigned", "task_completed_by", "task_reminder")
 
@@ -90,12 +90,12 @@ object AppNotifications {
             builder.addAction(
                 0,
                 AppStrings.get(context, R.string.notification_action_mark_done),
-                actionIntent(context, ACTION_DONE, taskId, notifId),
+                actionIntent(context, ACTION_DONE, taskId, notifId, title),
             )
             builder.addAction(
                 0,
                 AppStrings.get(context, R.string.notification_action_snooze_one_hour),
-                actionIntent(context, if (reminder) ACTION_SNOOZE_REMINDER else ACTION_SNOOZE, taskId, notifId),
+                actionIntent(context, ACTION_SNOOZE, taskId, notifId, title),
             )
         }
 
@@ -120,11 +120,12 @@ object AppNotifications {
         )
     }
 
-    private fun actionIntent(context: Context, action: String, taskId: String, notifId: Int): PendingIntent {
+    private fun actionIntent(context: Context, action: String, taskId: String, notifId: Int, title: String): PendingIntent {
         val intent = Intent(context, NotificationActionReceiver::class.java).apply {
             this.action = action
             putExtra(EXTRA_TASK_ID, taskId)
             putExtra(EXTRA_NOTIF_ID, notifId)
+            putExtra(EXTRA_TITLE, title)
         }
 
         return PendingIntent.getBroadcast(

@@ -29,14 +29,15 @@ class NotificationActionReceiver : BroadcastReceiver() {
         val pending = goAsync()
         scope.launch {
             try {
-                taskRepo.ensureCached(taskId)
                 when (action) {
-                    AppNotifications.ACTION_DONE -> taskRepo.setCompleted(taskId, true)
-                    AppNotifications.ACTION_SNOOZE ->
-                        taskRepo.setDueDate(taskId, Instant.now().plus(1, ChronoUnit.HOURS))
-                    AppNotifications.ACTION_SNOOZE_REMINDER -> {
-                        taskRepo.setReminder(taskId, Instant.now().plus(1, ChronoUnit.HOURS))
-                        reminders.resync()
+                    AppNotifications.ACTION_DONE -> {
+                        taskRepo.ensureCached(taskId)
+                        taskRepo.setCompleted(taskId, true)
+                    }
+                    AppNotifications.ACTION_SNOOZE -> {
+                        val until = Instant.now().plus(1, ChronoUnit.HOURS)
+                        val title = intent.getStringExtra(AppNotifications.EXTRA_TITLE).orEmpty()
+                        reminders.snooze(taskId, title, until.toEpochMilli())
                     }
                 }
             } catch (_: Exception) {

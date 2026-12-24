@@ -69,10 +69,11 @@ void ReminderScheduler::reschedule()
         const QJsonObject &t = it.value();
         if (Store::isDone(t) || it.key().startsWith(QLatin1String("tmp-")))
             continue;
-        // exact reminder wins
-        const QString remindAt = Store::str(t, "remind_at");
-        const QString due = remindAt.isEmpty() ? Store::str(t, "due_date") : remindAt;
-        QDateTime at = m_snoozed.value(it.key());
+        const QString due = ringsAt(t);
+        // a repeat that moved on ends the snooze
+        if (m_snoozed.contains(it.key()) && m_snoozed.value(it.key()).ringsAt != Format::parse(due))
+            m_snoozed.remove(it.key());
+        QDateTime at = m_snoozed.value(it.key()).until;
         QString key = it.key() + QLatin1Char('|') + (at.isValid() ? QStringLiteral("snooze:") + at.toString(Qt::ISODate) : due);
         if (!at.isValid()) {
             if (due.isEmpty())
@@ -106,6 +107,13 @@ void ReminderScheduler::reschedule()
         m_timer.start(MaxWaitMs);
 }
 
+// exact reminder wins
+QString ReminderScheduler::ringsAt(const QJsonObject &task)
+{
+    const QString remindAt = Store::str(task, "remind_at");
+    return remindAt.isEmpty() ? Store::str(task, "due_date") : remindAt;
+}
+
 void ReminderScheduler::fire()
 {
     maybeSummary();
@@ -137,7 +145,8 @@ void ReminderScheduler::onAction(const QString &taskId, const QString &action)
         m_app->sync()->setCompleted(taskId, true);
     } else if (action == QLatin1String("snooze10") || action == QLatin1String("snooze60")) {
         const int mins = action == QLatin1String("snooze10") ? 10 : 60;
-        m_snoozed.insert(taskId, QDateTime::currentDateTime().addSecs(mins * 60));
+        m_snoozed.insert(taskId, {QDateTime::currentDateTime().addSecs(mins * 60),
+                                  Format::parse(ringsAt(m_app->store()->tasks().value(taskId)))});
         reschedule();
     } else if (taskId.isEmpty()) {
         m_app->showMain();

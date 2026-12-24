@@ -24,8 +24,11 @@ class ReminderReceiver : BroadcastReceiver() {
         val pending = goAsync()
         CoroutineScope(SupervisorJob() + Dispatchers.IO).launch {
             try {
-                if (action == ACTION_RING && taskId != null) reminders.onAlarm(taskId, at)
-                else reminders.resync()
+                when {
+                    taskId == null -> reminders.resync()
+                    action == ACTION_SNOOZE_END -> reminders.onSnoozeEnd(taskId, at)
+                    else -> reminders.onAlarm(taskId, at)
+                }
             } catch (e: Exception) {
                 Log.w("ReminderReceiver", "Reminder handling failed", e)
             } finally {
@@ -36,6 +39,7 @@ class ReminderReceiver : BroadcastReceiver() {
 
     companion object {
         const val ACTION_RING = "lt.oranges.orangtask.action.RING"
+        const val ACTION_SNOOZE_END = "lt.oranges.orangtask.action.SNOOZE_END"
         const val EXTRA_AT = "at"
     }
 }
