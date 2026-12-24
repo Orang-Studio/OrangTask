@@ -13,6 +13,12 @@ Popup {
     property int month: new Date().getMonth()
     property int year: new Date().getFullYear()
 
+    // MonthGrid only follows the locale, so the days are laid out here
+    readonly property var days: {
+        const lead = (new Date(year, month, 1).getDay() - Views.firstDayOfWeek + 7) % 7
+        return Array.from({ length: 42 }, (_, i) => new Date(year, month, 1 - lead + i))
+    }
+
     function iso(d) {
         const pad = (n) => (n < 10 ? "0" : "") + n
         return d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-" + pad(d.getDate())
@@ -56,54 +62,58 @@ Popup {
             }
             IconButton { iconName: "chevron-right"; iconSize: 16; onClicked: root.shift(1) }
         }
-        DayOfWeekRow {
+        GridLayout {
             Layout.fillWidth: true
-            locale: root.loc
-            delegate: Text {
-                required property string shortName
-                text: shortName
-                horizontalAlignment: Text.AlignHCenter
-                font.family: Theme.fontFamily
-                font.pixelSize: 11
-                font.weight: Font.DemiBold
-                font.capitalization: Font.AllUppercase
-                color: Theme.textFaint
-            }
-        }
-        MonthGrid {
-            id: grid
-            Layout.fillWidth: true
-            month: root.month
-            year: root.year
-            locale: root.loc
-            spacing: 2
-            delegate: AbstractButton {
-                id: day
-                required property var model
-                readonly property string dayIso: root.iso(model.date)
-                readonly property bool chosen: dayIso === root.value
-                implicitWidth: 34
-                implicitHeight: 32
-                hoverEnabled: true
-                opacity: model.month === grid.month ? 1 : 0.35
-                onClicked: {
-                    root.picked(dayIso)
-                    root.close()
-                }
-                background: Rectangle {
-                    radius: 2
-                    color: day.chosen ? Theme.accent : day.hovered ? Theme.hover : "transparent"
-                    border.width: day.model.today && !day.chosen ? 1 : 0
-                    border.color: Theme.accent
-                }
-                contentItem: Text {
-                    text: day.model.day
+            columns: 7
+            columnSpacing: 2
+            rowSpacing: 2
+            Repeater {
+                model: 7
+                delegate: Text {
+                    required property int index
+                    Layout.fillWidth: true
+                    Layout.bottomMargin: 6
+                    text: root.loc.standaloneDayName((Views.firstDayOfWeek + index) % 7, Locale.ShortFormat)
                     horizontalAlignment: Text.AlignHCenter
-                    verticalAlignment: Text.AlignVCenter
                     font.family: Theme.fontFamily
-                    font.pixelSize: Theme.fontSm
-                    font.weight: day.chosen || day.model.today ? Font.DemiBold : Font.Normal
-                    color: day.chosen ? "#ffffff" : Theme.text
+                    font.pixelSize: 11
+                    font.weight: Font.DemiBold
+                    font.capitalization: Font.AllUppercase
+                    color: Theme.textFaint
+                }
+            }
+            Repeater {
+                model: root.days
+                delegate: AbstractButton {
+                    id: day
+                    required property var modelData
+                    readonly property string dayIso: root.iso(modelData)
+                    readonly property bool chosen: dayIso === root.value
+                    readonly property bool today: dayIso === root.iso(new Date())
+                    Layout.fillWidth: true
+                    implicitWidth: 34
+                    implicitHeight: 32
+                    hoverEnabled: true
+                    opacity: modelData.getMonth() === root.month ? 1 : 0.35
+                    onClicked: {
+                        root.picked(dayIso)
+                        root.close()
+                    }
+                    background: Rectangle {
+                        radius: 2
+                        color: day.chosen ? Theme.accent : day.hovered ? Theme.hover : "transparent"
+                        border.width: day.today && !day.chosen ? 1 : 0
+                        border.color: Theme.accent
+                    }
+                    contentItem: Text {
+                        text: day.modelData.getDate()
+                        horizontalAlignment: Text.AlignHCenter
+                        verticalAlignment: Text.AlignVCenter
+                        font.family: Theme.fontFamily
+                        font.pixelSize: Theme.fontSm
+                        font.weight: day.chosen || day.today ? Font.DemiBold : Font.Normal
+                        color: day.chosen ? "#ffffff" : Theme.text
+                    }
                 }
             }
         }

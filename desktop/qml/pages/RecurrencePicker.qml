@@ -156,9 +156,8 @@ RowLayout {
 
     function weekdayName(day, format) { return locale.dayName(day, format) }
 
-    // honour the locales first day of the week QML Locale 0 Sunday too
     function weekdayOrder() {
-        const first = locale.firstDayOfWeek
+        const first = Views.firstDayOfWeek
         const out = []
         for (let i = 0; i < 7; ++i) out.push((first + i) % 7)
         return out

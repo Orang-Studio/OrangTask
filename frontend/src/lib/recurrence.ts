@@ -1,3 +1,4 @@
+import { useWeekStartStore } from '../stores/weekStart'
 import { t, tCount, type MessageKey } from './i18n'
 
 export const MAX_INTERVAL = 999
@@ -209,6 +210,8 @@ export function weekdayName(day: number, style: 'narrow' | 'short' | 'long'): st
 }
 
 export function firstDayOfWeek(): number {
+  const { weekStart } = useWeekStartStore.getState()
+  if (weekStart !== 'auto') return weekStart === 'monday' ? 1 : 0
   try {
     const locale = new Intl.Locale(currentLocale()) as Intl.Locale & {
       getWeekInfo?: () => { firstDay: number }

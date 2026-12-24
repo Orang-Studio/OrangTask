@@ -432,6 +432,8 @@
     <string name="webhook_test_success">%1$d OK</string>
     <string name="webhook_url_placeholder">https://example.com/webhook</string>
     <string name="webhooks_description">Siųskite užduočių įvykius išorinėms paslaugoms arba kurkite užduotis iš gaunamų užklausų.</string>
+    <string name="week_start">Pirma savaitės diena</string>
+    <string name="week_start_auto">Automatiškai</string>
     <string name="webhooks_integrations_description">„OrangTask“ veikia su bet kuriuo įrankiu, galinčiu siųsti arba priimti HTTP užklausas. Sukurkite webhook\'ą „Webhook\'ai“ skiltyje ir prijunkite jį naudodami „n8n“, „Zapier“ arba „GitHub Actions“ curl veiksmą.</string>
     <string name="webhooks_integrations_heading">WEBHOOK\'AI IR INTEGRACIJOS</string>
     <string name="wrong_pin_try_again">Neteisingas PIN, bandykite dar kartą</string>

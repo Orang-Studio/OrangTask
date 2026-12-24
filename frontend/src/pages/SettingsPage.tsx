@@ -2,7 +2,7 @@ import { useState, useEffect } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import {
   ArrowLeft, User, Palette, Bell, Webhook, Plug, Database, Languages,
-  Download, Upload, Trash2, Lock, Monitor, Moon, Sun, Check, ExternalLink,
+  CalendarDays, Download, Upload, Trash2, Lock, Monitor, Moon, Sun, Check, ExternalLink,
   Github, Link2, Unlink, LogOut, FileText, Copy, X, Plus,
 } from 'lucide-react'
 import { useQueryClient } from '@tanstack/react-query'
@@ -10,6 +10,8 @@ import { unzipSync } from 'fflate'
 import { useAuthStore } from '../stores/auth'
 import { useTheme } from '../hooks/useTheme'
 import { useLangStore, LANGUAGES, setLanguage, getEndonym, t, tCount, tNodes, type Language, type MessageKey } from '../lib/i18n'
+import { weekdayName } from '../lib/recurrence'
+import { useWeekStartStore, type WeekStart } from '../stores/weekStart'
 import { WebhookManager } from '../components/WebhookManager'
 import { useApiKeys, useCreateApiKey, useDeleteApiKey } from '../hooks/useApiKeys'
 import { useGithubStatus, useSyncGithub, useUpdateGithubSettings, useDisconnectGithub } from '../hooks/useGithub'
@@ -95,6 +97,7 @@ export function SettingsPage() {
               </div>
             </div>
             <LanguageSelect />
+            <WeekStartSelect />
             <AboutVersion />
           </div>
         )}
@@ -147,6 +150,36 @@ function LanguageSelect() {
         </select>
       </div>
       <p className="text-sm text-gray-500 dark:text-gray-400 mt-2">{t('language.description')}</p>
+    </div>
+  )
+}
+
+function WeekStartSelect() {
+  const { weekStart, setWeekStart } = useWeekStartStore()
+  const haptics = useHaptics()
+  const dayLabel = (day: number) => {
+    const name = weekdayName(day, 'long')
+    return name.charAt(0).toUpperCase() + name.slice(1)
+  }
+
+  return (
+    <div>
+      <label htmlFor="week-start-select" className="text-xs uppercase tracking-wide text-gray-400 mb-2 block">
+        {t('settings.weekStart')}
+      </label>
+      <div className="relative">
+        <CalendarDays size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 pointer-events-none" />
+        <select
+          id="week-start-select"
+          value={weekStart}
+          onChange={(e) => { haptics.tap(); setWeekStart(e.target.value as WeekStart) }}
+          className="input-field w-full pl-9 appearance-none cursor-pointer"
+        >
+          <option value="auto">{t('settings.weekStartAuto')}</option>
+          <option value="monday">{dayLabel(1)}</option>
+          <option value="sunday">{dayLabel(0)}</option>
+        </select>
+      </div>
     </div>
   )
 }

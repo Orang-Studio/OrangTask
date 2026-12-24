@@ -419,6 +419,8 @@
     <string name="webhook_test_success">%1$d OK</string>
     <string name="webhook_url_placeholder">https://example.com/webhook</string>
     <string name="webhooks_description">Envía eventos de tareas a servicios externos o crea tareas a partir de solicitudes entrantes.</string>
+    <string name="week_start">Primer día de la semana</string>
+    <string name="week_start_auto">Automático</string>
     <string name="webhooks_integrations_description">OrangTask funciona con cualquier herramienta que envíe o reciba solicitudes HTTP. Crea un webhook en la sección Webhooks y conéctalo con n8n, Zapier o un paso curl de GitHub Actions.</string>
     <string name="webhooks_integrations_heading">WEBHOOKS E INTEGRACIONES</string>
     <string name="wrong_pin_try_again">PIN incorrecto, inténtalo de nuevo</string>

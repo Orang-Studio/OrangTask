@@ -21,7 +21,6 @@ import androidx.compose.material.icons.outlined.Add
 import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material.icons.outlined.Remove
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.DatePicker
 import androidx.compose.material3.DatePickerDialog
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
@@ -70,7 +69,6 @@ import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
 import java.time.format.TextStyle
-import java.time.temporal.WeekFields
 import java.util.Locale
 
 private const val SUMMARY_SEPARATOR = " · "
@@ -135,7 +133,7 @@ fun describeRecurrence(context: Context, rule: String?): String {
             parts += if (recurrence.byDay == WEEKDAYS_MON_TO_FRI) {
                 AppStrings.get(context, R.string.repeat_weekdays)
             } else {
-                val order = weekdayOrder(WeekFields.of(locale).firstDayOfWeek)
+                val order = weekdayOrder(WeekStart.firstDay(locale))
                 recurrence.byDay
                     .sortedBy { order.indexOf(it) }
                     .joinToString(", ") { it.getDisplayName(TextStyle.SHORT, locale) }
@@ -344,7 +342,7 @@ private fun RecurrenceDialog(
                 TextButton(onClick = { showUntilPicker = false }) { Text(tr(R.string.cancel)) }
             },
         ) {
-            DatePicker(state = state)
+            WeekStartDatePicker(state)
         }
     }
 }
@@ -410,7 +408,7 @@ private fun WeekdaySelector(
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
         Row(horizontalArrangement = Arrangement.spacedBy(4.dp), modifier = Modifier.fillMaxWidth()) {
-            weekdayOrder(WeekFields.of(locale).firstDayOfWeek).forEach { day ->
+            weekdayOrder(WeekStart.firstDay(locale)).forEach { day ->
                 val full = day.getDisplayName(TextStyle.FULL, locale)
                 FilterChip(
                     selected = day in selected,
@@ -475,7 +473,7 @@ private fun MonthlySelector(draft: Recurrence, locale: Locale, onChange: (Recurr
                 )
                 PickerDropdown(
                     label = draft.monthWeekday.getDisplayName(TextStyle.FULL, locale),
-                    options = weekdayOrder(WeekFields.of(locale).firstDayOfWeek)
+                    options = weekdayOrder(WeekStart.firstDay(locale))
                         .map { it to it.getDisplayName(TextStyle.FULL, locale) },
                     onSelect = { onChange(draft.copy(monthWeekday = it)) },
                     modifier = Modifier.weight(1f),

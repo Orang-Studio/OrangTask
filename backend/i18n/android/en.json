@@ -1,7 +1,7 @@
 {
   "code": "en",
   "endonym": "English",
-  "rev": "5f9508fe4acaad80787cd826cca9700fc11cc2f9",
+  "rev": "c1c546f3c8da7d19629466d382cd53c732dce7f6",
   "strings": {
     "about_title": "About",
     "about_version": "OrangTask version %1$s",
@@ -404,6 +404,8 @@
     "webhooks_description": "Send task events to external services, or create tasks from incoming requests.",
     "webhooks_integrations_description": "OrangTask works with any tool that can send or receive HTTP requests. Create a webhook in the Webhooks section, then wire it up with n8n, Zapier, or a GitHub Actions curl step.",
     "webhooks_integrations_heading": "WEBHOOKS & INTEGRATIONS",
+    "week_start": "First day of the week",
+    "week_start_auto": "Automatic",
     "widget_today_description": "Overdue and today’s tasks, tick to complete",
     "widget_today_name": "OrangTask: Today",
     "wrong_pin_try_again": "Wrong PIN, try again",

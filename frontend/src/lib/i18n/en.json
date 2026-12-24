@@ -450,6 +450,8 @@
   "settings.webhooksAndIntegrations": "Webhooks & integrations",
   "settings.webhooksDescription": "Send task events to external services, or create tasks from incoming requests.",
   "settings.webhooksIntegrationsDescription": "OrangTask works with any tool that can send or receive HTTP requests. Create a webhook in the Webhooks tab, then wire it up:",
+  "settings.weekStart": "First day of the week",
+  "settings.weekStartAuto": "Automatic",
   "share.editor": "Editor",
   "share.emailPlaceholder": "teammate@example.com",
   "share.invite": "Invite",

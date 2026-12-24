@@ -12,24 +12,12 @@ import { useLayout } from '../components/Layout'
 import { useHaptics } from '../hooks/useHaptics'
 import { useIsMobile } from '../hooks/useMediaQuery'
 import { t, type MessageKey } from '../lib/i18n'
+import { firstDayOfWeek } from '../lib/recurrence'
 
 const MAX_CHIPS = 3
 
 function locale() {
   return typeof document !== 'undefined' && document.documentElement.lang ? document.documentElement.lang : 'en-US'
-}
-
-// first weekday of the locale 0 Sunday Monday when the browser does not tell
-function firstWeekday(): number {
-  try {
-    const info = new Intl.Locale(locale()) as Intl.Locale & {
-      weekInfo?: { firstDay: number }
-      getWeekInfo?: () => { firstDay: number }
-    }
-    const firstDay = (info.getWeekInfo?.() ?? info.weekInfo)?.firstDay
-    if (firstDay) return firstDay % 7
-  } catch {}
-  return 1
 }
 
 function dayKey(d: Date) {
@@ -172,7 +160,7 @@ export function UpcomingPage() {
   const quickAddRef = useRef<HTMLInputElement>(null)
   const popoverInputRef = useRef<HTMLInputElement>(null)
 
-  const weekStart = firstWeekday()
+  const weekStart = firstDayOfWeek()
   const gridStart = addDays(month, -((month.getDay() - weekStart + 7) % 7))
   const daysInMonth = new Date(month.getFullYear(), month.getMonth() + 1, 0).getDate()
   const weeks = Math.ceil((((month.getDay() - weekStart + 7) % 7) + daysInMonth) / 7)

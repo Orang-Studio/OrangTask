@@ -1,7 +1,7 @@
 {
   "code": "lt",
   "endonym": "Lietuvių",
-  "rev": "292c9147b09a86b9ddc6029b4c1bbdfc50e8b26e",
+  "rev": "2538a8f288738d86ca7bb342949d811ba55e41e7",
   "strings": {
     "about_title": "Apie",
     "about_version": "„OrangTask“ versija %1$s",
@@ -404,6 +404,8 @@
     "webhooks_description": "Siųskite užduočių įvykius išorinėms paslaugoms arba kurkite užduotis iš gaunamų užklausų.",
     "webhooks_integrations_description": "„OrangTask“ veikia su bet kuriuo įrankiu, galinčiu siųsti arba priimti HTTP užklausas. Sukurkite webhook'ą „Webhook'ai“ skiltyje ir prijunkite jį naudodami „n8n“, „Zapier“ arba „GitHub Actions“ curl veiksmą.",
     "webhooks_integrations_heading": "WEBHOOK'AI IR INTEGRACIJOS",
+    "week_start": "Pirma savaitės diena",
+    "week_start_auto": "Automatiškai",
     "widget_today_description": "Vėluojančios ir šiandienos užduotys, pažymėkite atliktas",
     "widget_today_name": "OrangTask: Šiandien",
     "wrong_pin_try_again": "Neteisingas PIN, bandykite dar kartą",
