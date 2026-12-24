@@ -110,7 +110,7 @@ RowLayout {
         } else if (freq === "MONTHLY") {
             let monthDay = null
             if (parts.BYMONTHDAY !== undefined) {
-                monthDay = parseInteger(parts.BYMONTHDAY, 1, 31)
+                monthDay = parts.BYMONTHDAY === "-1" ? -1 : parseInteger(parts.BYMONTHDAY, 1, 31)
                 if (monthDay === null) return null
             }
             let setPos = null
@@ -156,9 +156,8 @@ RowLayout {
 
     function weekdayName(day, format) { return locale.dayName(day, format) }
 
-    // honour the locales first day of the week QML Locale 0 Sunday too
     function weekdayOrder() {
-        const first = locale.firstDayOfWeek
+        const first = Views.firstDayOfWeek
         const out = []
         for (let i = 0; i < 7; ++i) out.push((first + i) % 7)
         return out
@@ -175,8 +174,13 @@ RowLayout {
                  YEARLY: "repeat.unitYears" }[freq]
     }
 
+    // -1 counts from the end of the month
+    function monthDayLabel(day) {
+        return day === -1 ? Tr.t("repeat.monthlyLastDay") : Tr.t("repeat.monthlyDayOption", { day: day })
+    }
+
     function monthlyLabel(r) {
-        if (r.monthlyMode === "dayOfMonth") return Tr.t("repeat.monthlyDayOption", { day: r.monthDay })
+        if (r.monthlyMode === "dayOfMonth") return monthDayLabel(r.monthDay)
         return Tr.t("repeat.monthlyNth", { ordinal: ordinalLabel(r.weekOrdinal),
                                            weekday: weekdayName(r.monthWeekday, Locale.LongFormat) })
     }
@@ -457,7 +461,7 @@ RowLayout {
                 RowLayout {
                     spacing: 8
                     ChoiceChip {
-                        text: Tr.t("repeat.monthlyDayOption", { day: dialog.draft.monthDay })
+                        text: root.monthDayLabel(dialog.draft.monthDay)
                         selected: dialog.draft.monthlyMode === "dayOfMonth"
                         onClicked: dialog.update({ monthlyMode: "dayOfMonth" })
                     }
@@ -475,7 +479,8 @@ RowLayout {
                     model: {
                         I18n.revision
                         const out = []
-                        for (let d = 1; d <= 31; ++d) out.push({ value: d, text: Tr.t("repeat.monthlyDayOption", { day: d }) })
+                        for (let d = 1; d <= 31; ++d) out.push({ value: d, text: root.monthDayLabel(d) })
+                        out.push({ value: -1, text: root.monthDayLabel(-1) })
                         return out
                     }
                     Component.onCompleted: selectValue(dialog.draft.monthDay)

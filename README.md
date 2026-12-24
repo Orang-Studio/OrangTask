@@ -135,6 +135,10 @@ cd frontend
 WEBLATE_LOCALES=lt npm run i18n:pull
 ```
 
+### Import and export
+
+[docs/json-format.md](docs/json-format.md) describes the JSON file, with a sample you can import.
+
 ### Claude and ChatGPT
 
 The server has a remote MCP endpoint at `/mcp` with OAuth sign-in, so no API key is needed.

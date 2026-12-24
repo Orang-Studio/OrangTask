@@ -2,9 +2,12 @@ import { Hono } from 'hono'
 import { randomBytes, createHmac } from 'crypto'
 import sql from '../db/client.js'
 import { authMiddleware } from '../middleware/auth.js'
-import * as chrono from 'chrono-node'
 import { assertPublicUrl, safePostJson, UnsafeUrlError } from '../services/safeFetch.js'
 import { MAX, PRIORITIES, enumField, firstError, textField } from '../lib/validate.js'
+import { parseHumanDate } from '../lib/timezone.js'
+import { userTimezone } from '../services/taskCompletion.js'
+import { syncReminder } from '../services/reminders.js'
+import { broadcastToListMembers, publishToUser } from '../ws/pubsub.js'
 import type { AppEnv } from '../types.js'
 
 const app = new Hono<AppEnv>()
@@ -19,13 +22,14 @@ app.post('/hooks/:token', async (c) => {
   if (!webhook) return c.json({ error: 'Not found' }, 404)
 
   const body = await c.req.json()
-  const { title, notes, due, list: listName, priority, tags } = body
+  const { title, notes, due, remind_at, list: listName, priority, tags } = body
 
   const invalid = firstError(
     textField(title, 'title', MAX.title, { required: true }),
     textField(notes, 'notes', MAX.notes),
     textField(listName, 'list', MAX.listName),
     textField(due, 'due', 200),
+    textField(remind_at, 'remind_at', 200),
     enumField(priority, 'priority', PRIORITIES),
   )
   if (invalid) return c.json({ error: invalid }, 400)
@@ -37,11 +41,10 @@ app.post('/hooks/:token', async (c) => {
     return c.json({ error: `At most ${MAX_INCOMING_TAGS} tags per task` }, 400)
   }
 
-  let due_date: Date | null = null
-  if (due) {
-    const parsed = chrono.parseDate(due)
-    if (parsed) due_date = parsed
-  }
+  const tz = await userTimezone(webhook.user_id)
+  const due_date = due ? parseHumanDate(due, tz) : null
+  const remindAt = remind_at ? parseHumanDate(remind_at, tz) : null
+  if (remind_at && !remindAt) return c.json({ error: 'remind_at is not a valid date' }, 400)
 
   const targetList = listName || 'Incoming'
   let [list] = await sql`
@@ -54,15 +57,16 @@ app.post('/hooks/:token', async (c) => {
       VALUES (${webhook.user_id}, ${targetList}, '#6366f1', 'webhook', 999)
       RETURNING *
     `
+    publishToUser(webhook.user_id, { type: 'list.updated', data: list }).catch(() => {})
   }
 
   const [task] = await sql`
-    INSERT INTO tasks (list_id, created_by, title, notes, priority, due_date, position)
+    INSERT INTO tasks (list_id, created_by, title, notes, priority, due_date, remind_at, position)
     VALUES (
       ${list.id}, ${webhook.user_id},
       ${title}, ${notes || null},
       ${['none','low','medium','high'].includes(priority) ? priority : 'none'},
-      ${due_date}, 0
+      ${due_date}, ${remindAt}, 0
     )
     RETURNING *
   `
@@ -78,6 +82,9 @@ app.post('/hooks/:token', async (c) => {
       await sql`INSERT INTO task_tags (task_id, tag_id) VALUES (${task.id}, ${tag.id}) ON CONFLICT DO NOTHING`
     }
   }
+
+  broadcastToListMembers(list.id, { type: 'task.created', data: task }).catch(() => {})
+  syncReminder(task)
 
   return c.json({ task }, 201)
 })

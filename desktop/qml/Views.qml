@@ -5,6 +5,13 @@ import OrangTask.Core
 QtObject {
     readonly property var smart: ["today", "week", "overdue", "assigned", "all"]
 
+    // 0 is Sunday
+    readonly property int firstDayOfWeek: {
+        I18n.revision
+        return AppSettings.weekStart === "monday" ? 1 : AppSettings.weekStart === "sunday" ? 0
+             : Qt.locale(I18n.language).firstDayOfWeek
+    }
+
     function icon(view, listId) {
         switch (view) {
         case "today": return "sun"

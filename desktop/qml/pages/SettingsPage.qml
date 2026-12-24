@@ -358,6 +358,27 @@ Item {
                 onActivated: AppSettings.language = currentValue
             }
 
+            FieldLabel { text: Tr.t("settings.weekStart"); Layout.topMargin: 8 }
+            OSelect {
+                id: weekStartSelect
+                Layout.fillWidth: true
+                function dayLabel(day) {
+                    const name = Qt.locale(I18n.language).standaloneDayName(day, Locale.LongFormat)
+                    return name.charAt(0).toUpperCase() + name.slice(1)
+                }
+                model: {
+                    I18n.revision
+                    return [
+                        { value: "auto", text: Tr.t("settings.weekStartAuto") },
+                        { value: "monday", text: dayLabel(1) },
+                        { value: "sunday", text: dayLabel(0) }
+                    ]
+                }
+                Component.onCompleted: selectValue(AppSettings.weekStart)
+                onModelChanged: selectValue(AppSettings.weekStart)
+                onActivated: AppSettings.weekStart = currentValue
+            }
+
             Divider {}
             FieldLabel { text: Tr.t("about.title") }
             Hint { text: Tr.t("about.version", { version: App.version }) }

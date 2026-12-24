@@ -41,6 +41,7 @@
             </intent-filter>
         </service>
         <receiver android:name=".notifications.NotificationActionReceiver" android:exported="false" />
+        <receiver android:name=".notifications.ReminderReceiver" android:exported="false" />
         <service android:name=".companion.WearAuthListenerService" android:exported="true">
             <intent-filter>
                 <action android:name="com.google.android.gms.wearable.DATA_CHANGED" />

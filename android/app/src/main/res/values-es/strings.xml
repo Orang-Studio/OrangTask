@@ -202,7 +202,10 @@
     <string name="nothing_assigned_to_you">No tienes nada asignado</string>
     <string name="nothing_due_today">Nada para hoy</string>
     <string name="notification_action_mark_done">Marcar como hecha</string>
-    <string name="notification_action_snooze_one_hour">Posponer 1 h</string>
+    <string name="notification_action_snooze">Posponer</string>
+    <string name="notification_snooze_ten_minutes">10 min</string>
+    <string name="notification_snooze_one_hour">1 hora</string>
+    <string name="notification_snooze_tomorrow">Mañana temprano</string>
     <string name="notification_channel_description">Recordatorios y novedades de tareas</string>
     <string name="notification_channel_name">Recordatorios</string>
     <string name="notification_delivery_description">Las notificaciones push llegan a los dispositivos donde las hayas activado. Los correos van a la dirección de tu cuenta.</string>
@@ -261,6 +264,7 @@
     <string name="repeat_increase_interval">Aumentar intervalo</string>
     <string name="repeat_monthly">Cada mes</string>
     <string name="repeat_monthly_day_option">Día %1$d</string>
+    <string name="repeat_monthly_last_day">Último día</string>
     <string name="repeat_monthly_nth">%1$s %2$s</string>
     <string name="repeat_never">No se repite</string>
     <plurals name="repeat_occurrences">
@@ -415,6 +419,8 @@
     <string name="webhook_test_success">%1$d OK</string>
     <string name="webhook_url_placeholder">https://example.com/webhook</string>
     <string name="webhooks_description">Envía eventos de tareas a servicios externos o crea tareas a partir de solicitudes entrantes.</string>
+    <string name="week_start">Primer día de la semana</string>
+    <string name="week_start_auto">Automático</string>
     <string name="webhooks_integrations_description">OrangTask funciona con cualquier herramienta que envíe o reciba solicitudes HTTP. Crea un webhook en la sección Webhooks y conéctalo con n8n, Zapier o un paso curl de GitHub Actions.</string>
     <string name="webhooks_integrations_heading">WEBHOOKS E INTEGRACIONES</string>
     <string name="wrong_pin_try_again">PIN incorrecto, inténtalo de nuevo</string>
