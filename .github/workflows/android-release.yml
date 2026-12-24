@@ -60,29 +60,55 @@ jobs:
             -Pandroid.injected.signing.key.alias="$KEY_ALIAS" \
             -Pandroid.injected.signing.key.password="$KEY_PASSWORD"
 
-      - name: Build F-Droid flavor
+      # f-droid rebuilds this one and compares it byte by byte
+      - name: Build F-Droid APK
         working-directory: android
+        env:
+          STORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
         run: |
-          ./gradlew --no-daemon :app:assembleFossRelease
-          ! "$(find "$ANDROID_HOME/build-tools" -name dexdump -type f | sort -V | tail -1)" app/build/outputs/apk/foss/release/app-foss-release-unsigned.apk | grep -E "Class descriptor.*L(com/google/firebase|com/google/android/gms)"
-
-      - name: Verify APK signature
-        run: |
-          APKSIGNER=$(find "$ANDROID_HOME/build-tools" -name apksigner -type f | sort -V | tail -1)
-          APK=android/app/build/outputs/apk/full/release/app-full-release.apk
-          "$APKSIGNER" verify --print-certs "$APK"
-          ACTUAL=$("$APKSIGNER" verify --print-certs "$APK" | grep -oiE 'SHA-256 digest: [0-9a-f]+' | head -1 | awk '{print $NF}')
-          EXPECTED=$(echo "$SIGNER_SHA256" | tr -d ':' | tr 'A-Z' 'a-z')
-          if [ "$ACTUAL" != "$EXPECTED" ]; then
-            echo "::error::APK signed by $ACTUAL, expected $EXPECTED"
+          if [[ "$GITHUB_REF" == refs/tags/v* ]] && ! grep -qF "?: \"${GITHUB_REF_NAME#v}\"" app/build.gradle.kts; then
+            echo "::error::app/build.gradle.kts has another version than $GITHUB_REF_NAME, f-droid reads it from there"
             exit 1
           fi
 
-      - name: Prepare APK asset
+          ./gradlew --no-daemon --no-build-cache :app:assembleFossRelease
+          UNSIGNED=app/build/outputs/apk/foss/release/app-foss-release-unsigned.apk
+
+          "$(find "$ANDROID_HOME/build-tools" -name dexdump -type f | sort -V | tail -1)" "$UNSIGNED" > dex.txt
+          if grep -E "Class descriptor.*L(com/google/firebase|com/google/android/gms)" dex.txt; then
+            echo "::error::google classes in the foss apk"
+            exit 1
+          fi
+          rm dex.txt
+
+          # signatures from newer apksigner versions fail the f-droid check
+          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "build-tools;34.0.0" > /dev/null || true
+          "$ANDROID_HOME/build-tools/34.0.0/apksigner" sign \
+            --ks app/release.jks --ks-key-alias "$KEY_ALIAS" \
+            --ks-pass env:STORE_PASSWORD --key-pass env:KEY_PASSWORD \
+            --out app-foss-release.apk "$UNSIGNED"
+
+      - name: Verify APK signatures
+        run: |
+          APKSIGNER=$(find "$ANDROID_HOME/build-tools" -name apksigner -type f | sort -V | tail -1)
+          EXPECTED=$(echo "$SIGNER_SHA256" | tr -d ':' | tr 'A-Z' 'a-z')
+          for APK in android/app/build/outputs/apk/full/release/app-full-release.apk android/app-foss-release.apk; do
+            "$APKSIGNER" verify --print-certs "$APK"
+            ACTUAL=$("$APKSIGNER" verify --print-certs "$APK" | grep -oiE 'SHA-256 digest: [0-9a-f]+' | head -1 | awk '{print $NF}')
+            if [ "$ACTUAL" != "$EXPECTED" ]; then
+              echo "::error::$APK signed by $ACTUAL, expected $EXPECTED"
+              exit 1
+            fi
+          done
+
+      - name: Prepare APK assets
         id: prepare
         run: |
           APK_NAME="OrangTask-${GITHUB_REF_NAME#v}.apk"
           cp android/app/build/outputs/apk/full/release/app-full-release.apk "$APK_NAME"
+          cp android/app-foss-release.apk "OrangTask-${GITHUB_REF_NAME#v}-foss.apk"
           echo "apk_name=$APK_NAME" >> "$GITHUB_OUTPUT"
           MAPPING=android/app/build/outputs/mapping/fullRelease/mapping.txt
           if [ -f "$MAPPING" ]; then
@@ -95,6 +121,7 @@ jobs:
           name: ${{ steps.prepare.outputs.apk_name }}
           path: |
             ${{ steps.prepare.outputs.apk_name }}
+            OrangTask-*-foss.apk
             OrangTask-*-mapping.txt
           retention-days: 30
 
