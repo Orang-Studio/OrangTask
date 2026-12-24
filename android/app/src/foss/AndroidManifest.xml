@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- no push to fall back on, so exact alarms cant wait for a permission -->
+    <uses-permission android:name="android.permission.USE_EXACT_ALARM" />
+</manifest>

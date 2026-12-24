@@ -8,20 +8,20 @@ import dagger.assisted.Assisted
 import dagger.assisted.AssistedInject
 import kotlinx.coroutines.CancellationException
 import lt.oranges.orangtask.core.network.TokenStore
-import lt.oranges.orangtask.tasks.TaskRepository
+import lt.oranges.orangtask.core.sync.SyncCoordinator
 
 @HiltWorker
 class ReminderSyncWorker @AssistedInject constructor(
     @Assisted context: Context,
     @Assisted parameters: WorkerParameters,
     private val tokenStore: TokenStore,
-    private val tasks: TaskRepository,
+    private val sync: SyncCoordinator,
     private val reminders: ReminderScheduler,
 ) : CoroutineWorker(context, parameters) {
     override suspend fun doWork(): Result {
         if (!tokenStore.hasSession) return Result.success()
         return try {
-            tasks.refreshAllTasks()
+            sync.fullRefresh()
             reminders.resync()
             Result.success()
         } catch (e: CancellationException) {
