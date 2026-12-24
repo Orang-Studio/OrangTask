@@ -1,0 +1,6 @@
+Pirmoji F-Droid versija.
+
+* Nėra Google bibliotekų, pakeitimai iš kitų įrenginių fone ateina maždaug kas 15 minučių
+* Tikslūs priminimai, kurie skamba ir kai telefonas užrakintas
+* Demo paskyra prisijungimo ekrane
+* Vertimas į ispanų kalbą

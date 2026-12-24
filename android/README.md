@@ -206,15 +206,20 @@ Two application modules, with shared sources organized by feature:
 | Flavor | Push | Watch pairing | Ships to |
 | --- | --- | --- | --- |
 | `full` | Firebase Cloud Messaging | yes | GitHub releases, Google Play |
-| `foss` | none, changes are fetched about every 15 minutes | no | F-Droid |
+| `foss` | none, changes are fetched about every 15 minutes | no | GitHub releases (`-foss.apk`), F-Droid |
 
 `foss` has no proprietary libraries. Google code lives only in `app/src/full`, and the
 `foss` versions of the same classes are in `app/src/foss`. CI builds both and fails if a
-Google class ends up in the `foss` APK. Release builds are unsigned unless
-`android/keystore.properties` exists.
+Google class ends up in the `foss` APK.
 
-- `fastlane/metadata/android/en-US/` holds the store listing. A new release needs
-  `changelogs/<versionCode>.txt`.
-- `android/fdroid/lt.oranges.orangtask.yml` is the build recipe to submit to
-  [fdroiddata](https://gitlab.com/fdroid/fdroiddata). The first tag it can build is the
-  first one that contains the flavors, planned as v3.0.1.
+F-Droid rebuilds the tagged commit and ships our signed `-foss.apk` only if its own build
+is identical. Before a release:
+
+- set the version name and code in `app/build.gradle.kts` and `wear/build.gradle.kts`,
+  F-Droid reads them from there and CI fails if the tag does not match
+- add `fastlane/metadata/android/<language>/changelogs/<versionCode>.txt`, 500 characters
+  at most
+- do not move a tag or replace the APK after the release
+
+Store texts and screenshots are in `fastlane/metadata/android/`. The build recipe lives in
+[fdroiddata](https://gitlab.com/fdroid/fdroiddata) as `metadata/lt.oranges.orangtask.yml`.

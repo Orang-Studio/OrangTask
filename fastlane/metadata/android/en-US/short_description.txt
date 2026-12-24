@@ -1,1 +1,1 @@
-Self-hosted task manager with lists, smart views, sharing and offline sync
+Tasks, lists and exact reminders, synced with an OrangTask server

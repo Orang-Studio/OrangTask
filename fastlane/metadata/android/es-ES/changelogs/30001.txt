@@ -1,0 +1,6 @@
+Primera versión en F-Droid.
+
+* Sin bibliotecas de Google, los cambios de otros dispositivos llegan en segundo plano cada 15 minutos aproximadamente
+* Recordatorios exactos que suenan con el teléfono bloqueado
+* Cuenta de demostración en la pantalla de inicio de sesión
+* Traducción al español

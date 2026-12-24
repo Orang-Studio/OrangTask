@@ -1,0 +1,33 @@
+OrangTask yra užduočių tvarkyklė. Ši programėlė yra „Android“ klientas, skirtas OrangTask serveriui. Serveris, svetainė ir ši programėlė yra laisvoji programinė įranga su GPL-3.0 licencija.
+
+<b>Funkcijos</b>
+
+* Sąrašai su savo piktograma ir spalva, taip pat rodiniai Šiandien, Būsimos, Pradelstos, Man priskirtos ir Visos užduotys
+* Terminas su laiku, prioritetas, atsakingas žmogus, žymos, pastabos, papildomos ir pasikartojančios užduotys
+* Greitas pridėjimas paprastu tekstu anglų kalba, „report friday 5pm !high“ užpildo datą, laiką ir prioritetą
+* Priminimai, kurie skamba ir vibruoja jūsų nustatytą minutę, taip pat ir kai telefonas užrakintas, su mygtukais atlikti arba atidėti
+* Sąrašų bendrinimas su kitais to paties serverio naudotojais, su teise redaguoti arba tik peržiūrėti
+* Veikia be interneto, pakeitimai išsaugomi telefone ir išsiunčiami, kai ryšys atsiranda
+* Paieška visose užduotyse
+* Užrašinės pastaboms, kurios nėra užduotys
+* Pradžios ekrano valdiklis su pradelstomis ir šiandienos užduotimis
+* Importas iš „Google Keep“ Takeout failo, kuris nuskaitomas telefone, ir visų duomenų eksportas į JSON
+* Asmeniniai API raktai ir webhook adresai jūsų scenarijams
+* Pasirenkamas PIN užraktas
+* Šviesi ir tamsi tema
+* Anglų, lietuvių ir ispanų kalbos
+
+<b>Serveris ir paskyra</b>
+
+Programėlei reikia serverio. Ši versija naudoja task.oranges.lt, jis nemokamas. Prisijungti galima el. paštu, nuoroda el. laiške, per GitHub arba Google, arba atidaryti demo paskyrą be registracijos. Demo duomenys ištrinami po 7 dienų. Kuriant paskyrą naršyklėje atidaromas puslapis su „Google reCAPTCHA“ patikra.
+
+Serverį galite paleisti ir patys su Docker. Programėlėje nėra serverio adreso nustatymo, todėl savo serveriui reikia pakeisti vieną eilutę ir patiems sukompiliuoti programėlę.
+
+<b>Kuo skiriasi F-Droid versija</b>
+
+Šioje versijoje nėra Google bibliotekų.
+
+* Nėra tiesioginių pranešimų iš serverio. Pakeitimai iš kitų įrenginių ateina iškart, kai programėlė atidaryta, o fone maždaug kas 15 minučių.
+* Priminimai yra telefono žadintuvai ir skamba be interneto. Priminimas, pridėtas kitame įrenginyje likus mažiau nei 15 minučių, gali vėluoti.
+* Pranešimai apie priskirtas užduotis, atliktas bendras užduotis ir terminus rodomi tik programėlėje.
+* Susiejimas su „Wear OS“ programėle neveikia.

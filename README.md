@@ -86,7 +86,7 @@ sync; phone logout revokes its linked watch session.
 Deploy the current backend with
 [`012_companion_sessions.sql`](backend/src/db/migrations/012_companion_sessions.sql) and
 `/api/auth/companion-session` before using watch authentication.
-Build both clients with `cd android && ./gradlew :app:assembleDebug :wear:assembleDebug`,
+Build both clients with `cd android && ./gradlew :app:assembleFullDebug :wear:assembleDebug`,
 then install each APK on its device. See
 [`android/README.md`](android/README.md#wear-os) for installation and release
 details.
