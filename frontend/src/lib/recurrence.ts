@@ -4,6 +4,7 @@ export const MAX_INTERVAL = 999
 export const MAX_COUNT = 999
 
 export const LAST_WEEK_ORDINAL = -1
+export const LAST_MONTH_DAY = -1
 
 export type RecurrenceFreq = 'DAILY' | 'WEEKLY' | 'MONTHLY' | 'YEARLY'
 export type MonthlyMode = 'dayOfMonth' | 'dayOfWeek'
@@ -134,7 +135,8 @@ export function parseRecurrence(rule: string | null | undefined): Recurrence | n
   } else if (freq === 'MONTHLY') {
     let monthDay: number | null = null
     if (parts.has('BYMONTHDAY')) {
-      monthDay = parseInteger(parts.get('BYMONTHDAY')!, 1, 31)
+      const raw = parts.get('BYMONTHDAY')!
+      monthDay = raw === String(LAST_MONTH_DAY) ? LAST_MONTH_DAY : parseInteger(raw, 1, 31)
       if (monthDay === null) return null
     }
     let setPos: number | null = null
@@ -272,9 +274,15 @@ function formatUntil(iso: string): string {
   return date.toLocaleDateString(currentLocale(), { year: 'numeric', month: 'short', day: 'numeric' })
 }
 
+export function monthDayLabel(day: number): string {
+  return day === LAST_MONTH_DAY
+    ? t('repeat.monthlyLastDay' as MessageKey)
+    : t('repeat.monthlyDayOption' as MessageKey, { day })
+}
+
 function monthlyLabel(recurrence: Recurrence): string {
   if (recurrence.monthlyMode === 'dayOfMonth') {
-    return t('repeat.monthlyDayOption' as MessageKey, { day: recurrence.monthDay })
+    return monthDayLabel(recurrence.monthDay)
   }
   return t('repeat.monthlyNth' as MessageKey, {
     ordinal: ordinalLabel(recurrence.weekOrdinal),

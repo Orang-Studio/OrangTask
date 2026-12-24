@@ -266,6 +266,7 @@
     <string name="repeat_increase_interval">Didinti intervalą</string>
     <string name="repeat_monthly">Kas mėnesį</string>
     <string name="repeat_monthly_day_option">%1$d d.</string>
+    <string name="repeat_monthly_last_day">Paskutinė diena</string>
     <string name="repeat_monthly_nth">%1$s %2$s</string>
     <string name="repeat_never">Nesikartoja</string>
     <plurals name="repeat_occurrences" tools:ignore="ImpliedQuantity">

@@ -1,7 +1,7 @@
 {
   "code": "lt",
   "endonym": "Lietuvių",
-  "rev": "92e45cff00f4583eddcdc89dde0dd07479eecb35",
+  "rev": "d77c90bc7988afac35835b810f6e097d9a6db3e0",
   "strings": {
     "about_title": "Apie",
     "about_version": "„OrangTask“ versija %1$s",
@@ -282,6 +282,7 @@
     "repeat_increase_interval": "Didinti intervalą",
     "repeat_monthly": "Kas mėnesį",
     "repeat_monthly_day_option": "%1$d d.",
+    "repeat_monthly_last_day": "Paskutinė diena",
     "repeat_monthly_nth": "%1$s %2$s",
     "repeat_never": "Nesikartoja",
     "repeat_on_days": "Kartoti",

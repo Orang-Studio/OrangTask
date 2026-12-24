@@ -304,6 +304,7 @@
   "repeat.increaseInterval": "Didinti intervalą",
   "repeat.monthly": "Kas mėnesį",
   "repeat.monthlyDayOption": "{day} d.",
+  "repeat.monthlyLastDay": "Paskutinė diena",
   "repeat.monthlyNth": "{ordinal} {weekday}",
   "repeat.never": "Nesikartoja",
   "repeat.occurrences_few": "kartus",

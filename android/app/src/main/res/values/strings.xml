@@ -256,6 +256,7 @@
     <string name="repeat_increase_interval">Increase interval</string>
     <string name="repeat_monthly">Monthly</string>
     <string name="repeat_monthly_day_option">Day %1$d</string>
+    <string name="repeat_monthly_last_day">Last day</string>
     <string name="repeat_monthly_nth">%1$s %2$s</string>
     <string name="repeat_never">Does not repeat</string>
     <plurals name="repeat_occurrences">

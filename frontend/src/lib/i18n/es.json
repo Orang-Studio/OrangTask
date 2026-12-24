@@ -304,6 +304,7 @@
   "repeat.increaseInterval": "Aumentar intervalo",
   "repeat.monthly": "Cada mes",
   "repeat.monthlyDayOption": "Día {day}",
+  "repeat.monthlyLastDay": "Último día",
   "repeat.monthlyNth": "{ordinal} {weekday}",
   "repeat.never": "No se repite",
   "repeat.occurrences_few": "veces",

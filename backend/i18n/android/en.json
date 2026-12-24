@@ -1,7 +1,7 @@
 {
   "code": "en",
   "endonym": "English",
-  "rev": "8aa561aed59023e2dd360651f8821d2902a136f1",
+  "rev": "658e81c7c13abc2d2ebebd16b12f53144ed817fe",
   "strings": {
     "about_title": "About",
     "about_version": "OrangTask version %1$s",
@@ -282,6 +282,7 @@
     "repeat_increase_interval": "Increase interval",
     "repeat_monthly": "Monthly",
     "repeat_monthly_day_option": "Day %1$d",
+    "repeat_monthly_last_day": "Last day",
     "repeat_monthly_nth": "%1$s %2$s",
     "repeat_never": "Does not repeat",
     "repeat_on_days": "Repeat on",

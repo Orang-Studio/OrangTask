@@ -261,6 +261,7 @@
     <string name="repeat_increase_interval">Aumentar intervalo</string>
     <string name="repeat_monthly">Cada mes</string>
     <string name="repeat_monthly_day_option">Día %1$d</string>
+    <string name="repeat_monthly_last_day">Último día</string>
     <string name="repeat_monthly_nth">%1$s %2$s</string>
     <string name="repeat_never">No se repite</string>
     <plurals name="repeat_occurrences">

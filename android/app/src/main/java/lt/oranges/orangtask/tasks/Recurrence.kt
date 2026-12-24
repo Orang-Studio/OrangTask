@@ -9,6 +9,7 @@ const val MAX_INTERVAL = 999
 const val MAX_COUNT = 999
 
 const val LAST_WEEK_ORDINAL = -1
+const val LAST_MONTH_DAY = -1
 
 private val UNTIL_FORMAT = DateTimeFormatter.ofPattern("yyyyMMdd")
 
@@ -137,7 +138,7 @@ fun parseRecurrence(rule: String?): Recurrence? {
         }
         RecurrenceFreq.MONTHLY -> {
             val monthDay = parts["BYMONTHDAY"]?.let {
-                it.toIntOrNull()?.takeIf { d -> d in 1..31 } ?: return null
+                it.toIntOrNull()?.takeIf { d -> d in 1..31 || d == LAST_MONTH_DAY } ?: return null
             }
             val setPos = parts["BYSETPOS"]?.let {
                 it.toIntOrNull()?.takeIf { p -> p in 1..4 || p == LAST_WEEK_ORDINAL } ?: return null

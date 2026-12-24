@@ -20,6 +20,7 @@ test('late tasks jump to the next future date', () => {
 test('yearly and monthly rules', () => {
   expect(next('2026-06-05T10:00', 'FREQ=YEARLY', '2026-06-05T11:00')![0]).toBe('2027-06-05T10:00')
   expect(next('2026-06-15T10:00', 'FREQ=MONTHLY;BYMONTHDAY=15', '2026-06-01T11:00')![0]).toBe('2026-07-15T10:00')
+  expect(next('2027-01-31T10:00', 'FREQ=MONTHLY;BYMONTHDAY=-1', '2027-01-31T11:00')![0]).toBe('2027-02-28T10:00')
 })
 
 test('count and until end the series', () => {

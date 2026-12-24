@@ -107,6 +107,10 @@ private fun ordinalLabel(ordinal: Int): Int = when (ordinal) {
     else -> R.string.repeat_ordinal_last
 }
 
+private fun monthDayLabel(context: Context, day: Int): String =
+    if (day == LAST_MONTH_DAY) AppStrings.get(context, R.string.repeat_monthly_last_day)
+    else AppStrings.get(context, R.string.repeat_monthly_day_option, day)
+
 private val WEEKDAYS_MON_TO_FRI = setOf(
     DayOfWeek.MONDAY, DayOfWeek.TUESDAY, DayOfWeek.WEDNESDAY, DayOfWeek.THURSDAY, DayOfWeek.FRIDAY,
 )
@@ -138,8 +142,7 @@ fun describeRecurrence(context: Context, rule: String?): String {
             }
         }
         RecurrenceFreq.MONTHLY -> parts += when (recurrence.monthlyMode) {
-            MonthlyMode.DAY_OF_MONTH ->
-                AppStrings.get(context, R.string.repeat_monthly_day_option, recurrence.monthDay)
+            MonthlyMode.DAY_OF_MONTH -> monthDayLabel(context, recurrence.monthDay)
             MonthlyMode.DAY_OF_WEEK -> AppStrings.get(
                 context,
                 R.string.repeat_monthly_nth,
@@ -431,12 +434,13 @@ private fun WeekdaySelector(
 
 @Composable
 private fun MonthlySelector(draft: Recurrence, locale: Locale, onChange: (Recurrence) -> Unit) {
+    val context = LocalContext.current
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
             FilterChip(
                 selected = draft.monthlyMode == MonthlyMode.DAY_OF_MONTH,
                 onClick = { onChange(draft.copy(monthlyMode = MonthlyMode.DAY_OF_MONTH)) },
-                label = { Text(tr(R.string.repeat_monthly_day_option, draft.monthDay), fontSize = 13.sp) },
+                label = { Text(monthDayLabel(context, draft.monthDay), fontSize = 13.sp) },
             )
             FilterChip(
                 selected = draft.monthlyMode == MonthlyMode.DAY_OF_WEEK,
@@ -456,8 +460,8 @@ private fun MonthlySelector(draft: Recurrence, locale: Locale, onChange: (Recurr
 
         if (draft.monthlyMode == MonthlyMode.DAY_OF_MONTH) {
             PickerDropdown(
-                label = tr(R.string.repeat_monthly_day_option, draft.monthDay),
-                options = (1..31).map { it to AppStrings.get(LocalContext.current, R.string.repeat_monthly_day_option, it) },
+                label = monthDayLabel(context, draft.monthDay),
+                options = ((1..31) + LAST_MONTH_DAY).map { it to monthDayLabel(context, it) },
                 onSelect = { onChange(draft.copy(monthDay = it)) },
             )
         } else {
