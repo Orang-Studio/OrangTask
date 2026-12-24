@@ -102,6 +102,19 @@ suite('backup', () => {
     expect((await b.api('/user/import/orangtask', 'POST', { hello: 1 })).status).toBe(400)
   })
 
+  test('the sample in the docs imports', async () => {
+    const { api } = await demo('en', 'America/Argentina/Buenos_Aires')
+    const page = await Bun.file(new URL('../../docs/json-format.md', import.meta.url)).text()
+    const sample = JSON.parse(page.split('<!-- sample -->\n```json\n')[1].split('```')[0])
+    const { status, data } = await api('/user/import/orangtask', 'POST', sample)
+    expect(status).toBe(200)
+    expect(data).toEqual({ lists: 1, tasks: 3, tags: 1, scratchpads: 1 })
+    const { data: after } = await api('/user/export')
+    const rent = after.tasks.find((t: Json) => t.title === 'Pagar alquiler')
+    expect(rent).toMatchObject({ due_date: '2027-01-31T12:00:00.000Z', tags: ['hogar'], priority: 'high' })
+    expect(after.tasks.find((t: Json) => t.title === 'Guardar recibo').parent_id).toBe(rent.id)
+  })
+
   test('hand written json keeps tasks with missing or repeated ids', async () => {
     const { api } = await demo('en', 'America/Argentina/Buenos_Aires')
     const { status, data } = await api('/user/import/orangtask', 'POST', {
