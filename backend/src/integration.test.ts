@@ -101,6 +101,62 @@ suite('backup', () => {
     expect(after.scratchpads).toHaveLength(2)
     expect((await b.api('/user/import/orangtask', 'POST', { hello: 1 })).status).toBe(400)
   })
+
+  test('hand written json keeps tasks with missing or repeated ids', async () => {
+    const { api } = await demo('en', 'America/Argentina/Buenos_Aires')
+    const { status, data } = await api('/user/import/orangtask', 'POST', {
+      lists: [{ name: 'No id' }, { id: 7, name: 'Casa' }],
+      tasks: [
+        { title: 'one', tags: ['a'], remind_at: '2100-01-31T09:00' },
+        { title: 'two', tags: ['b'] },
+        { id: 'x', title: 'three', list_id: 7 },
+        { id: 'x', title: 'four' },
+        { id: 'y', title: 'child', parent_id: 'x' },
+        { title: 'grandchild', parent_id: 'y' },
+      ],
+    })
+    expect(status).toBe(200)
+    expect(data.tasks).toBe(6)
+    const { data: after } = await api('/user/export')
+    const get = (title: string) => after.tasks.find((t: Json) => t.title === title)
+    const inbox = after.lists.find((l: Json) => l.is_inbox).id
+    expect(get('one')).toMatchObject({ list_id: inbox, tags: ['a'], remind_at: '2100-01-31T12:00:00.000Z' })
+    expect(get('two')).toMatchObject({ list_id: inbox, tags: ['b'] })
+    expect(get('three').list_id).toBe(after.lists.find((l: Json) => l.name === 'Casa').id)
+    expect(get('child').parent_id).toBe(get('four').id)
+    expect(get('grandchild')).toMatchObject({ parent_id: get('child').id, list_id: get('child').list_id })
+  })
+})
+
+suite('incoming webhook', () => {
+  test('dates use the users timezone and the reminder is kept', async () => {
+    const { api } = await demo('en', 'America/Argentina/Buenos_Aires')
+    const { data: made } = await api('/webhooks', 'POST', { name: 'phone', direction: 'incoming' })
+    const hook = async (body: Json) => {
+      const r = await fetch(`${BASE}/api/hooks/${made.webhook.incoming_token}`, {
+        method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body),
+      })
+      return { status: r.status, data: await r.json() as Json }
+    }
+    const { status, data } = await hook({ title: 'rent', due: 'January 31 2100 at 3pm', remind_at: '2100-01-31T09:00' })
+    expect(status).toBe(201)
+    expect(data.task.due_date).toBe('2100-01-31T18:00:00.000Z')
+    expect(data.task.remind_at).toBe('2100-01-31T12:00:00.000Z')
+    const exact = await hook({ title: 'rent', remind_at: '2100-01-31T09:00:00+02:00' })
+    expect(exact.data.task.remind_at).toBe('2100-01-31T07:00:00.000Z')
+    expect((await hook({ title: 'rent', remind_at: 'someday' })).status).toBe(400)
+  })
+})
+
+suite('api keys', () => {
+  test('the example in settings works', async () => {
+    const { api } = await demo()
+    const { data } = await api('/api-keys', 'POST', { name: 'phone' })
+    const res = await fetch(`${BASE}/api/tasks`, { headers: { Authorization: `Bearer ${data.key.raw_key}` } })
+    expect(res.status).toBe(200)
+    expect((await res.json() as Json).tasks.length).toBeGreaterThan(0)
+    expect((await api('/tasks?smart=nope')).status).toBe(400)
+  })
 })
 
 suite('connector', () => {

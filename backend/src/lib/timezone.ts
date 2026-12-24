@@ -1,3 +1,5 @@
+import * as chrono from 'chrono-node'
+
 const formatters = new Map<string, Intl.DateTimeFormat>()
 
 function formatter(tz: string): Intl.DateTimeFormat {
@@ -49,6 +51,20 @@ export function parseInZone(value: string, tz: string): Date | null {
   }
   const wall = new Date(`${raw.replace(' ', 'T')}Z`)
   return Number.isNaN(wall.getTime()) ? null : fromWall(wall, tz)
+}
+
+// iso dates or english like "tomorrow at 3pm", both on the users own clock
+export function parseHumanDate(value: string, tz: string, now = new Date()): Date | null {
+  if (/^\s*\d{4}-\d{2}-\d{2}/.test(value)) {
+    const exact = parseInZone(value, tz)
+    if (exact) return exact
+  }
+  const offset = Math.round((toWall(now, tz).getTime() - now.getTime()) / 60000)
+  const start = chrono.parse(value, { instant: now, timezone: offset })[0]?.start
+  if (!start) return null
+  if (start.isCertain('timezoneOffset')) return start.date()
+  const at = (part: chrono.Component) => start.get(part) ?? 0
+  return fromWall(new Date(Date.UTC(at('year'), at('month') - 1, at('day'), at('hour'), at('minute'), at('second'))), tz)
 }
 
 export function formatInZone(date: Date, tz: string): string {
