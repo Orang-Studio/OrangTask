@@ -202,7 +202,10 @@
     <string name="nothing_assigned_to_you">No tienes nada asignado</string>
     <string name="nothing_due_today">Nada para hoy</string>
     <string name="notification_action_mark_done">Marcar como hecha</string>
-    <string name="notification_action_snooze_one_hour">Posponer 1 h</string>
+    <string name="notification_action_snooze">Posponer</string>
+    <string name="notification_snooze_ten_minutes">10 min</string>
+    <string name="notification_snooze_one_hour">1 hora</string>
+    <string name="notification_snooze_tomorrow">Mañana temprano</string>
     <string name="notification_channel_description">Recordatorios y novedades de tareas</string>
     <string name="notification_channel_name">Recordatorios</string>
     <string name="notification_delivery_description">Las notificaciones push llegan a los dispositivos donde las hayas activado. Los correos van a la dirección de tu cuenta.</string>

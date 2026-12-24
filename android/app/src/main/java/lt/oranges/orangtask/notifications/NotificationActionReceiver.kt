@@ -10,8 +10,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
 import lt.oranges.orangtask.tasks.TaskRepository
-import java.time.Instant
-import java.time.temporal.ChronoUnit
+import java.time.ZonedDateTime
 import javax.inject.Inject
 
 @AndroidEntryPoint
@@ -25,20 +24,22 @@ class NotificationActionReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         val taskId = intent.getStringExtra(AppNotifications.EXTRA_TASK_ID) ?: return
         val notifId = intent.getIntExtra(AppNotifications.EXTRA_NOTIF_ID, 0)
+        val title = intent.getStringExtra(AppNotifications.EXTRA_TITLE).orEmpty()
         val action = intent.action
+        if (action == AppNotifications.ACTION_SNOOZE) {
+            AppNotifications.showSnoozeChoices(
+                context, intent.getStringExtra(AppNotifications.EXTRA_TYPE).orEmpty(), taskId, title,
+            )
+            return
+        }
         val pending = goAsync()
         scope.launch {
             try {
-                when (action) {
-                    AppNotifications.ACTION_DONE -> {
-                        taskRepo.ensureCached(taskId)
-                        taskRepo.setCompleted(taskId, true)
-                    }
-                    AppNotifications.ACTION_SNOOZE -> {
-                        val until = Instant.now().plus(1, ChronoUnit.HOURS)
-                        val title = intent.getStringExtra(AppNotifications.EXTRA_TITLE).orEmpty()
-                        reminders.snooze(taskId, title, until.toEpochMilli())
-                    }
+                if (action == AppNotifications.ACTION_DONE) {
+                    taskRepo.ensureCached(taskId)
+                    taskRepo.setCompleted(taskId, true)
+                } else SnoozeChoice.entries.find { it.action == action }?.let {
+                    reminders.snooze(taskId, title, it.until(ZonedDateTime.now()).toInstant().toEpochMilli())
                 }
             } catch (_: Exception) {
 

@@ -6,6 +6,7 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.time.Instant
+import java.time.ZonedDateTime
 
 class SnoozeTest {
     private val nine = millis("2027-03-14T09:00:00Z")
@@ -32,6 +33,13 @@ class SnoozeTest {
     @Test fun dueDateCountsWithoutAReminder() {
         assertEquals(nine, task(due = nine).ringsAt)
         assertEquals(nine, task(due = nineTomorrow, remindAt = nine).ringsAt)
+    }
+
+    @Test fun tomorrowMorningIsNineOnTheClock() {
+        // clocks change that night
+        val now = ZonedDateTime.parse("2027-03-27T20:15:00+02:00[Europe/Vilnius]")
+        assertEquals("2027-03-28T09:00+03:00[Europe/Vilnius]", SnoozeChoice.TOMORROW.until(now).toString())
+        assertEquals(now.plusMinutes(10), SnoozeChoice.TEN_MINUTES.until(now))
     }
 
     private fun millis(iso: String) = Instant.parse(iso).toEpochMilli()

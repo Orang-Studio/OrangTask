@@ -28,6 +28,7 @@ object AppNotifications {
     const val EXTRA_TASK_ID = "task_id"
     const val EXTRA_NOTIF_ID = "notif_id"
     const val EXTRA_TITLE = "title"
+    const val EXTRA_TYPE = "type"
 
     private val TASK_TYPES = setOf("task_due_soon", "task_assigned", "task_completed_by", "task_reminder")
 
@@ -69,7 +70,16 @@ object AppNotifications {
         )
     }
 
-    fun show(context: Context, type: String, taskId: String?, title: String, body: String) {
+    fun show(context: Context, type: String, taskId: String?, title: String, body: String) =
+        post(context, type, taskId, title, body, choosing = false)
+
+    // android shows three buttons at most so the choices replace the first ones
+    fun showSnoozeChoices(context: Context, type: String, taskId: String, title: String) =
+        post(context, type, taskId, title, AppStrings.get(context, R.string.notification_action_snooze), choosing = true)
+
+    private fun post(
+        context: Context, type: String, taskId: String?, title: String, body: String, choosing: Boolean,
+    ) {
         val reminder = type == "task_reminder"
         if (reminder) ensureReminderChannel(context) else ensureChannel(context)
         val text = body.ifBlank { if (reminder) AppStrings.get(context, R.string.reminder) else "" }
@@ -81,22 +91,24 @@ object AppNotifications {
             .setContentText(text)
             .setStyle(NotificationCompat.BigTextStyle().bigText(text))
             .setAutoCancel(true)
+            .setSilent(choosing)
             .setPriority(NotificationCompat.PRIORITY_HIGH)
             .setContentIntent(openIntent(context, taskId))
 
         if (reminder) builder.setCategory(NotificationCompat.CATEGORY_REMINDER)
 
         if (taskId != null && type in TASK_TYPES) {
-            builder.addAction(
-                0,
-                AppStrings.get(context, R.string.notification_action_mark_done),
-                actionIntent(context, ACTION_DONE, taskId, notifId, title),
-            )
-            builder.addAction(
-                0,
-                AppStrings.get(context, R.string.notification_action_snooze_one_hour),
-                actionIntent(context, ACTION_SNOOZE, taskId, notifId, title),
-            )
+            val actions =
+                if (choosing) SnoozeChoice.entries.map { it.label to it.action }
+                else listOf(
+                    R.string.notification_action_mark_done to ACTION_DONE,
+                    R.string.notification_action_snooze to ACTION_SNOOZE,
+                )
+            for ((label, action) in actions) {
+                builder.addAction(
+                    0, AppStrings.get(context, label), actionIntent(context, action, taskId, notifId, title, type),
+                )
+            }
         }
 
         if (canPost(context)) {
@@ -120,12 +132,15 @@ object AppNotifications {
         )
     }
 
-    private fun actionIntent(context: Context, action: String, taskId: String, notifId: Int, title: String): PendingIntent {
+    private fun actionIntent(
+        context: Context, action: String, taskId: String, notifId: Int, title: String, type: String,
+    ): PendingIntent {
         val intent = Intent(context, NotificationActionReceiver::class.java).apply {
             this.action = action
             putExtra(EXTRA_TASK_ID, taskId)
             putExtra(EXTRA_NOTIF_ID, notifId)
             putExtra(EXTRA_TITLE, title)
+            putExtra(EXTRA_TYPE, type)
         }
 
         return PendingIntent.getBroadcast(

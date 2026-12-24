@@ -1,7 +1,7 @@
 {
   "code": "lt",
   "endonym": "Lietuvių",
-  "rev": "d77c90bc7988afac35835b810f6e097d9a6db3e0",
+  "rev": "292c9147b09a86b9ddc6029b4c1bbdfc50e8b26e",
   "strings": {
     "about_title": "Apie",
     "about_version": "„OrangTask“ versija %1$s",
@@ -220,10 +220,13 @@
     "nothing_assigned_to_you": "Jums nieko nepriskirta",
     "nothing_due_today": "Šiandien nėra ką atlikti",
     "notification_action_mark_done": "Pažymėti kaip atliktą",
-    "notification_action_snooze_one_hour": "Atidėti 1 val.",
+    "notification_action_snooze": "Atidėti",
     "notification_channel_description": "Užduočių priminimai ir atnaujinimai",
     "notification_channel_name": "Priminimai",
     "notification_delivery_description": "Tiesioginiai pranešimai siunčiami į įrenginius, kuriuose juos įjungėte. El. laiškai siunčiami jūsų paskyros adresu.",
+    "notification_snooze_one_hour": "1 val.",
+    "notification_snooze_ten_minutes": "10 min.",
+    "notification_snooze_tomorrow": "Rytoj ryte",
     "notifications": "Pranešimai",
     "notifications_caught_up": "Viskas peržiūrėta. Čia bus rodoma nauja veikla.",
     "notifications_heading": "PRANEŠIMAI",

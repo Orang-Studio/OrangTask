@@ -1,7 +1,7 @@
 {
   "code": "es",
   "endonym": "Español",
-  "rev": "b97e42d08e8fde0887308bd31c46fdc25f79c3d7",
+  "rev": "17fa6d81400d93a7c5b5dd075930d8bf6052a97f",
   "strings": {
     "about_title": "Acerca de",
     "about_version": "OrangTask versión %1$s",
@@ -220,10 +220,13 @@
     "nothing_assigned_to_you": "No tienes nada asignado",
     "nothing_due_today": "Nada para hoy",
     "notification_action_mark_done": "Marcar como hecha",
-    "notification_action_snooze_one_hour": "Posponer 1 h",
+    "notification_action_snooze": "Posponer",
     "notification_channel_description": "Recordatorios y novedades de tareas",
     "notification_channel_name": "Recordatorios",
     "notification_delivery_description": "Las notificaciones push llegan a los dispositivos donde las hayas activado. Los correos van a la dirección de tu cuenta.",
+    "notification_snooze_one_hour": "1 hora",
+    "notification_snooze_ten_minutes": "10 min",
+    "notification_snooze_tomorrow": "Mañana temprano",
     "notifications": "Notificaciones",
     "notifications_caught_up": "Estás al día. La actividad nueva aparecerá aquí.",
     "notifications_heading": "NOTIFICACIONES",

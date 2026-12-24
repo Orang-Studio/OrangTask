@@ -197,7 +197,10 @@
     <string name="nothing_assigned_to_you">Nothing assigned to you</string>
     <string name="nothing_due_today">Nothing due today</string>
     <string name="notification_action_mark_done">Mark done</string>
-    <string name="notification_action_snooze_one_hour">Snooze 1h</string>
+    <string name="notification_action_snooze">Snooze</string>
+    <string name="notification_snooze_ten_minutes">10 min</string>
+    <string name="notification_snooze_one_hour">1 hour</string>
+    <string name="notification_snooze_tomorrow">Tomorrow morning</string>
     <string name="notification_channel_description">Task reminders and updates</string>
     <string name="notification_channel_name">Reminders</string>
     <string name="notification_delivery_description">Push delivers to devices where you\'ve enabled it. Email goes to your account address.</string>

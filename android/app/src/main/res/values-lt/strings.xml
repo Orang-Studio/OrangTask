@@ -207,7 +207,10 @@
     <string name="nothing_assigned_to_you">Jums nieko nepriskirta</string>
     <string name="nothing_due_today">Šiandien nėra ką atlikti</string>
     <string name="notification_action_mark_done">Pažymėti kaip atliktą</string>
-    <string name="notification_action_snooze_one_hour">Atidėti 1 val.</string>
+    <string name="notification_action_snooze">Atidėti</string>
+    <string name="notification_snooze_ten_minutes">10 min.</string>
+    <string name="notification_snooze_one_hour">1 val.</string>
+    <string name="notification_snooze_tomorrow">Rytoj ryte</string>
     <string name="notification_channel_description">Užduočių priminimai ir atnaujinimai</string>
     <string name="notification_channel_name">Priminimai</string>
     <string name="notification_delivery_description">Tiesioginiai pranešimai siunčiami į įrenginius, kuriuose juos įjungėte. El. laiškai siunčiami jūsų paskyros adresu.</string>

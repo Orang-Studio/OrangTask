@@ -1,7 +1,7 @@
 {
   "code": "en",
   "endonym": "English",
-  "rev": "658e81c7c13abc2d2ebebd16b12f53144ed817fe",
+  "rev": "5f9508fe4acaad80787cd826cca9700fc11cc2f9",
   "strings": {
     "about_title": "About",
     "about_version": "OrangTask version %1$s",
@@ -220,10 +220,13 @@
     "nothing_assigned_to_you": "Nothing assigned to you",
     "nothing_due_today": "Nothing due today",
     "notification_action_mark_done": "Mark done",
-    "notification_action_snooze_one_hour": "Snooze 1h",
+    "notification_action_snooze": "Snooze",
     "notification_channel_description": "Task reminders and updates",
     "notification_channel_name": "Reminders",
     "notification_delivery_description": "Push delivers to devices where you've enabled it. Email goes to your account address.",
+    "notification_snooze_one_hour": "1 hour",
+    "notification_snooze_ten_minutes": "10 min",
+    "notification_snooze_tomorrow": "Tomorrow morning",
     "notifications": "Notifications",
     "notifications_caught_up": "You're all caught up. New activity will show here.",
     "notifications_heading": "NOTIFICATIONS",
