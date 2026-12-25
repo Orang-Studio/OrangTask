@@ -8,6 +8,7 @@ import tagsRoutes from '../routes/tags.js'
 import tasksRoutes from '../routes/tasks.js'
 import { withinBudget } from '../middleware/rateLimit.js'
 import { rollForward } from '../lib/recurrence.js'
+import { loosePattern } from '../lib/looseMatch.js'
 import { defaultTimezone, formatInZone, fromWall, parseInZone, toWall, validTimezone } from '../lib/timezone.js'
 import { MAX, PRIORITIES, STATUSES } from '../lib/validate.js'
 import { LIST_ICONS } from './listIcon.js'
@@ -29,6 +30,26 @@ const MAX_BULK_DELETE = 25
 const REPEAT_COST = 10
 const PREVIEW_MS = 10 * 60_000
 const DAY = 86_400_000
+
+const SEARCH_COST = 15
+const SEARCH_MS = 2000
+const MAX_SEARCHES = 4
+
+// one search at a time for each person, a few more may wait
+const searching = new Map<string, { last: Promise<unknown>; count: number }>()
+async function oneSearch<T>(userId: string, run: () => Promise<T>): Promise<T> {
+  const line = searching.get(userId) ?? { last: Promise.resolve(), count: 0 }
+  if (line.count >= MAX_SEARCHES) throw new ToolError('Your other searches are still running, try again in a moment.')
+  line.count++
+  searching.set(userId, line)
+  const mine = line.last.then(run)
+  line.last = mine.catch(() => {})
+  try {
+    return await mine
+  } finally {
+    if (--line.count === 0) searching.delete(userId)
+  }
+}
 
 // only these messages reach the assistant
 class ToolError extends Error {}
@@ -151,7 +172,7 @@ export function buildServer(user: AppUser, scopes: string[]) {
     }
   }
 
-  const readTasks = (where: any, order: any = sql`t.due_date NULLS LAST, t.position, t.id`, limit = PAGE, offset = 0) => sql`
+  const readTasks = (where: any, order: any = sql`t.due_date NULLS LAST, t.position, t.id`, limit = PAGE, offset = 0, db: unknown = sql) => (db as typeof sql)`
     SELECT t.*, l.name as list_name, COUNT(*) OVER ()::int as total,
       (SELECT COUNT(*)::int FROM tasks sub WHERE sub.parent_id = t.id) as subtask_count,
       (SELECT ARRAY_AGG(tg.name ORDER BY tg.name) FROM task_tags tt JOIN tags tg ON tg.id = tt.tag_id WHERE tt.task_id = t.id) as tag_names
@@ -415,14 +436,20 @@ export function buildServer(user: AppUser, scopes: string[]) {
     'Send few and short words in the language of the task. Also finds subtasks and completed tasks, open ones come first.',
     { query: z.string().trim().min(2).max(200), offset: z.number().int().min(0).optional() },
     z.object({ tasks: z.array(taskOut), ...pageOut }), async ({ query, offset }) => {
-      const marks = '[\u0300-\u036f]'
-      const simple = (column: any) => sql`regexp_replace(normalize(lower(${column}), NFD), ${marks}, '', 'g')`
-      const words = query.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').split(/\s+/).slice(0, 10)
-      const all = words.map((w) => sql`position(${w} in ${simple(sql`(t.title || ' ' || coalesce(t.notes, ''))`)}) > 0`)
-        .reduce((x, y) => sql`${x} AND ${y}`)
-      const rows = await readTasks(
-        sql`((${all}) OR t.search_vector @@ plainto_tsquery('english', ${query}))`,
-        sql`(t.status = 'done'), (position(${words[0]} in ${simple(sql`t.title`)}) > 0) DESC, t.updated_at DESC, t.id`, PAGE, offset)
+      await spend(SEARCH_COST)
+      const words = query.split(/\s+/).map(loosePattern).filter(Boolean).slice(0, 10)
+      if (!words.length) throw new ToolError('Send at least one word')
+      const body = sql`(t.title || ' ' || coalesce(t.notes, ''))`
+      const all = words.map((w) => sql`${body} ~* ${w}`).reduce((x, y) => sql`${x} AND ${y}`)
+      const rows = await oneSearch(user.id, () => sql.begin(async (tx) => {
+        await tx.unsafe(`SET LOCAL statement_timeout = ${SEARCH_MS}`)
+        return readTasks(
+          sql`((${all}) OR t.search_vector @@ plainto_tsquery('english', ${query}))`,
+          sql`(t.status = 'done'), (t.title ~* ${words[0]}) DESC, t.updated_at DESC, t.id`, PAGE, offset, tx)
+      })).catch((err) => {
+        if (err.code === '57014') throw new ToolError('This search took too long. Use list_tasks with a list, tag or date instead.')
+        throw err
+      })
       return { tasks: rows.map((t) => slim(t)), ...page(rows, offset ?? 0) }
     })
 

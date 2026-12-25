@@ -374,6 +374,40 @@ suite('connector tools', () => {
     expect(calls.filter((c) => c.error).map((c) => c.value)).toEqual([expect.stringContaining('Too much in one minute')])
   })
 
+  test.skipIf(!process.env.TEST_DATABASE_URL)('searches of one person do not slow down others', async () => {
+    const [heavy, other] = [await assistant(ALL), await assistant(ALL)]
+    const list = (await heavy.use('create_list', { name: 'Big' })).value.list.id
+    const db = postgres(process.env.TEST_DATABASE_URL!)
+    await db`INSERT INTO tasks (list_id, created_by, title, notes, position)
+      SELECT ${list}, ${heavy.user.id}, 'Ąžuolas ' || n, repeat(md5(n::text) || ' šaltinis ', 400), n FROM generate_series(1, 1500) n`
+    await db.end()
+    const batch = (n: number) => fetch(`${BASE}/mcp`, {
+      method: 'POST',
+      headers: {
+        Authorization: `Bearer ${heavy.tokens.access_token}`, 'Content-Type': 'application/json',
+        Accept: 'application/json, text/event-stream', 'MCP-Protocol-Version': '2025-03-26',
+      },
+      body: JSON.stringify(Array.from({ length: n }, (_, id) => ({
+        jsonrpc: '2.0', id, method: 'tools/call',
+        params: { name: 'search_tasks', arguments: { query: 'azuolas saltinis nera kazko tokio cia visai niekur kitur zodis' } },
+      }))),
+    })
+    expect((await batch(25)).status).toBe(400)
+    const running = batch(10).then(async (r) => [r.status, await r.text()] as const)
+    await Bun.sleep(200)
+    const from = performance.now()
+    expect((await other.use('list_lists')).error).toBeFalsy()
+    expect((await other.use('search_tasks', { query: 'zebra' })).error).toBeFalsy()
+    expect(performance.now() - from).toBeLessThan(1500)
+    const [status, text] = await running
+    expect(status).toBe(200)
+    expect(text.match(/total/g)!.length).toBeGreaterThan(0)
+    const found = (await heavy.use('search_tasks', { query: 'azuolas 77' })).value
+    expect(found.tasks[0].title).toContain('Ąžuolas')
+    const many = await Promise.all(Array.from({ length: 80 }, () => heavy.use('search_tasks', { query: 'zz' })))
+    expect(many.some((r) => r.error)).toBe(true)
+  }, 60_000)
+
   test('impossible repeats do not hold up others', async () => {
     const { use } = await assistant(ALL)
     let worst = 0

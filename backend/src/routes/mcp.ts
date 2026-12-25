@@ -2,13 +2,17 @@ import { Hono } from 'hono'
 import { bodyLimit } from 'hono/body-limit'
 import { cors } from 'hono/cors'
 import { createMcpHandler } from '@modelcontextprotocol/server'
-import { rateLimit } from '../middleware/rateLimit.js'
+import { rateLimit, withinBudget } from '../middleware/rateLimit.js'
 import { buildServer } from '../services/mcpTools.js'
 import { ISSUER, SCOPES, verifyAccessToken } from '../services/oauth.js'
 import type { AppEnv, AppUser } from '../types.js'
 
 const handler = createMcpHandler(({ authInfo }) =>
   buildServer(authInfo!.extra!.user as AppUser, authInfo!.scopes))
+
+const MAX_CALLS = 240
+const MAX_BATCH = 10
+const refused = (message: string, code = -32600) => ({ jsonrpc: '2.0', id: null, error: { code, message } })
 
 const app = new Hono<AppEnv>()
 
@@ -30,10 +34,17 @@ app.all('/', async (c, next) => {
   }
   c.set('mcpGrant', { token: token!, ...grant })
   await next()
-}, rateLimit({ windowMs: 60_000, max: 240, keyPrefix: 'mcp', key: (c) => c.get('mcpGrant')!.id }), bodyLimit({ maxSize: 5 * 1024 * 1024 }), async (c) => {
+}, rateLimit({ windowMs: 60_000, max: MAX_CALLS, keyPrefix: 'mcp', key: (c) => c.get('mcpGrant')!.id }), bodyLimit({ maxSize: 5 * 1024 * 1024 }), async (c) => {
   const g = c.get('mcpGrant')!
+  const parsedBody = c.req.method === 'POST' ? await c.req.json().catch(() => undefined) : undefined
+  if (c.req.method === 'POST' && parsedBody === undefined) return c.json(refused('Parse error', -32700), 400)
+  if (Array.isArray(parsedBody)) {
+    if (parsedBody.length > MAX_BATCH) return c.json(refused(`At most ${MAX_BATCH} calls in one request`), 400)
+    if (!(await withinBudget(`mcp:${g.id}`, parsedBody.length, MAX_CALLS, 60))) return c.json(refused('Too many requests'), 429)
+  }
   const user: AppUser = { id: g.id, email: g.email, name: g.name, avatar_url: g.avatar_url, timezone: g.timezone }
   return handler.fetch(c.req.raw, {
+    parsedBody,
     authInfo: {
       token: g.token,
       clientId: g.client_id,
