@@ -29,6 +29,30 @@ test('very late tasks still repeat', () => {
   expect(next('1990-01-31T09:00', 'FREQ=MONTHLY', '2026-02-10T12:00')![0]).toBe('2026-03-31T09:00')
 })
 
+test('a big count goes on for years', () => {
+  expect(next('2022-01-01T09:00', 'FREQ=DAILY;COUNT=3000', '2026-12-25T10:00')).toEqual(['2026-12-26T09:00', 'FREQ=DAILY;COUNT=1180'])
+  expect(next('2014-01-06T09:00', 'FREQ=WEEKLY;COUNT=900', '2026-12-25T10:00')).toEqual(['2026-12-28T09:00', 'FREQ=WEEKLY;COUNT=223'])
+  expect(next('2014-01-06T09:00', 'FREQ=WEEKLY;INTERVAL=2;BYDAY=MO,TH;COUNT=900', '2026-12-25T10:00')![0]).toBe('2027-01-04T09:00')
+})
+
+test('rare dates are found', () => {
+  const rare = ';BYDAY=FR;BYMONTHDAY=-1;BYMONTH=12'
+  for (const freq of ['DAILY', 'WEEKLY', 'MONTHLY', 'YEARLY']) {
+    expect(recurrenceError(`FREQ=${freq}${rare}`, { due_date: parseInZone('2027-01-04T09:00', TZ) }, TZ)).toBeNull()
+    expect(next('2027-12-31T09:00', `FREQ=${freq}${rare}`, '2028-01-01T09:00')![0]).toBe('2032-12-31T09:00')
+  }
+  expect(next('2033-01-01T09:00', `FREQ=DAILY${rare}`, '2033-01-01T10:00')![0]).toBe('2038-12-31T09:00')
+})
+
+test('long lists of times stay fast', () => {
+  const list = (n: number) => Array.from({ length: n }, (_, i) => i).join()
+  const started = performance.now()
+  const rule = `FREQ=YEARLY;BYDAY=FR;BYHOUR=${list(24)};BYMINUTE=${list(60)};BYSECOND=${list(60)}`
+  expect(recurrenceError(rule, { due_date: parseInZone('2027-12-30T09:00', TZ) }, TZ)).not.toBeNull()
+  expect(next('2027-12-30T10:00', rule, '2027-12-30T11:00')).toBeNull()
+  expect(performance.now() - started).toBeLessThan(200)
+})
+
 test('count and until end the series', () => {
   expect(next('2026-06-05T10:00', 'FREQ=DAILY;COUNT=2', '2026-06-05T09:00')![1]).toBe('FREQ=DAILY;COUNT=1')
   expect(next('2026-06-06T10:00', 'FREQ=DAILY;COUNT=1', '2026-06-06T09:00')).toBeNull()

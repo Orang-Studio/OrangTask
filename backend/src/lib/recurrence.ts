@@ -17,22 +17,48 @@ export interface RolledDates {
   recurrence_rule: string
 }
 
-// enough to reach the next 29 February in each frequency
+// enough for the rarest date, like a monday 29 February
 const MAX_STEPS: Record<string, number> = { DAILY: 1500, WEEKLY: 500, MONTHLY: 500, YEARLY: 100 }
-const MAX_DATES = 5000
+const MAX_DATES = 40_000
+const MAX_TIMES = 100
 const DAY = 86_400_000
+const WEEKDAYS = ['MO', 'TU', 'WE', 'TH', 'FR', 'SA', 'SU']
 
 const body = (rule: string) => rule.trim().replace(/^RRULE:/i, '').toUpperCase()
 
-// rrule reads interval on every step and stops at 0, else an impossible date blocks for 30 s
-function bounded(rule: string, dtstart: Date) {
+const dayOf = (date: Date) => Math.floor(date.getTime() / DAY)
+
+// the same dates searched a year at a time, far faster than day by day
+function byYear(rule: string, dtstart: Date): { rule: string; fits: (date: Date) => boolean } {
+  const parts = new Map(rule.split(';').filter(Boolean).map((p) => p.split('=') as [string, string]))
+  const freq = parts.get('FREQ')
+  if ((freq !== 'DAILY' && freq !== 'WEEKLY') || parts.has('BYSETPOS')) return { rule, fits: () => true }
+  const every = Number(parts.get('INTERVAL') ?? 1)
+  const weekStart = Math.max(0, WEEKDAYS.indexOf(parts.get('WKST') ?? 'MO'))
+  const period = (date: Date) => (freq === 'DAILY' ? dayOf(date) : Math.floor((dayOf(date) + 3 - weekStart) / 7))
+  const own = freq === 'WEEKLY' && !['BYMONTHDAY', 'BYYEARDAY', 'BYWEEKNO', 'BYEASTER'].some((k) => parts.has(k))
+  const days = parts.get('BYDAY')?.replace(/[+-]?\d+/g, '')
+  parts.set('BYDAY', days ?? (own ? WEEKDAYS[(dayOf(dtstart) + 3) % 7] : WEEKDAYS.join()))
+  parts.set('FREQ', 'YEARLY')
+  parts.delete('INTERVAL')
+  const first = period(dtstart)
+  return { rule: [...parts].map((p) => p.join('=')).join(';'), fits: (date) => (period(date) - first) % every === 0 }
+}
+
+// calls visit for each date until it returns false, an impossible rule just ends
+function walk(raw: string, dtstart: Date, visit: (date: Date) => boolean) {
+  const times = ['HOUR', 'MINUTE', 'SECOND'].reduce((n, unit) => n * (new RegExp(`BY${unit}=([^;]*)`).exec(raw)?.[1].split(',').length ?? 1), 1)
+  if (times > MAX_TIMES) throw new Error('too many times a day')
+  const { rule, fits } = byYear(raw, dtstart)
   // a bare end date counts through the end of that day
   const parsed = rrulestr(`RRULE:${rule.replace(/(UNTIL=\d{8})(?=;|$)/, '$1T235959Z')}`, { dtstart })
   const { interval } = parsed.options
   const steps = MAX_STEPS[/FREQ=(\w+)/.exec(rule)?.[1] ?? ''] ?? 0
   let reads = 0
+  // rrule reads interval on every step and stops at 0
   Object.defineProperty(parsed.options, 'interval', { get: () => (++reads > steps * 2 ? 0 : interval) })
-  return parsed
+  let dates = 0
+  parsed.all((date: Date) => ++dates <= MAX_DATES && (!fits(date) || visit(date)))
 }
 
 type Dates = Partial<Omit<RecurringTask, 'recurrence_rule'>>
@@ -56,20 +82,11 @@ export function recurrenceError(rule: unknown, task: Dates = {}, tz = 'UTC'): st
     }
     if (/(^|;)INTERVAL=0+(;|$)/.test(body(rule))) return 'recurrence_rule is not a valid RRULE'
     let found = false
-    bounded(body(rule).split(';').filter((p) => !p.startsWith('UNTIL=')).join(';'), anchor)
-      .all(() => { found = true; return false })
+    walk(body(rule).split(';').filter((p) => !/^(UNTIL|COUNT)=/.test(p)).join(';'), anchor, () => { found = true; return false })
     return found ? null : 'recurrence_rule never matches a date'
   } catch {
     return 'recurrence_rule is not a valid RRULE'
   }
-}
-
-// skips whole intervals of a late daily or weekly task so few steps are left
-function closeTo(today: Date, anchor: Date, rule: string): Date {
-  const days = { DAILY: 1, WEEKLY: 7 }[/FREQ=(\w+)/.exec(rule)?.[1] ?? '']
-  if (!days || anchor >= today) return anchor
-  const step = days * Number(/INTERVAL=(\d+)/.exec(rule)?.[1] ?? 1) * DAY
-  return new Date(anchor.getTime() + Math.floor((today.getTime() - anchor.getTime()) / step) * step)
 }
 
 // dates of the next occurrence, null once the rule has ended
@@ -91,14 +108,14 @@ export function rollForward(task: RecurringTask, tz: string, now = new Date()): 
   let passed = 0
   try {
     const after = anchor > today ? anchor : today
-    bounded(endless, count ? anchor : closeTo(today, anchor, endless)).all((date: Date) => {
+    walk(endless, anchor, (date) => {
       if (date <= anchor) return true
       passed++
       if (date > after) {
         next = date
         return false
       }
-      return passed < MAX_DATES
+      return true
     })
   } catch {
     return null
