@@ -78,7 +78,20 @@ const PRIORITY = z.enum(PRIORITIES)
 const TITLE = z.string().trim().min(1).max(MAX.title)
 const NOTES = z.string().max(MAX.notes)
 const TAGS = z.array(z.string().trim().min(1).max(MAX.tagName)).min(1).max(20)
-const COLOR = z.string().regex(/^#[0-9a-f]{6}$/i).describe('hex colour like #f97316')
+const COLOR_NAMES: Record<string, string> = {
+  red: '#ef4444', orange: '#f97316', yellow: '#eab308', green: '#22c55e', teal: '#14b8a6', cyan: '#06b6d4', blue: '#3b82f6',
+  purple: '#a855f7', pink: '#ec4899', brown: '#92400e', gray: '#6b7280', grey: '#6b7280', black: '#111827', white: '#f9fafb',
+}
+const COLOR = z.string().max(MAX.listColor).describe('hex colour like #f97316 or a plain name like orange')
+const hex = (color?: string) => {
+  if (color === undefined) return {}
+  const value = COLOR_NAMES[color.trim().toLowerCase()] ?? color.trim()
+  if (!/^#[0-9a-f]{6}$/i.test(value)) throw new ToolError(`Use a hex colour like #f97316 or one of ${Object.keys(COLOR_NAMES).join(', ')}`)
+  return { color: value }
+}
+// whole lines, so milk is not taken for the end of oat milk
+const endsWithLines = (old: string, added: string) => `\n${old}`.endsWith(`\n${added}`)
+const NOT_ADDED = 'Nothing was added, the text already ends with these lines.'
 const ICON = z.enum(LIST_ICONS as [string, ...string[]])
 const KEY = z.string().min(8).max(100).optional()
   .describe('Any text of 8 to 100 characters, new for each request. Send the same key again when you retry, then nothing is added twice.')
@@ -330,6 +343,10 @@ export function buildServer(user: AppUser, scopes: string[]) {
   const addTask = async ({ tags, subtasks = [], client_key, ...args }: Json, dated = true) => {
     const body = dates(args)
     const { task, existing } = await call(user, '/tasks', 'POST', { ...body, client_key })
+    const time = (v: unknown) => (v ? new Date(v as string).getTime() : 0)
+    if (existing && ['due_date', 'start_date', 'remind_at'].some((k) => time(task[k]) !== time(body[k]))) {
+      throw new ToolError('This client_key already made a task with this title and other dates. Nothing was added. Change that task with update_task or send a new client_key.')
+    }
     await setTags(task, tags)
     for (const [i, title] of subtasks.entries()) {
       await call(user, '/tasks', 'POST', {
@@ -513,7 +530,7 @@ export function buildServer(user: AppUser, scopes: string[]) {
       notes: NOTES.nullable().optional().describe('replaces all notes'),
       append_notes: NOTES.min(1).optional().describe('added on a new line under the old notes'),
       priority: PRIORITY.optional(),
-      status: z.enum(['todo', 'doing']).optional(),
+      status: z.enum(STATUSES).optional().describe('done finishes it, a repeating task then moves to its next date'),
       due_date: z.string().nullable().optional().describe(DUE),
       start_date: z.string().nullable().optional(),
       remind_at: z.string().nullable().optional().describe(REMIND),
@@ -526,12 +543,14 @@ export function buildServer(user: AppUser, scopes: string[]) {
       const body = dates(fields)
       if (!Object.keys(body).length && !append_notes && !add_tags && !remove_tags) throw new ToolError('Send at least one field to change')
       if (append_notes && body.notes !== undefined) throw new ToolError('Send notes or append_notes, not both')
-      await spend(body.recurrence_rule ? REPEAT_COST : 1)
       const task = await readTask(id)
-      if (append_notes && !(task.notes ?? '').endsWith(append_notes)) body.notes = task.notes ? `${task.notes}\n${append_notes}` : append_notes
+      await spend(body.recurrence_rule || (body.status === 'done' && task.recurrence_rule) ? REPEAT_COST : 1)
+      const present = !!append_notes && endsWithLines(task.notes ?? '', append_notes)
+      if (append_notes && !present) body.notes = task.notes ? `${task.notes}\n${append_notes}` : append_notes
       if (Object.keys(body).length) await call(user, `/tasks/${id}`, 'PATCH', body)
       await setTags(task, add_tags, remove_tags)
-      return result(id, body)
+      const out = await result(id, body)
+      return present ? { ...out, warnings: [NOT_ADDED, ...(out.warnings ?? [])] } : out
     })
 
   tool('tasks:write', 'update_tasks', 'Edit several tasks', CHANGE,
@@ -688,7 +707,7 @@ export function buildServer(user: AppUser, scopes: string[]) {
       await spend(1)
       const twin = (await readLists()).some((l: Json) => l.name.toLowerCase() === args.name.toLowerCase())
       // without an icon the server would ask an outside ai for one
-      const { list, existing } = await call(user, '/lists', 'POST', { icon: 'list', ...args })
+      const { list, existing } = await call(user, '/lists', 'POST', { icon: 'list', ...args, ...hex(args.color) })
       return {
         list: await readList(list.id),
         ...(existing ? { already_existed: true } : twin && { warnings: ['There was already a list with this name.'] }),
@@ -698,7 +717,8 @@ export function buildServer(user: AppUser, scopes: string[]) {
   tool('tasks:write', 'update_list', 'Edit list', CHANGE,
     'Use this when the user wants to rename a list or change its colour or icon. Everyone in a shared list sees the change.',
     { id: ID, name: z.string().trim().min(1).max(MAX.listName).optional(), color: COLOR.optional(), icon: ICON.optional() },
-    z.object({ list: listOut }), async ({ id, ...fields }) => {
+    z.object({ list: listOut }), async ({ id, color, ...rest }) => {
+      const fields = { ...rest, ...hex(color) }
       if (!Object.keys(fields).length) throw new ToolError('Send at least one field to change')
       await spend(1)
       await call(user, `/lists/${id}`, 'PATCH', fields)
@@ -757,15 +777,16 @@ export function buildServer(user: AppUser, scopes: string[]) {
   tool('scratchpads:write', 'update_scratchpad', 'Edit scratchpad', CHANGE,
     'Use this when the user wants to change a scratchpad. content replaces the whole text, append_content adds a line at the end.',
     { id: ID, title: PAD_TITLE.optional(), content: NOTES.optional(), append_content: NOTES.min(1).optional() },
-    z.object({ scratchpad: padOut }), async ({ id, append_content, ...fields }) => {
+    z.object({ scratchpad: padOut, warnings }), async ({ id, append_content, ...fields }) => {
       const body: Json = { ...fields }
       if (append_content && body.content !== undefined) throw new ToolError('Send content or append_content, not both')
       if (!Object.keys(body).length && !append_content) throw new ToolError('Send at least one field to change')
       await spend(1)
       const old = await readPad(id)
-      if (append_content && !old.content.endsWith(append_content)) body.content = old.content ? `${old.content}\n${append_content}` : append_content
+      const present = !!append_content && endsWithLines(old.content, append_content)
+      if (append_content && !present) body.content = old.content ? `${old.content}\n${append_content}` : append_content
       if (Object.keys(body).length) await call(user, `/scratchpads/${id}`, 'PATCH', body)
-      return { scratchpad: pad(await readPad(id)) }
+      return { scratchpad: pad(await readPad(id)), ...(present && { warnings: [NOT_ADDED] }) }
     })
 
   tool('scratchpads:write', 'delete_scratchpad', 'Delete scratchpad', CHANGE,

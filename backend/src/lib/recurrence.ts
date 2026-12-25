@@ -26,7 +26,8 @@ const body = (rule: string) => rule.trim().replace(/^RRULE:/i, '').toUpperCase()
 
 // rrule reads interval on every step and stops at 0, else an impossible date blocks for 30 s
 function bounded(rule: string, dtstart: Date) {
-  const parsed = rrulestr(`RRULE:${rule}`, { dtstart })
+  // a bare end date counts through the end of that day
+  const parsed = rrulestr(`RRULE:${rule.replace(/(UNTIL=\d{8})(?=;|$)/, '$1T235959Z')}`, { dtstart })
   const { interval } = parsed.options
   const steps = MAX_STEPS[/FREQ=(\w+)/.exec(rule)?.[1] ?? ''] ?? 0
   let reads = 0

@@ -403,6 +403,27 @@ suite('connector tools', () => {
     expect((await use('delete_list', { id: list, preview_id: await forList() })).value.deleted).toBe(true)
   })
 
+  test('older habits still work and nothing is skipped silently', async () => {
+    const { use } = await assistant(ALL)
+    const make = (args: Json) => use('create_task', args)
+    const task = (await make({ title: 'a', notes: 'buy oat milk', due_date: '2099-01-01T09:00', client_key: 'same key 1' })).value.task
+    expect((await use('update_task', { id: task.id, append_notes: 'milk' })).value.task.notes).toBe('buy oat milk\nmilk')
+    const again = (await use('update_task', { id: task.id, append_notes: 'milk' })).value
+    expect(again.task.notes).toBe('buy oat milk\nmilk')
+    expect(again.warnings[0]).toContain('Nothing was added')
+    expect((await make({ title: 'a', due_date: '2099-01-01T09:00', client_key: 'same key 1' })).value.already_existed).toBe(true)
+    expect((await make({ title: 'a', due_date: '2099-01-02T09:00', client_key: 'same key 1' })).error).toBe(true)
+    expect((await use('update_task', { id: task.id, status: 'done' })).value.task.status).toBe('done')
+    const list = (await use('create_list', { name: 'c', color: 'Orange' })).value.list
+    expect(list.color).toMatch(/^#[0-9a-f]{6}$/)
+    expect((await use('create_list', { name: 'd', color: 'banana' }).catch(() => ({ error: true }))).error).toBe(true)
+    const pad = (await use('create_scratchpad', { content: 'xab' })).value.scratchpad.id
+    expect((await use('update_scratchpad', { id: pad, append_content: 'ab' })).value.scratchpad.content).toBe('xab\nab')
+    const same = (await use('update_scratchpad', { id: pad, append_content: 'ab' })).value
+    expect(same.scratchpad.content).toBe('xab\nab')
+    expect(same.warnings[0]).toContain('Nothing was added')
+  })
+
   test('limits hold', async () => {
     const { use } = await assistant(ALL)
     const ids = Array.from({ length: 51 }, newId)

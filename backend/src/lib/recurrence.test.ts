@@ -33,6 +33,8 @@ test('count and until end the series', () => {
   expect(next('2026-06-05T10:00', 'FREQ=DAILY;COUNT=2', '2026-06-05T09:00')![1]).toBe('FREQ=DAILY;COUNT=1')
   expect(next('2026-06-06T10:00', 'FREQ=DAILY;COUNT=1', '2026-06-06T09:00')).toBeNull()
   expect(next('2026-06-05T10:00', 'FREQ=DAILY;UNTIL=20260605T235959Z', '2026-06-05T09:00')).toBeNull()
+  expect(next('2026-06-05T10:00', 'FREQ=DAILY;UNTIL=20260606', '2026-06-05T09:00')![0]).toBe('2026-06-06T10:00')
+  expect(next('2026-06-06T10:00', 'FREQ=DAILY;UNTIL=20260606', '2026-06-06T09:00')).toBeNull()
 })
 
 test('rejects rules it cannot run', () => {
