@@ -1,39 +1,13 @@
 import sql from '../db/client.js'
 import { fromWall, toWall } from '../lib/timezone.js'
 import { getInboxId } from './inbox.js'
+import TEXT from './demoTexts.json'
 
 export const DEMO_DAYS = 7
 const DEMO_EMAIL = 'demo-%@guest.orangtask.local'
 
-type Lang = 'en' | 'lt' | 'es'
-
-const TEXT: Record<Lang, Record<string, string>> = {
-  en: {
-    user: 'Demo', work: 'Work', home: 'Home', shopping: 'Shopping', tag: 'important',
-    today1: 'Try adding a task below', today2: 'Send the weekly report', overdue: 'Pay the electricity bill',
-    launch: 'Prepare the product launch', sub1: 'Write the announcement', sub2: 'Take screenshots', sub3: 'Book the meeting room',
-    call: 'Call the dentist', birthday: "Mum's birthday", plants: 'Water the plants', milk: 'Milk', bread: 'Bread', coffee: 'Coffee beans',
-    note: 'Reorder lists by holding and dragging them.', pad: 'Ideas', padText: 'Scratchpads are for notes that are not tasks yet.',
-  },
-  lt: {
-    user: 'Demo', work: 'Darbas', home: 'Namai', shopping: 'Pirkiniai', tag: 'svarbu',
-    today1: 'Pabandykite pridėti užduotį apačioje', today2: 'Išsiųsti savaitės ataskaitą', overdue: 'Sumokėti už elektrą',
-    launch: 'Paruošti produkto pristatymą', sub1: 'Parašyti pranešimą', sub2: 'Padaryti ekrano nuotraukas', sub3: 'Užsakyti susitikimų kambarį',
-    call: 'Paskambinti odontologui', birthday: 'Mamos gimtadienis', plants: 'Palaistyti augalus', milk: 'Pienas', bread: 'Duona', coffee: 'Kavos pupelės',
-    note: 'Sąrašus galite pertvarkyti palaikę ir tempdami.', pad: 'Idėjos', padText: 'Užrašinės skirtos mintims, kurios dar nėra užduotys.',
-  },
-  es: {
-    user: 'Demo', work: 'Trabajo', home: 'Casa', shopping: 'Compras', tag: 'importante',
-    today1: 'Prueba a añadir una tarea abajo', today2: 'Enviar el informe semanal', overdue: 'Pagar la factura de la luz',
-    launch: 'Preparar el lanzamiento del producto', sub1: 'Escribir el anuncio', sub2: 'Hacer capturas de pantalla', sub3: 'Reservar la sala de reuniones',
-    call: 'Llamar al dentista', birthday: 'Cumpleaños de mamá', plants: 'Regar las plantas', milk: 'Leche', bread: 'Pan', coffee: 'Café en grano',
-    note: 'Mantén pulsada una lista y arrástrala para cambiar el orden.', pad: 'Ideas', padText: 'Los borradores son para notas que aún no son tareas.',
-  },
-}
-
 export async function createDemoUser(langInput: unknown, tz: string) {
-  const lang: Lang = langInput === 'lt' || langInput === 'es' ? langInput : 'en'
-  const s = TEXT[lang]
+  const s = Object.hasOwn(TEXT, String(langInput)) ? TEXT[langInput as keyof typeof TEXT] : TEXT.en
   const [user] = await sql`
     INSERT INTO users (email, name, timezone)
     VALUES (${`demo-${crypto.randomUUID()}@guest.orangtask.local`}, ${s.user}, ${tz})

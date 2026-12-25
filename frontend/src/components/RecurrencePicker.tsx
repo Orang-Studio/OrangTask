@@ -15,6 +15,7 @@ import {
   defaultRecurrence,
   describeRecurrence,
   monthDayLabel,
+  monthlyLabel,
   ordinalLabel,
   parseRecurrence,
   recurrenceEnd,
@@ -157,10 +158,7 @@ function MonthlySelector({
           onClick={() => onChange({ ...draft, monthlyMode: 'dayOfWeek' })}
           className={chipClass(draft.monthlyMode === 'dayOfWeek')}
         >
-          {t('repeat.monthlyNth' as MessageKey, {
-            ordinal: ordinalLabel(draft.weekOrdinal),
-            weekday: weekdayName(draft.monthWeekday, 'long'),
-          })}
+          {monthlyLabel({ ...draft, monthlyMode: 'dayOfWeek' })}
         </button>
       </div>
 
@@ -187,7 +185,7 @@ function MonthlySelector({
           >
             {ORDINALS.map((ordinal) => (
               <option key={ordinal} value={ordinal}>
-                {ordinalLabel(ordinal)}
+                {ordinalLabel(ordinal, draft.monthWeekday)}
               </option>
             ))}
           </select>

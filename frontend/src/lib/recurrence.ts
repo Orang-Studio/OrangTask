@@ -241,8 +241,12 @@ const ORDINAL_KEYS: Record<number, MessageKey> = {
   [LAST_WEEK_ORDINAL]: 'repeat.ordinalLast' as MessageKey,
 }
 
-export function ordinalLabel(ordinal: number): string {
-  return t(ORDINAL_KEYS[ordinal] ?? ORDINAL_KEYS[1])
+// first monday but prima domenica, the last letter of the weekday tells its gender
+export function ordinalLabel(ordinal: number, weekday: number): string {
+  const name = weekdayName(weekday, 'long')
+  const forms = /[aая]$/.test(name) ? 'repeat.ordinalsFeminine' : /[ео]$/.test(name) ? 'repeat.ordinalsNeuter' : null
+  const agreed = forms && t(forms).split('|')[ordinal === LAST_WEEK_ORDINAL ? 4 : ordinal - 1]
+  return agreed || t(ORDINAL_KEYS[ordinal] ?? ORDINAL_KEYS[1])
 }
 
 export function unitKey(freq: RecurrenceFreq): string {
@@ -283,13 +287,15 @@ export function monthDayLabel(day: number): string {
     : t('repeat.monthlyDayOption' as MessageKey, { day })
 }
 
-function monthlyLabel(recurrence: Recurrence): string {
+export function monthlyLabel(recurrence: Recurrence): string {
   if (recurrence.monthlyMode === 'dayOfMonth') {
     return monthDayLabel(recurrence.monthDay)
   }
+  const weekday = weekdayName(recurrence.monthWeekday, 'long')
   return t('repeat.monthlyNth' as MessageKey, {
-    ordinal: ordinalLabel(recurrence.weekOrdinal),
-    weekday: weekdayName(recurrence.monthWeekday, 'long'),
+    ordinal: ordinalLabel(recurrence.weekOrdinal, recurrence.monthWeekday),
+    // latvian weekdays only start with a capital when they stand alone
+    weekday: currentLocale() === 'lv' ? weekday.toLowerCase() : weekday,
   })
 }
 

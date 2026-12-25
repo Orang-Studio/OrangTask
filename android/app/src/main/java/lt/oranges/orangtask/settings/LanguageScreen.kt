@@ -14,6 +14,7 @@ import androidx.compose.material3.RadioButton
 import androidx.compose.material3.RadioButtonDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -26,10 +27,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import lt.oranges.orangtask.R
-import lt.oranges.orangtask.core.i18n.AppLanguage
 import lt.oranges.orangtask.core.i18n.LocalePreferences
 import lt.oranges.orangtask.core.i18n.RemoteI18n
-import lt.oranges.orangtask.core.i18n.labelRes
 import lt.oranges.orangtask.core.i18n.tr
 import lt.oranges.orangtask.ui.components.SurfaceCard
 import lt.oranges.orangtask.ui.theme.Orange500
@@ -46,20 +45,11 @@ internal fun Context.findActivity(): Activity? {
 @Composable
 fun LanguageSection() {
     val context = LocalContext.current
-    val systemTag = AppLanguage.SYSTEM.storageValue
-    var selected by remember { mutableStateOf(LocalePreferences.getTag(context) ?: systemTag) }
+    var selected by remember { mutableStateOf(LocalePreferences.getTag(context)) }
 
-    val options = buildList {
-        AppLanguage.entries.forEach { language ->
-            add(language.storageValue to tr(language.labelRes()))
-        }
-        RemoteI18n.languages().forEach { remote ->
-            if (none { it.first == remote.code }) add(remote.code to remote.endonym)
-        }
-        if (selected != systemTag && none { it.first == selected }) {
-            add(selected to LocalePreferences.label(context, selected))
-        }
-    }
+    val update by RemoteI18n.updates.collectAsState()
+    val languages = remember(context, update) { LocalePreferences.languages(context) }
+    val options = listOf(null to tr(R.string.language_system)) + languages
 
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Text(
@@ -77,7 +67,7 @@ fun LanguageSection() {
                             .fillMaxWidth()
                             .selectable(selected == tag, role = Role.RadioButton) {
                                 selected = tag
-                                if (tag == systemTag) LocalePreferences.setSystem(context)
+                                if (tag == null) LocalePreferences.setSystem(context)
                                 else LocalePreferences.set(context, tag)
                                 RemoteI18n.refreshNow()
                                 context.findActivity()?.recreate()

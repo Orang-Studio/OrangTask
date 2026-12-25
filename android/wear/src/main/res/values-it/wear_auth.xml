@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="wear_pairing_title">Accesso dal telefono</string>
+    <string name="wear_pairing_checking">Controllo del telefono...</string>
+    <string name="wear_pairing_checking_hint">Il telefono eseguirà automaticamente l\'accesso su questo orologio.</string>
+    <string name="wear_pairing_waiting">In attesa del telefono</string>
+    <string name="wear_pairing_waiting_hint">Collega l\'orologio al telefono Android con OrangTask installato.</string>
+    <string name="wear_pairing_sign_in">Accedi sul telefono</string>
+    <string name="wear_pairing_sign_in_hint">Accedi a OrangTask sul telefono. Il tuo account apparirà qui automaticamente.</string>
+    <string name="wear_pairing_unlock">Sblocca OrangTask sul telefono</string>
+    <string name="wear_pairing_unlock_hint">Sblocca OrangTask sul telefono per completare l\'accesso su questo orologio.</string>
+    <string name="wear_pairing_signing_in">Accesso dal telefono...</string>
+    <string name="wear_pairing_signing_in_hint">Il tuo account del telefono è in fase di trasferimento su questo orologio.</string>
+    <string name="wear_pairing_connected">Collegato al tuo account</string>
+    <string name="wear_pairing_connected_hint">Apertura delle tue attività...</string>
+    <string name="wear_pairing_open_phone">Apri app sul telefono</string>
+    <string name="wear_pairing_opening_phone">Apertura app sul telefono...</string>
+    <string name="wear_pairing_phone_opened">Continua sul telefono.</string>
+    <string name="wear_pairing_phone_unavailable">Impossibile aprire OrangTask sul telefono. Controlla la connessione e riprova.</string>
+    <string name="wear_manage_login_on_phone">Gestisci l\'accesso sul telefono</string>
+    <string name="wear_manage_login_hint">L\'orologio usa l\'account del telefono. Gestisci accesso, uscita e PIN sul telefono.</string>
+</resources>

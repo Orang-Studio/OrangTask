@@ -25,6 +25,27 @@ private slots:
         QTest::newRow("lt 10") << "lt" << 10 << "other";
         QTest::newRow("lt 0") << "lt" << 0 << "other";
         QTest::newRow("lt 111") << "lt" << 111 << "other";
+        QTest::newRow("lv 0") << "lv" << 0 << "zero";
+        QTest::newRow("lv 1") << "lv" << 1 << "one";
+        QTest::newRow("lv 2") << "lv" << 2 << "other";
+        QTest::newRow("lv 11") << "lv" << 11 << "zero";
+        QTest::newRow("lv 21") << "lv" << 21 << "one";
+        QTest::newRow("lv 30") << "lv" << 30 << "zero";
+        QTest::newRow("pl 1") << "pl" << 1 << "one";
+        QTest::newRow("pl 3") << "pl" << 3 << "few";
+        QTest::newRow("pl 5") << "pl" << 5 << "many";
+        QTest::newRow("pl 12") << "pl" << 12 << "many";
+        QTest::newRow("pl 21") << "pl" << 21 << "many";
+        QTest::newRow("pl 22") << "pl" << 22 << "few";
+        QTest::newRow("ru 1") << "ru" << 1 << "one";
+        QTest::newRow("ru 11") << "ru" << 11 << "many";
+        QTest::newRow("ru 21") << "ru" << 21 << "one";
+        QTest::newRow("ru 24") << "ru" << 24 << "few";
+        QTest::newRow("uk 0") << "uk" << 0 << "many";
+        QTest::newRow("uk 2") << "uk" << 2 << "few";
+        QTest::newRow("uk 101") << "uk" << 101 << "one";
+        QTest::newRow("zh 1") << "zh" << 1 << "other";
+        QTest::newRow("it 1") << "it" << 1 << "one";
     }
     void pluralCategories()
     {
@@ -74,9 +95,10 @@ private slots:
 
     void catalogsHaveSameDesktopKeys()
     {
-        // every desktop key exists in both languages lt may add _few forms
         I18n i;
-        for (const QString &lang : {QStringLiteral("en"), QStringLiteral("lt"), QStringLiteral("es")}) {
+        QCOMPARE(i.languages().size(), 9);
+        QCOMPARE(i.endonym(QStringLiteral("zh")), QStringLiteral("简体中文"));
+        for (const QString &lang : i.languages()) {
             i.setPreference(lang);
             QCOMPARE(i.language(), lang);
             for (const char *key : {"desktop.tray.dueToday_other", "desktop.settings.corner.auto",

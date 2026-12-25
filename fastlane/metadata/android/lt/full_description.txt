@@ -15,7 +15,7 @@ OrangTask yra užduočių tvarkyklė. Ši programėlė yra „Android“ klienta
 * Asmeniniai API raktai ir webhook adresai jūsų scenarijams
 * Pasirenkamas PIN užraktas
 * Šviesi ir tamsi tema
-* Anglų, lietuvių ir ispanų kalbos
+* Lietuvių, anglų, ispanų, italų, kinų (supaprastintoji), latvių, lenkų, rusų ir ukrainiečių kalbos
 
 <b>Serveris ir paskyra</b>
 

@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="wear_pairing_title">Вход через телефон</string>
+    <string name="wear_pairing_checking">Проверка телефона...</string>
+    <string name="wear_pairing_checking_hint">Телефон выполнит вход на часах автоматически.</string>
+    <string name="wear_pairing_waiting">Ожидание телефона</string>
+    <string name="wear_pairing_waiting_hint">Подключите часы к телефону Android с установленным OrangTask.</string>
+    <string name="wear_pairing_sign_in">Войдите на телефоне</string>
+    <string name="wear_pairing_sign_in_hint">Войдите в OrangTask на телефоне. Ваш аккаунт появится здесь автоматически.</string>
+    <string name="wear_pairing_unlock">Разблокируйте OrangTask на телефоне</string>
+    <string name="wear_pairing_unlock_hint">Разблокируйте OrangTask на телефоне, чтобы завершить вход на часах.</string>
+    <string name="wear_pairing_signing_in">Вход через телефон...</string>
+    <string name="wear_pairing_signing_in_hint">Аккаунт переносится с телефона на часы.</string>
+    <string name="wear_pairing_connected">Аккаунт подключён</string>
+    <string name="wear_pairing_connected_hint">Открытие задач...</string>
+    <string name="wear_pairing_open_phone">Открыть на телефоне</string>
+    <string name="wear_pairing_opening_phone">Открытие на телефоне...</string>
+    <string name="wear_pairing_phone_opened">Продолжите на телефоне.</string>
+    <string name="wear_pairing_phone_unavailable">Не удалось открыть OrangTask на телефоне. Проверьте подключение и попробуйте снова.</string>
+    <string name="wear_manage_login_on_phone">Управление входом на телефоне</string>
+    <string name="wear_manage_login_hint">Часы используют аккаунт с телефона. Управляйте входом, выходом и PIN-кодом на телефоне.</string>
+</resources>

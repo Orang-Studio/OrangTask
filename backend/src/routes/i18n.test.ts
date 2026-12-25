@@ -7,7 +7,7 @@ describe('i18n routes', () => {
     const languages = await response.json() as Array<{ code: string; endonym: string; rev: string }>
 
     expect(response.status).toBe(200)
-    expect(languages.map(({ code }) => code)).toEqual(['en', 'es', 'lt'])
+    expect(languages.map(({ code }) => code)).toEqual(['en', 'es', 'it', 'lt', 'lv', 'pl', 'ru', 'uk', 'zh'])
     expect(languages.every(({ endonym, rev }) => endonym.length > 0 && rev.length === 40)).toBe(true)
   })
 

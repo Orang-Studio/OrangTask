@@ -38,6 +38,7 @@ function chipTime(task: Task) {
 }
 
 function monthLabel(month: Date) {
+  if (locale().startsWith('zh')) return month.toLocaleDateString(locale(), { year: 'numeric', month: 'long' })
   const name = month.toLocaleDateString(locale(), { month: 'long' })
   return `${name.charAt(0).toUpperCase()}${name.slice(1)} ${month.getFullYear()}`
 }

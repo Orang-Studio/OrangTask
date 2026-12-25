@@ -42,11 +42,9 @@ import androidx.wear.compose.foundation.lazy.items
 import kotlinx.serialization.json.JsonPrimitive
 import lt.oranges.orangtask.R
 import lt.oranges.orangtask.core.db.isoToMillis
-import lt.oranges.orangtask.core.i18n.AppLanguage
 import lt.oranges.orangtask.core.i18n.AppStrings
 import lt.oranges.orangtask.core.i18n.LocalePreferences
 import lt.oranges.orangtask.core.i18n.RemoteI18n
-import lt.oranges.orangtask.core.i18n.labelRes
 import lt.oranges.orangtask.core.i18n.tr
 import lt.oranges.orangtask.core.network.NotificationDto
 import lt.oranges.orangtask.core.network.UserDto
@@ -236,12 +234,7 @@ fun WearSettingsScreen(user: UserDto?, onBack: () -> Unit, onOpenPhone: () -> Un
     val nameLabel = tr(R.string.name)
     val avatarLabel = tr(R.string.avatar_url)
     val languageUpdate by RemoteI18n.updates.collectAsStateWithLifecycle()
-    val languages = remember(context, languageUpdate) {
-        val builtIn = AppLanguage.entries.filter { it != AppLanguage.SYSTEM }.map { language ->
-            language.storageValue to AppStrings.get(context, language.labelRes())
-        }
-        (builtIn + RemoteI18n.languages().map { it.code to it.endonym }).distinctBy { it.first }
-    }
+    val languages = remember(context, languageUpdate) { LocalePreferences.languages(context) }
     val title = when (section) {
         "profile" -> tr(R.string.settings_profile)
         "language" -> tr(R.string.language_title)

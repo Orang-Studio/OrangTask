@@ -1,22 +1,22 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="wear_pairing_title">Вхід через телефон</string>
-    <string name="wear_pairing_checking">Перевіряємо телефон…</string>
+    <string name="wear_pairing_checking">Перевіряємо телефон...</string>
     <string name="wear_pairing_checking_hint">Телефон автоматично виконає вхід на цьому годиннику.</string>
     <string name="wear_pairing_waiting">Очікуємо телефон</string>
     <string name="wear_pairing_waiting_hint">Підключіть годинник до телефона Android зі встановленим OrangTask.</string>
     <string name="wear_pairing_sign_in">Увійдіть на телефоні</string>
-    <string name="wear_pairing_sign_in_hint">Увійдіть в OrangTask на телефоні. Ваш обліковий запис з’явиться тут автоматично.</string>
+    <string name="wear_pairing_sign_in_hint">Увійдіть в OrangTask на телефоні. Ваш обліковий запис з\'явиться тут автоматично.</string>
     <string name="wear_pairing_unlock">Розблокуйте OrangTask на телефоні</string>
     <string name="wear_pairing_unlock_hint">Розблокуйте OrangTask на телефоні, щоб завершити вхід на годиннику.</string>
-    <string name="wear_pairing_signing_in">Вхід через телефон…</string>
+    <string name="wear_pairing_signing_in">Вхід через телефон...</string>
     <string name="wear_pairing_signing_in_hint">Ваш обліковий запис із телефона переноситься на цей годинник.</string>
     <string name="wear_pairing_connected">Вхід виконано</string>
-    <string name="wear_pairing_connected_hint">Відкриваємо ваші завдання…</string>
+    <string name="wear_pairing_connected_hint">Відкриваємо ваші завдання...</string>
     <string name="wear_pairing_open_phone">Відкрити застосунок на телефоні</string>
-    <string name="wear_pairing_opening_phone">Відкриваємо застосунок на телефоні…</string>
+    <string name="wear_pairing_opening_phone">Відкриваємо застосунок на телефоні...</string>
     <string name="wear_pairing_phone_opened">Продовжуйте на телефоні.</string>
-    <string name="wear_pairing_phone_unavailable">Не вдалося відкрити OrangTask на телефоні. Перевірте з’єднання та спробуйте ще раз.</string>
+    <string name="wear_pairing_phone_unavailable">Не вдалося відкрити OrangTask на телефоні. Перевірте з\'єднання та спробуйте ще раз.</string>
     <string name="wear_manage_login_on_phone">Керувати входом на телефоні</string>
-    <string name="wear_manage_login_hint">Годинник використовує обліковий запис із телефона. Керуйте входом, виходом і PIN на телефоні.</string>
+    <string name="wear_manage_login_hint">Годинник використовує обліковий запис із телефона. Керуйте входом, виходом і PIN-кодом на телефоні.</string>
 </resources>

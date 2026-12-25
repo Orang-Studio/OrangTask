@@ -10,13 +10,13 @@
     <string name="wear_retry">Спробувати ще раз</string>
     <string name="wear_task">Завдання</string>
     <string name="wear_task_missing">Завдання недоступне. Оновіть і спробуйте ще раз.</string>
-    <string name="wear_saving">Збереження…</string>
+    <string name="wear_saving">Збереження...</string>
     <string name="wear_due_date">Термін</string>
     <string name="wear_next_week">Наступного тижня</string>
     <string name="wear_custom_date">Обрати дату й час</string>
     <string name="wear_date_hint">YYYY-MM-DD, за бажанням HH:mm</string>
-    <string name="wear_clear_date">Видалити дату</string>
-    <string name="wear_tags">Позначки</string>
+    <string name="wear_clear_date">Очистити дату</string>
+    <string name="wear_tags">Теги</string>
     <string name="wear_assignee">Призначено</string>
     <string name="wear_unassigned">Не призначено</string>
     <string name="wear_delete_task_confirm">Видалити «%1$s»?</string>
@@ -26,7 +26,7 @@
     <string name="wear_make_viewer">Лише перегляд</string>
     <string name="wear_make_editor">Дозволити редагування</string>
     <string name="wear_invalid_date">Введіть YYYY-MM-DD або YYYY-MM-DD HH:mm.</string>
-    <string name="wear_new_tag">Нова позначка</string>
+    <string name="wear_new_tag">Новий тег</string>
     <string name="wear_color_orange">Помаранчевий</string>
     <string name="wear_color_red">Червоний</string>
     <string name="wear_color_yellow">Жовтий</string>

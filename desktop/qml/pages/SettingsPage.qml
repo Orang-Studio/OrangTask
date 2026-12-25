@@ -348,12 +348,8 @@ Item {
             Hint { text: Tr.t("language.description") }
             OSelect {
                 Layout.fillWidth: true
-                model: [
-                    { value: "system", text: Tr.t("language.system") },
-                    { value: "en", text: Tr.t("language.en") },
-                    { value: "lt", text: Tr.t("language.lt") },
-                    { value: "es", text: Tr.t("language.es") }
-                ]
+                model: [{ value: "system", text: Tr.t("language.system") }]
+                    .concat(I18n.languages.map((code) => ({ value: code, text: I18n.endonym(code) })))
                 Component.onCompleted: selectValue(AppSettings.language)
                 onActivated: AppSettings.language = currentValue
             }

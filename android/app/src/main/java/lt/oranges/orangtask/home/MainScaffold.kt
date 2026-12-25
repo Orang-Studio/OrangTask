@@ -430,7 +430,7 @@ private fun TabSlot(
             maxLines = 1,
             softWrap = false,
             // five tabs share the width, so a large system font may only grow this as far as it fits
-            fontSize = with(LocalDensity.current) { minOf(10.sp.toDp(), (LocalConfiguration.current.screenWidthDp / 32f).dp).toSp() },
+            fontSize = with(LocalDensity.current) { minOf(10.sp.toDp(), (LocalConfiguration.current.screenWidthDp / maxOf(32f, label.length * 3f)).dp).toSp() },
             modifier = Modifier.padding(top = 2.dp),
         )
     }

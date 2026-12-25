@@ -53,7 +53,8 @@ Popup {
             Text {
                 Layout.fillWidth: true
                 horizontalAlignment: Text.AlignHCenter
-                text: root.loc.standaloneMonthName(root.month, Locale.LongFormat) + " " + root.year
+                text: root.loc.name.startsWith("zh") ? root.year + "年" + (root.month + 1) + "月"
+                      : root.loc.standaloneMonthName(root.month, Locale.LongFormat) + " " + root.year
                 font.family: Theme.fontFamily
                 font.pixelSize: Theme.fontSm
                 font.weight: Font.DemiBold
