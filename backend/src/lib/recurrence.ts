@@ -93,7 +93,11 @@ export function recurrenceError(rule: unknown, task: Dates = {}, tz = 'UTC'): st
 export function firstDue(raw: string, tz: string, now = new Date()): Date | null {
   const rule = body(raw).split(';').filter((p) => !p.startsWith('INTERVAL=')).join(';')
   let first: Date | null = null
-  walk(rule, anchorOf({}, tz, toWall(now, tz)), (date) => { first = date; return false })
+  try {
+    walk(rule, anchorOf({}, tz, toWall(now, tz)), (date) => { first = date; return false })
+  } catch {
+    return null
+  }
   return first && fromWall(first, tz)
 }
 
