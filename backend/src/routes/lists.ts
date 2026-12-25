@@ -3,7 +3,7 @@ import sql from '../db/client.js'
 import { authMiddleware } from '../middleware/auth.js'
 import { assignListIcon, suggestListIcon } from '../services/listIcon.js'
 import { createNotification } from '../services/notifications.js'
-import { syncReminder } from '../services/reminders.js'
+import { alarmsOf, syncReminder } from '../services/reminders.js'
 import { fireWebhooks } from '../services/webhooks.js'
 import { broadcastToListMembers, publishToUser } from '../ws/pubsub.js'
 import { MAX, MEMBER_ROLES, enumField, firstError, pageParams, textField } from '../lib/validate.js'
@@ -188,7 +188,9 @@ app.delete('/:id', async (c) => {
   if (list.is_inbox) return c.json({ error: 'The inbox cannot be deleted' }, 400)
 
   await broadcastToListMembers(id, { type: 'list.deleted', data: { id } }).catch(() => {})
+  const stopAlarms = await alarmsOf(sql`t.list_id = ${id}`)
   await sql`DELETE FROM lists WHERE id = ${id}`
+  stopAlarms()
   return c.json({ ok: true })
 })
 

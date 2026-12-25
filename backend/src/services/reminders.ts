@@ -1,3 +1,4 @@
+import type { PendingQuery } from 'postgres'
 import sql from '../db/client.js'
 import { createNotification } from './notifications.js'
 import { sendFcmSync } from './fcm.js'
@@ -13,10 +14,13 @@ type ReminderTask = {
 }
 
 // only people who can open the list now, the owner steps in for a creator who left
-async function recipients(t: ReminderTask): Promise<string[]> {
-  const [list] = await sql`
-    SELECT owner_id, ARRAY(SELECT user_id FROM list_members WHERE list_id = l.id) as members FROM lists l WHERE id = ${t.list_id}
-  `
+const recipients = async (t: ReminderTask) => pick(t, (await membersOf([t.list_id]))[0])
+
+const membersOf = (ids: string[]) => sql`
+  SELECT id, owner_id, ARRAY(SELECT user_id FROM list_members WHERE list_id = l.id) as members FROM lists l WHERE id = ANY(${ids})
+`
+
+function pick(t: ReminderTask, list?: Record<string, any>): string[] {
   if (!list) return []
   const canOpen = (id: string) => id === list.owner_id || list.members.includes(id)
   const assigned = (t.assignee_ids ?? []).filter(canOpen)
@@ -41,15 +45,25 @@ async function sync(task: ReminderTask, before: ReminderTask | undefined, remove
   const current = await recipients(task)
   const users = new Set([...current, ...(before ? await recipients(before) : []), ...removed])
   for (const userId of users) {
-    const rings = current.includes(userId)
-    sendFcmSync(userId, {
-      type: 'reminder_sync',
-      task_id: task.id,
-      list_id: task.list_id,
-      title: rings ? task.title : '',
-      remind_at: rings && now ? String(now) : '',
-    }).catch(() => {})
+    setAlarm(userId, task, current.includes(userId) ? now : 0)
   }
+}
+
+function setAlarm(userId: string, task: ReminderTask, at: number) {
+  sendFcmSync(userId, {
+    type: 'reminder_sync',
+    task_id: task.id,
+    list_id: task.list_id,
+    title: at ? task.title : '',
+    remind_at: at ? String(at) : '',
+  }).catch(() => {})
+}
+
+// call before a delete, the result turns off every alarm once the tasks are gone
+export async function alarmsOf(where: PendingQuery<any>): Promise<() => void> {
+  const tasks = await sql<ReminderTask[]>`SELECT t.* FROM tasks t WHERE t.remind_at > now() AND t.status <> 'done' AND ${where}`
+  const lists = new Map((await membersOf([...new Set(tasks.map((t) => t.list_id))])).map((l) => [l.id, l]))
+  return () => tasks.forEach((t) => pick(t, lists.get(t.list_id)).forEach((userId) => setAlarm(userId, t, 0)))
 }
 
 export async function sendDueReminders() {

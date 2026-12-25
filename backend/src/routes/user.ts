@@ -3,6 +3,7 @@ import sql from '../db/client.js'
 import { authMiddleware } from '../middleware/auth.js'
 import { resolvePrefs } from '../services/notificationPrefs.js'
 import { importKeepNotes, type KeepNote } from '../services/keepImport.js'
+import { alarmsOf, syncReminder } from '../services/reminders.js'
 import { publishToUser } from '../ws/pubsub.js'
 import { firstError, textField, urlField } from '../lib/validate.js'
 import { BackupError, exportAccount, importAccount } from '../services/backup.js'
@@ -45,12 +46,19 @@ app.delete('/', async (c) => {
     return c.json({ error: 'Email does not match' }, 400)
   }
 
+  const stopAlarms = await alarmsOf(sql`t.list_id IN (SELECT id FROM lists WHERE owner_id = ${userId})`)
+  const elsewhere = await sql`
+    SELECT t.* FROM tasks t JOIN lists l ON l.id = t.list_id
+    WHERE l.owner_id <> ${userId} AND t.remind_at > now() AND t.status <> 'done' AND (t.created_by = ${userId} OR ${userId} = ANY(t.assignee_ids))
+  `
   await sql`
     UPDATE tasks SET assignee_ids = array_remove(assignee_ids, ${userId}::uuid),
       assigned_to = (array_remove(assignee_ids, ${userId}::uuid))[1]
     WHERE ${userId} = ANY(assignee_ids)
   `
   await sql`DELETE FROM users WHERE id = ${userId}`
+  stopAlarms()
+  for (const t of elsewhere) syncReminder(t)
   return c.json({ ok: true })
 })
 

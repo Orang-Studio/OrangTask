@@ -83,4 +83,32 @@ describe.skipIf(!url)('who gets reminders', async () => {
     expect((await told(both.id)).map(([u]) => u)).toEqual([c.id])
     expect((await told(soon.id)).map(([u]) => u)).toEqual([c.id])
   })
+
+  test('deleting a list, a parent or an account turns off the alarms of others', async () => {
+    const { default: account } = await import('../routes/user.js')
+    const [a, b, c] = [await person('A'), await person('B'), await person('C')]
+    const shared = await list(a, b, c)
+    const theirs = await list(b, a)
+    const make = async (by: Row, body: Row) => (await call(tasks, by, '/', 'POST', { title: 'secret', remind_at: minutes(60), ...body })).task.id as string
+    const parent = await make(a, { list_id: shared, remind_at: undefined })
+    const sub = await make(a, { list_id: shared, parent_id: parent, assignee_ids: [b.id, c.id] })
+    const gone = await list(a, b)
+    const inList = await make(b, { list_id: gone })
+    const past = await make(b, { list_id: gone, remind_at: minutes(-60) })
+    const mine = await make(a, { list_id: shared, assignee_ids: [c.id] })
+    const left = await make(a, { list_id: theirs })
+    await pushed()
+    const stops = async () => (await pushed()).map((p) => [p.user, p.task_id, p.title, p.remind_at].join()).sort()
+    await call(tasks, a, `/${parent}`, 'DELETE')
+    expect(await stops()).toEqual([`${b.id},${sub},,`, `${c.id},${sub},,`].sort())
+    await call(lists, a, `/${gone}`, 'DELETE')
+    const out = await stops()
+    expect(out).toEqual([`${b.id},${inList},,`])
+    expect(out.join()).not.toContain(past)
+    await call(account, a, '/', 'DELETE', { email: a.email })
+    const last = await pushed()
+    expect(last.filter((p) => p.user === c.id).map((p) => [p.task_id, p.title, p.remind_at])).toEqual([[mine, '', '']])
+    // the owner of the other list takes over what a created there
+    expect(last.filter((p) => p.user === b.id).map((p) => [p.task_id, p.title, !!p.remind_at])).toEqual([[left, 'secret', true]])
+  })
 })

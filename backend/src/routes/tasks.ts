@@ -20,7 +20,7 @@ import { recurrenceError } from '../lib/recurrence.js'
 import { defaultTimezone } from '../lib/timezone.js'
 import { getInboxId } from '../services/inbox.js'
 import { finishTask, userTimezone } from '../services/taskCompletion.js'
-import { syncReminder } from '../services/reminders.js'
+import { alarmsOf, syncReminder } from '../services/reminders.js'
 import type { AppEnv } from '../types.js'
 
 const app = new Hono<AppEnv>()
@@ -509,11 +509,16 @@ app.delete('/:id', async (c) => {
   if (!task) return c.json({ error: 'Not found' }, 404)
   if (task.my_role === 'viewer') return c.json({ error: 'Viewers cannot delete tasks' }, 403)
 
+  const stopAlarms = await alarmsOf(sql`t.id IN (
+    WITH RECURSIVE tree AS (
+      SELECT ${id}::uuid as id UNION SELECT s.id FROM tasks s JOIN tree ON s.parent_id = tree.id
+    ) SELECT id FROM tree
+  )`)
   await sql`DELETE FROM tasks WHERE id = ${id}`
 
   broadcastToListMembers(task.list_id, { type: 'task.deleted', data: { id } }).catch(() => {})
   fireWebhooks(userId, 'task.deleted', task).catch(() => {})
-  syncReminder({ ...task, remind_at: null } as never, task)
+  stopAlarms()
 
   return c.json({ ok: true })
 })
