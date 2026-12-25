@@ -35,6 +35,8 @@ async function request<T>(
   const res = await fetch(`${API_BASE}${path}`, {
     ...options,
     credentials: 'include',
+    // lets a delete or complete sent while the page closes still arrive
+    keepalive: Boolean(options.method) && !options.body,
     headers: {
       'Content-Type': 'application/json',
       ...(options.headers || {}),

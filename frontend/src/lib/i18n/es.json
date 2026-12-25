@@ -519,6 +519,8 @@
   "today.emptyDescription": "Estás al día. Añade una tarea abajo para planificar tu día.",
   "today.emptyTitle": "Nada para hoy",
   "today.title": "Hoy",
+  "undo.completed": "Se ha completado «{title}»",
+  "undo.couldNotComplete": "No se ha podido completar la tarea",
   "undo.couldNotDelete": "No se ha podido eliminar la tarea",
   "undo.deleted": "Se ha eliminado «{title}»",
   "undo.dismiss": "Descartar",

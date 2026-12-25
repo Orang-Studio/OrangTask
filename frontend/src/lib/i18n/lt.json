@@ -519,6 +519,8 @@
   "today.emptyDescription": "Viskas suplanuota. Pridėkite užduotį toliau, kad suplanuotumėte savo dieną.",
   "today.emptyTitle": "Šiandien nėra užduočių",
   "today.title": "Šiandien",
+  "undo.completed": "Atlikta „{title}“",
+  "undo.couldNotComplete": "Nepavyko atlikti užduoties",
   "undo.couldNotDelete": "Nepavyko ištrinti užduoties",
   "undo.deleted": "Ištrinta „{title}“",
   "undo.dismiss": "Atmesti",

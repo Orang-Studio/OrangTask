@@ -519,6 +519,8 @@
   "today.emptyDescription": "You are all caught up. Add a task below to plan your day.",
   "today.emptyTitle": "Nothing due today",
   "today.title": "Today",
+  "undo.completed": "Completed \"{title}\"",
+  "undo.couldNotComplete": "Could not complete task",
   "undo.couldNotDelete": "Could not delete task",
   "undo.deleted": "Deleted \"{title}\"",
   "undo.dismiss": "Dismiss",
