@@ -13,8 +13,8 @@ val keystoreProps = Properties().apply {
     val f = rootProject.file("keystore.properties")
     if (f.exists()) f.inputStream().use { load(it) }
 }
-val appVersionName = (findProperty("versionName") as String?) ?: "3.0.1"
-val appVersionCode = (findProperty("versionCode") as String?)?.toInt() ?: 30001
+val appVersionName = (findProperty("versionName") as String?) ?: "3.1.0"
+val appVersionCode = (findProperty("versionCode") as String?)?.toInt() ?: 30100
 android {
     namespace = "lt.oranges.orangtask"
     compileSdk = 36

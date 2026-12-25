@@ -14,8 +14,8 @@ val keystoreProps = Properties().apply {
     val file = rootProject.file("keystore.properties")
     if (file.exists()) file.inputStream().use { load(it) }
 }
-val appVersionName = (findProperty("versionName") as String?) ?: "3.0.1"
-val appVersionCode = (findProperty("versionCode") as String?)?.toInt() ?: 30001
+val appVersionName = (findProperty("versionName") as String?) ?: "3.1.0"
+val appVersionCode = (findProperty("versionCode") as String?)?.toInt() ?: 30100
 
 android {
     // The shared domain sources refer to this R, BuildConfig and MainActivity.

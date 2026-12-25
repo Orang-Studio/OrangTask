@@ -293,7 +293,7 @@
   "priority.title": "{priority} priority",
   "push.localTestBody": "If you can see this, notifications display correctly on this device.",
   "push.localTestTitle": "OrangTask - local test",
-  "quickAdd.placeholder": "Add a task… (try \"report friday high priority\")",
+  "quickAdd.placeholder": "Add a task, e.g. report friday 5pm",
   "quickAdd.recurring": "Recurring",
   "recaptcha.loadFailed": "Failed to load CAPTCHA",
   "recaptcha.notConfigured": "CAPTCHA is not configured. Contact the site administrator.",

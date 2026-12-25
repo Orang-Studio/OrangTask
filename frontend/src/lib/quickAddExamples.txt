@@ -158,3 +158,6 @@ gimnasio todos los lunes a las 9 | gimnasio | 2026-09-28 09:00 | none | FREQ=WEE
 gimnasio cada miércoles a las 9 | gimnasio | 2026-09-30 09:00 | none | FREQ=WEEKLY;BYDAY=WE
 regar cada semana | regar | 2026-09-23 23:59 | none | FREQ=WEEKLY
 pagar alquiler el último día de cada mes | pagar alquiler | 2026-09-30 23:59 | none | FREQ=MONTHLY;BYMONTHDAY=-1
+pietūs 13:00 | pietūs | 2026-09-23 13:00 | none | -
+cena viernes 21:00 | cena | 2026-09-25 21:00 | none | -
+report friday 5pm | report | 2026-09-25 17:00 | none | -

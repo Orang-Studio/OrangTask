@@ -234,7 +234,7 @@
     <string name="priority_medium">Medium</string>
     <string name="priority_none">None</string>
     <string name="push">Push</string>
-    <string name="quick_add_placeholder">Add a task… (try \"report friday 5pm !high\")</string>
+    <string name="quick_add_placeholder">Add a task, e.g. report friday 5pm</string>
     <string name="reading_zip">Reading zip…</string>
     <string name="recurring">Recurring</string>
     <string name="remove_member_description">Remove %1$s</string>

@@ -244,7 +244,7 @@
     <string name="priority_medium">Vidutinis</string>
     <string name="priority_none">Nėra</string>
     <string name="push">Tiesioginiai pranešimai</string>
-    <string name="quick_add_placeholder">Pridėti užduotį… (pabandykite „report friday 5pm !high“)</string>
+    <string name="quick_add_placeholder">Pridėti užduotį, pvz., pietūs 13:00</string>
     <string name="reading_zip">Skaitomas ZIP failas…</string>
     <string name="recurring">Pasikartojanti</string>
     <string name="remove_member_description">Pašalinti %1$s</string>

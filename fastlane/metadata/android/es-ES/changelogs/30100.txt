@@ -1,0 +1,15 @@
+Nuevo
+
+* Próximas muestra las tareas con fecha, día a día
+* Cambia una fecha de una tarea repetida, o esa y las siguientes
+* Colores en tareas, porcentaje hecho en listas
+* Elige cuándo pedir el PIN, abre con huella o cara
+* Importar JSON y copias automáticas
+* Recordatorios con volumen de alarma
+* Añadir rápido en español
+
+Corregido
+
+* Deslizar exige un gesto claro y se puede deshacer
+* Los cambios sin conexión se envían una sola vez
+* Girar el teléfono conserva el texto

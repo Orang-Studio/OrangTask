@@ -1,7 +1,7 @@
 {
   "code": "lt",
   "endonym": "Lietuvių",
-  "rev": "b47940e5ada1588ca53a3553be9733807d8bee2b",
+  "rev": "baad766626a2f342acefae65642fa935dda50195",
   "strings": {
     "about_title": "Apie",
     "about_version": "„OrangTask“ versija %1$s",
@@ -287,7 +287,7 @@
     "priority_none": "Nėra",
     "privacy_policy": "Privatumo politika",
     "push": "Tiesioginiai pranešimai",
-    "quick_add_placeholder": "Pridėti užduotį… (pabandykite „report friday 5pm !high“)",
+    "quick_add_placeholder": "Pridėti užduotį, pvz., pietūs 13:00",
     "reading_zip": "Skaitomas ZIP failas…",
     "recurring": "Pasikartojanti",
     "reminder": "Priminimas",

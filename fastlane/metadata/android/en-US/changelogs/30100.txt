@@ -1,0 +1,15 @@
+New
+
+* Upcoming lists every task with a date, day by day
+* Change one date of a repeating task, or that one and all later ones
+* Colours for tasks, percentage done for lists
+* Choose when the PIN lock asks again, open with fingerprint or face
+* JSON import and automatic backups to a folder
+* Reminders at alarm volume
+* Quick add in Spanish
+
+Fixed
+
+* Swipes need a clear sideways move and can be undone
+* Offline changes are sent only once
+* Turning the phone keeps the typed text

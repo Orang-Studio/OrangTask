@@ -1,7 +1,7 @@
 {
   "code": "en",
   "endonym": "English",
-  "rev": "704c446bc828bfc9717fdb8f5b32656b2ae97754",
+  "rev": "adaf2f2f00c1d2e0a77d6382b8237557e49376b1",
   "strings": {
     "about_title": "About",
     "about_version": "OrangTask version %1$s",
@@ -287,7 +287,7 @@
     "priority_none": "None",
     "privacy_policy": "Privacy policy",
     "push": "Push",
-    "quick_add_placeholder": "Add a task… (try \"report friday 5pm !high\")",
+    "quick_add_placeholder": "Add a task, e.g. report friday 5pm",
     "reading_zip": "Reading zip…",
     "recurring": "Recurring",
     "reminder": "Reminder",

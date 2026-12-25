@@ -1,0 +1,14 @@
+Nauja
+
+* Būsimos rodo visas užduotis su data, pagal dieną
+* Keiskite vieną kartojamos užduoties datą arba visas nuo jos
+* Užduočių spalvos, sąrašų atlikimo procentas
+* PIN užrakto laikas, atrakinimas piršto atspaudu ar veidu
+* JSON importas ir automatinės kopijos į aplanką
+* Priminimai žadintuvo garsumu
+
+Pataisyta
+
+* Braukti reikia aiškiai į šoną, veiksmą galima atšaukti
+* Pakeitimai be interneto siunčiami tik kartą
+* Pasukus telefoną tekstas lieka

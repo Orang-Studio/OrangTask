@@ -293,7 +293,7 @@
   "priority.title": "Prioritetas: {priority}",
   "push.localTestBody": "Jei tai matote, pranešimai šiame įrenginyje rodomi tinkamai.",
   "push.localTestTitle": "„OrangTask“ – vietinis bandymas",
-  "quickAdd.placeholder": "Pridėti užduotį… (pabandykite „report friday high priority“)",
+  "quickAdd.placeholder": "Pridėti užduotį, pvz., pietūs 13:00",
   "quickAdd.recurring": "Pasikartojanti",
   "recaptcha.loadFailed": "Nepavyko įkelti CAPTCHA",
   "recaptcha.notConfigured": "CAPTCHA nesukonfigūruota. Susisiekite su svetainės administratoriumi.",

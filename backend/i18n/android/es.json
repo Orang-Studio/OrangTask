@@ -1,7 +1,7 @@
 {
   "code": "es",
   "endonym": "Español",
-  "rev": "5dff4e2abf2f2eb8a217918565e1cac145814adc",
+  "rev": "82de21fe08e69d786e0e037b7079781cec1a1c83",
   "strings": {
     "about_title": "Acerca de",
     "about_version": "OrangTask versión %1$s",
@@ -287,7 +287,7 @@
     "priority_none": "Ninguna",
     "privacy_policy": "Política de privacidad",
     "push": "Push",
-    "quick_add_placeholder": "Añadir una tarea… (prueba \"informe viernes 17:00 prioridad alta\")",
+    "quick_add_placeholder": "Añadir tarea, p. ej. cena viernes 21:00",
     "reading_zip": "Leyendo zip…",
     "recurring": "Se repite",
     "reminder": "Recordatorio",
