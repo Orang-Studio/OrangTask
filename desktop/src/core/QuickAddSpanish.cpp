@@ -185,6 +185,8 @@ std::optional<QString> QuickAddSpanish::takeRepeat(QString &title)
         {rx(QStringLiteral(R"((?:cada\s+(?:dia|manana|tarde|noche)|todos\s+los\s+dias|todas\s+las\s+(?:mananas|tardes|noches)|diariamente|a\s+diario))")),
          QStringLiteral("FREQ=DAILY")},
         {rx(QStringLiteral(R"((?:cada\s+semana|todas\s+las\s+semanas|semanalmente))")), QStringLiteral("FREQ=WEEKLY")},
+        {rx(QStringLiteral(R"((?:(?:el\s+)?ultimo\s+dia\s+de\s+(?:cada\s+mes|todos\s+los\s+meses)|(?:cada\s+ultimo\s+dia|todos\s+los\s+ultimos\s+dias)\s+del\s+mes))")),
+         QStringLiteral("FREQ=MONTHLY;BYMONTHDAY=-1")},
         {rx(QStringLiteral(R"((?:cada\s+mes|todos\s+los\s+meses|mensualmente))")), QStringLiteral("FREQ=MONTHLY")},
         {rx(QStringLiteral(R"((?:cada\s+ano|todos\s+los\s+anos|anualmente))")), QStringLiteral("FREQ=YEARLY")},
     };
@@ -207,7 +209,7 @@ std::optional<QString> QuickAddSpanish::takeRepeat(QString &title)
     return QStringLiteral("FREQ=WEEKLY;BYDAY=") + named.join(QLatin1Char(','));
 }
 
-std::optional<QDateTime> QuickAddSpanish::takeDate(QString &input, const QDateTime &now)
+std::optional<QDateTime> QuickAddSpanish::takeDate(QString &input, const QDateTime &now, bool &hasDay)
 {
     static const QRegularExpression soon = rx(
         QStringLiteral(R"((?:en|dentro\s+de)\s+(\d{1,4}|una?|media)\s*(minutos?|min|horas?|hs|h))"));
@@ -231,6 +233,7 @@ std::optional<QDateTime> QuickAddSpanish::takeDate(QString &input, const QDateTi
             ? (hours ? 30 : 1) : count(m.captured(1)) * (hours ? 60 : 1);
         cut(title, m);
         input = tidy(title);
+        hasDay = true;
         return now.addSecs(minutes * 60);
     }
 
@@ -275,7 +278,8 @@ std::optional<QDateTime> QuickAddSpanish::takeDate(QString &input, const QDateTi
         return std::nullopt;
 
     QDateTime due(hasDate ? date : now.date(), clock.value_or(QTime(23, 59)), now.timeZone());
-    if (!hasDate && part.captured(1).isEmpty() && due <= now)
+    hasDay = hasDate || !part.captured(1).isEmpty();
+    if (!hasDay && due <= now)
         due = due.addDays(1);
     input = tidy(title);
     return due;

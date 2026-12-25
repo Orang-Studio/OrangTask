@@ -9,6 +9,6 @@ namespace QuickAddSpanish {
 
 std::optional<QString> takePriority(QString &title);
 std::optional<QString> takeRepeat(QString &title);
-std::optional<QDateTime> takeDate(QString &title, const QDateTime &now);
+std::optional<QDateTime> takeDate(QString &title, const QDateTime &now, bool &hasDay);
 
 }
