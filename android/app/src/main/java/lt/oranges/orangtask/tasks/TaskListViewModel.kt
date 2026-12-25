@@ -18,6 +18,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
@@ -59,7 +60,7 @@ private fun Throwable.localizedErrorMessage(context: Context): String = when (th
 @OptIn(ExperimentalCoroutinesApi::class)
 @HiltViewModel
 class TaskListViewModel @Inject constructor(
-    savedState: SavedStateHandle,
+    private val savedState: SavedStateHandle,
     @ApplicationContext private val context: Context,
     private val taskRepository: TaskRepository,
     private val listRepository: ListRepository,
@@ -107,7 +108,8 @@ class TaskListViewModel @Inject constructor(
     val tags: StateFlow<List<TagEntity>> = listRepository.tags
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
 
-    private val selectedId = MutableStateFlow<String?>(null)
+    // in the saved state so an open task and its typed text survive when android ends the app
+    private val selectedId = savedState.getStateFlow<String?>("open", null)
 
     val selectedTask: StateFlow<TaskEntity?> = combine(
         selectedId.flatMapLatest { id -> if (id == null) flowOf(null) else taskRepository.observeById(id) },
@@ -133,12 +135,18 @@ class TaskListViewModel @Inject constructor(
             initialLoading = false
         }
         if (initialTaskId != null && listId != null) {
-            selectedId.value = initialTaskId
+            select(initialTaskId)
             viewModelScope.launch {
                 runCatching { taskRepository.refreshSubtasks(listId, initialTaskId) }
                 runCatching { members = listRepository.members(listId) }
             }
+        } else selectedId.value?.let { id ->
+            viewModelScope.launch { taskRepository.observeById(id).first()?.let { loadDetails(it) } }
         }
+    }
+
+    private fun select(id: String?) {
+        savedState["open"] = id
     }
 
     private fun taskFlow(): Flow<List<TaskEntity>> {
@@ -169,12 +177,14 @@ class TaskListViewModel @Inject constructor(
     }
 
     fun openTask(task: TaskEntity) {
-        selectedId.value = task.id
+        select(task.id)
         members = emptyList()
-        viewModelScope.launch {
-            runCatching { taskRepository.refreshSubtasks(task.listId, task.id) }
-            runCatching { members = listRepository.members(task.listId) }
-        }
+        viewModelScope.launch { loadDetails(task) }
+    }
+
+    private suspend fun loadDetails(task: TaskEntity) {
+        runCatching { taskRepository.refreshSubtasks(task.listId, task.id) }
+        runCatching { members = listRepository.members(task.listId) }
     }
 
     fun toggleUpcomingList() {
@@ -183,7 +193,7 @@ class TaskListViewModel @Inject constructor(
     }
 
     fun closeTask() {
-        selectedId.value = null
+        select(null)
     }
 
     fun quickAdd(title: String) {
@@ -217,7 +227,7 @@ class TaskListViewModel @Inject constructor(
     }
 
     fun deleteTask(task: TaskEntity) {
-        if (selectedId.value == task.id) selectedId.value = null
+        if (selectedId.value == task.id) select(null)
         undoableTaskDelete.stage(task)
     }
 
