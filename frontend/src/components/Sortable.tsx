@@ -1,4 +1,4 @@
-import { createContext, useContext, type CSSProperties, type ReactNode } from 'react'
+import { createContext, useContext, useEffect, useRef, type CSSProperties, type ReactNode } from 'react'
 import {
   DndContext, MouseSensor, TouchSensor, closestCenter, useSensor, useSensors,
   type DragEndEvent, type Modifier,
@@ -34,12 +34,23 @@ export function SortableList({ ids, onReorder, disabled = false, immediate = fal
   children: ReactNode
 }) {
   const haptics = useHaptics()
+  const dragWidth = useRef(0)
+  useEffect(() => {
+    // a closing keyboard resizes and dnd-kit would cancel, this one was added first
+    const stop = (e: Event) => {
+      if (window.innerWidth === dragWidth.current) e.stopImmediatePropagation()
+    }
+    window.addEventListener('resize', stop)
+    return () => window.removeEventListener('resize', stop)
+  }, [])
+
   const sensors = useSensors(
     useSensor(MouseSensor, { activationConstraint: immediate || mouseDrag ? { distance: 5 } : HOLD }),
     useSensor(TouchSensor, { activationConstraint: immediate ? { delay: 120, tolerance: 6 } : HOLD }),
   )
 
   const handleEnd = ({ active, over }: DragEndEvent) => {
+    dragWidth.current = 0
     swallowNextClick()
     if (!over || active.id === over.id) return
     const from = ids.indexOf(String(active.id))
@@ -62,9 +73,17 @@ export function SortableList({ ids, onReorder, disabled = false, immediate = fal
       sensors={sensors}
       collisionDetection={closestCenter}
       modifiers={[verticalOnly]}
-      onDragStart={() => haptics.drag()}
+      onDragStart={() => {
+        haptics.drag()
+        dragWidth.current = window.innerWidth
+        // closes the keyboard and saves what was typed
+        if (document.activeElement instanceof HTMLElement) document.activeElement.blur()
+      }}
       onDragEnd={handleEnd}
-      onDragCancel={swallowNextClick}
+      onDragCancel={() => {
+        dragWidth.current = 0
+        swallowNextClick()
+      }}
     >
       <SortableContext items={ids} strategy={verticalListSortingStrategy} disabled={disabled}>
         <DisabledContext.Provider value={disabled}>
@@ -107,7 +126,8 @@ export function SortableItem({ id, className = '', useHandle = false, children }
       }}
       {...(disabled || useHandle ? {} : listeners)}
       className={`${disabled ? '' : '[-webkit-touch-callout:none]'} ${
-        isDragging ? 'shadow-lg ring-1 ring-orange-500/60 cursor-grabbing' : ''
+        // android would select a word in the input and cancel the drag
+        isDragging ? 'shadow-lg ring-1 ring-orange-500/60 cursor-grabbing select-none [&_input]:pointer-events-none' : ''
       } ${className}`}
     >
       {children(isDragging, handleProps)}
