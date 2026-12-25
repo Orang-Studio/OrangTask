@@ -66,7 +66,7 @@ export function ShareModal({ listId, listName, isOwner, onClose }: Props) {
       >
         <div className="flex items-center justify-between px-5 py-4 border-b border-gray-200 dark:border-ink-700">
           <h2 className="font-bold uppercase tracking-wide truncate">{t('share.title' as MessageKey, { listName })}</h2>
-          <button onClick={onClose} className="text-gray-400 hover:text-gray-600 dark:hover:text-white">
+          <button onClick={onClose} aria-label={t('common.close')} className="text-gray-400 hover:text-gray-600 dark:hover:text-white">
             <X size={20} />
           </button>
         </div>

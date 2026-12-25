@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useRef } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import {
   ArrowLeft, User, Palette, Bell, Webhook, Plug, Database, Languages,
@@ -36,6 +36,9 @@ export function SettingsPage() {
     requested && SECTION_IDS.includes(requested) ? requested : 'profile',
   )
 
+  const activeTab = useRef<HTMLButtonElement>(null)
+  useEffect(() => activeTab.current?.scrollIntoView({ inline: 'center', block: 'nearest' }), [section])
+
   const SECTIONS: { id: Section; label: string; icon: typeof User }[] = [
     { id: 'profile', label: t('settings.profile' as MessageKey), icon: User },
     { id: 'appearance', label: t('settings.appearance' as MessageKey), icon: Palette },
@@ -52,7 +55,7 @@ export function SettingsPage() {
 
       <div className="md:w-52 flex-shrink-0 border-b md:border-b-0 md:border-r border-gray-200 dark:border-ink-700">
         <div className="flex items-center gap-2 px-4 h-14 border-b border-gray-200 dark:border-ink-700">
-          <button onClick={() => navigate(-1)} className="p-1 text-gray-400">
+          <button onClick={() => navigate(-1)} aria-label={t('common.back' as MessageKey)} className="p-1 text-gray-400">
             <ArrowLeft size={20} />
           </button>
           <h1 className="text-lg font-bold uppercase tracking-wide">{t('settings.title' as MessageKey)}</h1>
@@ -61,6 +64,7 @@ export function SettingsPage() {
           {SECTIONS.map((s) => (
             <button
               key={s.id}
+              ref={section === s.id ? activeTab : undefined}
               onClick={() => { haptics.tap(); setSection(s.id) }}
               className={`flex items-center gap-2 px-3 h-10 text-sm font-medium whitespace-nowrap transition-colors ${
                 section === s.id
@@ -82,7 +86,7 @@ export function SettingsPage() {
             <div>
               <label className="text-xs uppercase tracking-wide text-gray-400 mb-2 block">{t('settings.theme' as MessageKey)}</label>
               <div className="grid grid-cols-3 gap-2">
-                {([['light', Sun], ['dark', Moon], ['system', Monitor]] as const).map(([mode, Icon]) => (
+                {([['light', 'settings.themeLight', Sun], ['dark', 'settings.themeDark', Moon], ['system', 'settings.themeSystem', Monitor]] as const).map(([mode, label, Icon]) => (
                   <button
                     key={mode}
                     onClick={() => { haptics.tap(); setTheme(mode) }}
@@ -91,7 +95,7 @@ export function SettingsPage() {
                     }`}
                   >
                     <Icon size={20} />
-                    <span className="text-sm capitalize">{mode}</span>
+                    <span className="text-sm">{t(label as MessageKey)}</span>
                   </button>
                 ))}
               </div>
@@ -140,7 +144,7 @@ function LanguageSelect() {
           id="language-select"
           value={pref}
           onChange={(e) => { haptics.tap(); setLanguage(e.target.value as 'system' | Language) }}
-          className="input-field w-full pl-9 appearance-none cursor-pointer"
+          className="input-field w-full !pl-9 appearance-none cursor-pointer"
         >
           {options.map((option) => (
             <option key={option} value={option}>
@@ -173,7 +177,7 @@ function WeekStartSelect() {
           id="week-start-select"
           value={weekStart}
           onChange={(e) => { haptics.tap(); setWeekStart(e.target.value as WeekStart) }}
-          className="input-field w-full pl-9 appearance-none cursor-pointer"
+          className="input-field w-full !pl-9 appearance-none cursor-pointer"
         >
           <option value="auto">{t('settings.weekStartAuto')}</option>
           <option value="monday">{dayLabel(1)}</option>
@@ -276,9 +280,9 @@ function GithubSection() {
       )}
       {error && <div className="px-3 py-2 text-sm text-red-500">{error}</div>}
 
-      <div className="surface p-4 flex items-center gap-3">
+      <div className="surface p-4 flex flex-wrap items-center gap-3">
         <Github size={18} className="text-gray-500 dark:text-ink-300" />
-        <div className="flex-1 min-w-0">
+        <div className="flex-1 min-w-[12rem]">
           <div className="text-sm font-medium">
             {connection ? t('github.signedInAs' as MessageKey, { login: connection.github_login || '' }) : t('github.notConnected' as MessageKey)}
           </div>
@@ -390,9 +394,9 @@ function ProfileSection({ user, setUser }: { user: any; setUser: (u: any) => voi
       <SectionTitle title={t('settings.profile' as MessageKey)} />
       <div className="flex items-center gap-4">
         {safeAvatarUrl ? (
-          <img src={safeAvatarUrl} className="w-16 h-16 rounded-full object-cover" alt="" />
+          <img src={safeAvatarUrl} className="w-16 h-16 flex-shrink-0 rounded-full object-cover" alt="" />
         ) : (
-          <div className="w-16 h-16 rounded-full bg-orange-500 flex items-center justify-center text-white text-2xl font-bold">
+          <div className="w-16 h-16 flex-shrink-0 rounded-full bg-orange-500 flex items-center justify-center text-white text-2xl font-bold">
             {name?.[0]?.toUpperCase()}
           </div>
         )}
@@ -673,13 +677,13 @@ function NotificationsSection() {
       )}
 
       <div>
-        <div className="grid grid-cols-[1fr_3rem_3rem] items-center gap-x-3 px-1 pb-2 text-[11px] uppercase tracking-wider text-gray-400 font-semibold border-b border-gray-200 dark:border-ink-700">
+        <div className="grid grid-cols-[1fr_5rem_4rem] items-center gap-x-3 px-1 pb-2 text-[11px] uppercase tracking-wider text-gray-400 font-semibold border-b border-gray-200 dark:border-ink-700">
           <span>{t('notifications.notifyMe' as MessageKey)}</span>
           <span className="text-center">{t('notifications.push' as MessageKey)}</span>
           <span className="text-center">{t('common.email' as MessageKey)}</span>
         </div>
         {prefs ? NOTIF_TYPES.map((nt) => (
-          <div key={nt.key} className="grid grid-cols-[1fr_3rem_3rem] items-center gap-x-3 px-1 py-3 border-b border-gray-100 dark:border-ink-800">
+          <div key={nt.key} className="grid grid-cols-[1fr_5rem_4rem] items-center gap-x-3 px-1 py-3 border-b border-gray-100 dark:border-ink-800">
             <div>
               <div className="text-sm font-medium">{nt.label}</div>
               <div className="text-xs text-gray-400">{nt.desc}</div>
