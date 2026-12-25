@@ -72,6 +72,20 @@ suite('app PIN', () => {
     expect(await version()).toBeNull()
   })
 
+  test('a browser opened with the old PIN locks when the PIN changes', async () => {
+    const { api, token } = await demo()
+    await api('/user/pin', 'POST', { pin: '1234' })
+    const web = (path: string, cookie = '', body?: Json) => fetch(`${BASE}/api${path}`, {
+      method: body ? 'POST' : 'GET', body: body && JSON.stringify(body),
+      headers: { 'Content-Type': 'application/json', Cookie: `session=${token}; ${cookie}` },
+    })
+    const cookie = (await web('/auth/pin/verify', '', { pin: '1234' })).headers.get('set-cookie')!.split(';')[0]
+    const locked = async () => ((await (await web('/auth/me', cookie)).json()) as Json).requires_pin
+    expect(await locked()).toBe(false)
+    await api('/user/pin', 'POST', { pin: '5678' })
+    expect(await locked()).toBe(true)
+  })
+
   test('guessing stops after 30 tries for this account only', async () => {
     const [a, b] = [await demo(), await demo()]
     for (const { api } of [a, b]) await api('/user/pin', 'POST', { pin: '1234' })
