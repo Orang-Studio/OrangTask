@@ -56,6 +56,7 @@ class SubtaskDragTest {
     private var tasks by mutableStateOf(emptyList<TaskEntity>())
     private val scroll = ScrollState(0)
     private var toolbars = 0
+    private var canEdit by mutableStateOf(true)
     private val toolbar = object : TextToolbar {
         override val status = TextToolbarStatus.Hidden
         override fun hide() {}
@@ -108,6 +109,7 @@ class SubtaskDragTest {
                                 ) {
                                     SubtaskRow(
                                         subtask = task,
+                                        canEdit = canEdit,
                                         onToggle = { acted += "toggle" },
                                         onRename = { acted += "rename ${task.id} $it" },
                                         onDelete = { acted += "delete" },
@@ -176,6 +178,19 @@ class SubtaskDragTest {
         touch { down(at); up() }
         assertEquals(1, focused())
         assertEquals(emptyList<String>(), acted)
+    }
+
+    @Test fun viewerCannotTouchARow() {
+        val at = middle("2")
+        canEdit = false
+        rule.waitForIdle()
+        for (x in listOf(10f, 60f, 388f)) touch { down(Offset(x, at.y)); up() }
+        assertEquals(0, focused())
+        assertEquals(emptyList<String>(), acted)
+        canEdit = true
+        rule.waitForIdle()
+        for (x in listOf(10f, 388f)) touch { down(Offset(x, at.y)); up() }
+        assertEquals(listOf("toggle", "delete"), acted)
     }
 
     @Test fun holdWhileEditingSavesAndDrags() {

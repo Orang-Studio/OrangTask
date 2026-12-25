@@ -504,7 +504,8 @@ fun TaskDetailSheet(
                                     tint = muted,
                                     modifier = Modifier
                                         .size(12.dp)
-                                        .clickable {
+                                        .alpha(if (canEdit) 1f else 0.4f)
+                                        .clickable(enabled = canEdit) {
                                             haptics.tap()
                                             viewModel.removeTag(task.id, tagId, tagName)
                                         },
@@ -579,6 +580,7 @@ fun TaskDetailSheet(
 
             DetailRow(icon = Icons.Outlined.Repeat) {
                 RecurrenceField(
+                    enabled = canEdit,
                     rule = task.recurrenceRule,
                     anchor = task.dueAtMillis
                         ?.let { Instant.ofEpochMilli(it).atZone(ZoneId.systemDefault()).toLocalDate() }
@@ -604,15 +606,16 @@ fun TaskDetailSheet(
                                 }
                                 .shadow(if (dragging) 6.dp else 0.dp)
                                 .background(if (dragging) (if (dark) Ink850 else Color.White) else Color.Transparent)
-                                .reorderOnHold(subtaskReorder, subtask.id, onStart = {
+                                .then(if (!canEdit) Modifier else Modifier.reorderOnHold(subtaskReorder, subtask.id, onStart = {
                                     haptics.longPress()
                                     // drop the keyboard so the list isnt squeezed while dragging
                                     keyboard?.hide()
                                     focusManager.clearFocus()
-                                }),
+                                })),
                         ) {
                             SubtaskRow(
                                 subtask = subtask,
+                                canEdit = canEdit,
                                 onToggle = { viewModel.toggleComplete(subtask) },
                                 onRename = { viewModel.setTitle(subtask.id, it) },
                                 onDelete = { viewModel.deleteTask(subtask) },
@@ -796,6 +799,7 @@ private fun DetailRow(
 @Composable
 internal fun SubtaskRow(
     subtask: TaskEntity,
+    canEdit: Boolean,
     onToggle: () -> Unit,
     onRename: (String) -> Unit,
     onDelete: () -> Unit,
@@ -821,10 +825,12 @@ internal fun SubtaskRow(
                 onToggle()
             },
             size = 20.dp,
+            enabled = canEdit,
         )
         Box(Modifier.weight(1f)) {
             WithoutLongPress {
                 BasicTextField(
+                    enabled = canEdit,
                     value = draft,
                     onValueChange = {
                         draft = it
@@ -863,7 +869,8 @@ internal fun SubtaskRow(
             tint = muted,
             modifier = Modifier
                 .size(16.dp)
-                .clickable {
+                .alpha(if (canEdit) 1f else 0.4f)
+                .clickable(enabled = canEdit) {
                     haptics.error()
                     onDelete()
                 },
