@@ -452,6 +452,19 @@ suite('connector tools', () => {
     expect(same.warnings[0]).toContain('Nothing was added')
   })
 
+  test.skipIf(!process.env.TEST_DATABASE_URL)('a preview notices new people in the list', async () => {
+    const [{ use }, guest] = [await assistant(ALL), await demo()]
+    const list = (await use('create_list', { name: 'Shared later' })).value.list.id
+    const task = (await use('create_task', { title: 't', list_id: list })).value.task.id
+    const whole = (await use('preview_delete', { list_id: list })).value.preview_id
+    const one = (await use('preview_delete', { task_ids: [task] })).value.preview_id
+    const db = postgres(process.env.TEST_DATABASE_URL!)
+    await db`INSERT INTO list_members (list_id, user_id, role) VALUES (${list}, ${guest.user.id}, 'viewer')`
+    await db.end()
+    expect((await use('delete_list', { id: list, preview_id: whole })).error).toBe(true)
+    expect((await use('delete_tasks', { task_ids: [task], preview_id: one })).error).toBe(true)
+  })
+
   test('limits hold', async () => {
     const { use } = await assistant(ALL)
     const ids = Array.from({ length: 51 }, newId)

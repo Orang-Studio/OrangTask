@@ -389,10 +389,12 @@ export function buildServer(user: AppUser, scopes: string[]) {
       SELECT t.id FROM tasks t JOIN tree ON t.parent_id = tree.id`
     const [all] = await sql`
       WITH RECURSIVE tree AS (${doomed})
-      SELECT COUNT(*)::int as n, encode(sha256(convert_to(json_agg(json_build_array(id, title) ORDER BY id)::text, 'UTF8')), 'hex') as state
+      SELECT COUNT(*)::int as n, encode(sha256(convert_to(json_agg(json_build_array(id, title, list_id) ORDER BY id)::text, 'UTF8')), 'hex') as state,
+        (SELECT json_agg(json_build_array(list_id, user_id) ORDER BY list_id, user_id) FROM list_members
+          WHERE list_id = ${listId ?? null} OR list_id IN (SELECT list_id FROM tasks WHERE id IN (SELECT id FROM tree))) as members
       FROM tasks WHERE id IN (SELECT id FROM tree)
     `
-    const state = JSON.stringify([user.id, listId, list?.name, ids.length, all.n, all.state, expires])
+    const state = JSON.stringify([user.id, listId, list?.name, ids.length, all.n, all.state, all.members, expires])
     return { id: `${expires}.${hashToken(`preview:${state}`)}`, rows, list, tasks: all.n as number }
   }
   const checkPreview = async (preview: string, ids: string[], listId?: string) => {
