@@ -1,5 +1,9 @@
+// the watch shares this file but never locks, so only the phone asks for the permission
+@file:SuppressLint("MissingPermission")
+
 package lt.oranges.orangtask.auth
 
+import android.annotation.SuppressLint
 import android.content.Context
 import android.hardware.biometrics.BiometricManager
 import android.hardware.biometrics.BiometricManager.Authenticators

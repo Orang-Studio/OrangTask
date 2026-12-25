@@ -44,9 +44,9 @@ class SessionViewModel @Inject constructor(
 
     fun locked(user: UserDto?): Boolean = user != null && repo.requiresPinLocally(user)
 
-    /** Another device may have changed or removed the PIN meanwhile. */
+    /** Another device may have set, changed or removed the PIN meanwhile. */
     fun onShown() {
-        if ((_state.value as? SessionState.Active)?.user?.pinEnabled == true) refresh()
+        if (_state.value is SessionState.Active) refresh()
     }
 
     fun refresh() {
