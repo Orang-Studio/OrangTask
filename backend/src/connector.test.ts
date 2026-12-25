@@ -230,24 +230,34 @@ suite('connector safety', () => {
     expect(await register({ redirect_uris: [redirect], software_statement: 'a'.repeat(40_000) })).toBe(413)
   })
 
-  test.skipIf(!process.env.TEST_DATABASE_URL)('unused registrations go after a few days, used ones stay', async () => {
+  test.skipIf(!process.env.TEST_DATABASE_URL)('unused registrations go in the end, used ones stay', async () => {
     process.env.DATABASE_URL = process.env.TEST_DATABASE_URL
     const { cleanupOAuth } = await import('./services/oauth.js')
     const db = postgres(process.env.TEST_DATABASE_URL!)
-    const add = async (days: number) => {
+    const add = async (age: string) => {
       const id = `otc_${newId()}`
-      await db`INSERT INTO oauth_clients (id, name, redirect_uris, created_at) VALUES (${id}, 't', ${[redirect]}, now() - ${days} * interval '1 day')`
+      await db`INSERT INTO oauth_clients (id, name, redirect_uris, created_at) VALUES (${id}, 't', ${[redirect]}, now() - ${age}::interval)`
       return id
     }
     const { client: used } = await assistant()
-    await db`UPDATE oauth_clients SET created_at = now() - interval '20 days' WHERE id = ${used.client_id}`
-    const [old, fresh] = [await add(4), await add(1)]
-    await cleanupOAuth()
-    // the last person disconnects but the app keeps its registration
+    // the last person disconnects before the next cleanup
     await db`DELETE FROM oauth_grants WHERE client_id = ${used.client_id}`
+    const [old, waiting, asking] = [await add('181 days'), await add('150 days'), await add('181 days')]
+    await db`INSERT INTO oauth_requests (id, client_id, client_name, redirect_uri, scope, code_challenge, expires_at)
+      VALUES (${newId()}, ${asking}, 't', ${redirect}, 'tasks:read', 'x', now() + interval '5 minutes')`
+    const flood = `flood-${newId()}`
+    await db`DELETE FROM oauth_clients WHERE id LIKE 'flood-%'`
+    await db`INSERT INTO oauth_clients (id, name, redirect_uris, created_at)
+      SELECT ${flood} || n, 't', ${[redirect]}, now() - interval '2 hours' FROM generate_series(1, 10050) n`
+    const late = await add('30 minutes')
     await cleanupOAuth()
-    const left = await db`SELECT id FROM oauth_clients WHERE id IN ${db([old, fresh, used.client_id])}`
-    expect(left.map((r) => r.id).sort()).toEqual([fresh, used.client_id].sort())
+    const ids = [old, waiting, asking, used.client_id, late]
+    const left = await db`SELECT id FROM oauth_clients WHERE id IN ${db(ids)}`
+    expect(left.map((r) => r.id).sort()).toEqual([waiting, asking, used.client_id, late].sort())
+    const [{ n }] = await db`SELECT COUNT(*)::int as n FROM oauth_clients WHERE id LIKE ${`${flood}%`}`
+    expect(n).toBeLessThanOrEqual(10_000)
+    expect(n).toBeGreaterThan(9000)
+    await db`DELETE FROM oauth_clients WHERE id LIKE ${`${flood}%`}`
     await db.end()
   })
 

@@ -35,6 +35,8 @@ export function hashToken(token: string): string {
   return createHmac('sha256', process.env.SESSION_SECRET || 'change-me').update(token).digest('hex')
 }
 
+const MAX_UNUSED_CLIENTS = 10_000
+
 const LOOPBACK = new Set(['localhost', '127.0.0.1', '[::1]'])
 
 function parseUrl(raw: unknown): URL | null {
@@ -154,6 +156,7 @@ export async function approveRequest(requestId: string, userId: string, shown?: 
       VALUES (${userId}, ${req.client_id}, ${req.client_name}, ${agreed(req.scope, shown)})
       RETURNING id
     `
+    await tx`UPDATE oauth_clients SET created_at = now() + interval '180 days' WHERE id = ${req.client_id}`
     const code = randomToken('ota_')
     await tx`
       INSERT INTO oauth_codes (code_hash, grant_id, redirect_uri, code_challenge, expires_at)
@@ -286,8 +289,16 @@ export async function cleanupOAuth() {
     UPDATE oauth_clients c SET created_at = now() + interval '180 days' WHERE created_at < now() + interval '179 days'
       AND EXISTS (SELECT 1 FROM oauth_grants g WHERE g.client_id = c.id)
   `
+  // one app may wait months for its first person, so a flood only pushes out the newest
   await sql`
-    DELETE FROM oauth_clients c WHERE created_at < now() - interval '3 days'
-      AND NOT EXISTS (SELECT 1 FROM oauth_grants g WHERE g.client_id = c.id)
+    DELETE FROM oauth_clients WHERE id IN (
+      SELECT id FROM (
+        SELECT id, created_at, ROW_NUMBER() OVER (ORDER BY created_at, id) as place FROM oauth_clients c
+        WHERE created_at < now()
+          AND NOT EXISTS (SELECT 1 FROM oauth_grants g WHERE g.client_id = c.id)
+          AND NOT EXISTS (SELECT 1 FROM oauth_requests r WHERE r.client_id = c.id)
+      ) unused
+      WHERE created_at < now() - interval '180 days' OR (place > ${MAX_UNUSED_CLIENTS} AND created_at < now() - interval '1 hour')
+    )
   `
 }
