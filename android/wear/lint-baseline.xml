@@ -1177,4 +1177,91 @@
     <issue id="ImpliedQuantity" message="The quantity `'one'` matches more than one specific number in this locale (1, 21, 31, 41, 51, 61, 71, 81, 101, 1001, …), but the message did not include a formatting argument (such as `%d`). This is usually an internationalization error. See full issue explanation for more." errorLine1="        &lt;item quantity=&quot;one&quot;&gt;metus&lt;/item&gt;" errorLine2="        ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location file="../app/src/main/res/values-lt/strings.xml" line="302" column="9" />
     </issue>
+    <issue id="MissingTranslation" message="&quot;color_label&quot; is not translated in &quot;uk&quot; (Ukrainian)" errorLine1="    &lt;string name=&quot;color_label&quot;&gt;Color&lt;/string&gt;" errorLine2="            ~~~~~~~~~~~~~~~~~~">
+        <location file="../app/src/main/res/values/strings.xml" line="40" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;icon_label&quot; is not translated in &quot;uk&quot; (Ukrainian)" errorLine1="    &lt;string name=&quot;icon_label&quot;&gt;Icon&lt;/string&gt;" errorLine2="            ~~~~~~~~~~~~~~~~~">
+        <location file="../app/src/main/res/values/strings.xml" line="113" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;new_list&quot; is not translated in &quot;uk&quot; (Ukrainian)" errorLine1="    &lt;string name=&quot;new_list&quot;&gt;New list&lt;/string&gt;" errorLine2="            ~~~~~~~~~~~~~~~">
+        <location file="../app/src/main/res/values/strings.xml" line="175" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;notification_action_snooze&quot; is not translated in &quot;uk&quot; (Ukrainian)" errorLine1="    &lt;string name=&quot;notification_action_snooze&quot;&gt;Snooze&lt;/string&gt;" errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location file="../app/src/main/res/values/strings.xml" line="200" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;notification_snooze_ten_minutes&quot; is not translated in &quot;uk&quot; (Ukrainian)" errorLine1="    &lt;string name=&quot;notification_snooze_ten_minutes&quot;&gt;10 min&lt;/string&gt;" errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location file="../app/src/main/res/values/strings.xml" line="201" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;notification_snooze_one_hour&quot; is not translated in &quot;uk&quot; (Ukrainian)" errorLine1="    &lt;string name=&quot;notification_snooze_one_hour&quot;&gt;1 hour&lt;/string&gt;" errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location file="../app/src/main/res/values/strings.xml" line="202" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;notification_snooze_tomorrow&quot; is not translated in &quot;uk&quot; (Ukrainian)" errorLine1="    &lt;string name=&quot;notification_snooze_tomorrow&quot;&gt;Tomorrow morning&lt;/string&gt;" errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location file="../app/src/main/res/values/strings.xml" line="203" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;repeat_monthly_last_day&quot; is not translated in &quot;uk&quot; (Ukrainian)" errorLine1="    &lt;string name=&quot;repeat_monthly_last_day&quot;&gt;Last day&lt;/string&gt;" errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location file="../app/src/main/res/values/strings.xml" line="262" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;privacy_policy&quot; is not translated in &quot;uk&quot; (Ukrainian)" errorLine1="    &lt;string name=&quot;privacy_policy&quot;&gt;Privacy policy&lt;/string&gt;" errorLine2="            ~~~~~~~~~~~~~~~~~~~~~">
+        <location file="../app/src/main/res/values/strings.xml" line="341" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;week_start&quot; is not translated in &quot;uk&quot; (Ukrainian)" errorLine1="    &lt;string name=&quot;week_start&quot;&gt;First day of the week&lt;/string&gt;" errorLine2="            ~~~~~~~~~~~~~~~~~">
+        <location file="../app/src/main/res/values/strings.xml" line="409" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;week_start_auto&quot; is not translated in &quot;uk&quot; (Ukrainian)" errorLine1="    &lt;string name=&quot;week_start_auto&quot;&gt;Automatic&lt;/string&gt;" errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~">
+        <location file="../app/src/main/res/values/strings.xml" line="410" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;no_time&quot; is not translated in &quot;uk&quot; (Ukrainian)" errorLine1="    &lt;string name=&quot;no_time&quot;&gt;No time&lt;/string&gt;" errorLine2="            ~~~~~~~~~~~~~~">
+        <location file="../app/src/main/res/values/strings.xml" line="440" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;edit_time&quot; is not translated in &quot;uk&quot; (Ukrainian)" errorLine1="    &lt;string name=&quot;edit_time&quot;&gt;Edit time&lt;/string&gt;" errorLine2="            ~~~~~~~~~~~~~~~~">
+        <location file="../app/src/main/res/values/strings.xml" line="441" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;everyone&quot; is not translated in &quot;uk&quot; (Ukrainian)" errorLine1="    &lt;string name=&quot;everyone&quot;&gt;Everyone&lt;/string&gt;" errorLine2="            ~~~~~~~~~~~~~~~">
+        <location file="../app/src/main/res/values/strings.xml" line="442" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;previous_month&quot; is not translated in &quot;uk&quot; (Ukrainian)" errorLine1="    &lt;string name=&quot;previous_month&quot;&gt;Previous month&lt;/string&gt;" errorLine2="            ~~~~~~~~~~~~~~~~~~~~~">
+        <location file="../app/src/main/res/values/strings.xml" line="443" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;next_month&quot; is not translated in &quot;uk&quot; (Ukrainian)" errorLine1="    &lt;string name=&quot;next_month&quot;&gt;Next month&lt;/string&gt;" errorLine2="            ~~~~~~~~~~~~~~~~~">
+        <location file="../app/src/main/res/values/strings.xml" line="444" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;no_tasks_this_day&quot; is not translated in &quot;uk&quot; (Ukrainian)" errorLine1="    &lt;string name=&quot;no_tasks_this_day&quot;&gt;No tasks this day&lt;/string&gt;" errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location file="../app/src/main/res/values/strings.xml" line="445" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;widget_today_name&quot; is not translated in &quot;uk&quot; (Ukrainian)" errorLine1="    &lt;string name=&quot;widget_today_name&quot;&gt;OrangTask: Today&lt;/string&gt;" errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location file="../app/src/main/res/values/strings.xml" line="446" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;widget_today_description&quot; is not translated in &quot;uk&quot; (Ukrainian)" errorLine1="    &lt;string name=&quot;widget_today_description&quot;&gt;Overdue and today’s tasks, tick to complete&lt;/string&gt;" errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location file="../app/src/main/res/values/strings.xml" line="447" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;try_demo&quot; is not translated in &quot;uk&quot; (Ukrainian)" errorLine1="    &lt;string name=&quot;try_demo&quot;&gt;Try the demo&lt;/string&gt;" errorLine2="            ~~~~~~~~~~~~~~~">
+        <location file="../app/src/main/res/values/strings.xml" line="448" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;demo_hint&quot; is not translated in &quot;uk&quot; (Ukrainian)" errorLine1="    &lt;string name=&quot;demo_hint&quot;&gt;No account needed. Demo data is deleted after 7 days.&lt;/string&gt;" errorLine2="            ~~~~~~~~~~~~~~~~">
+        <location file="../app/src/main/res/values/strings.xml" line="449" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;exact_reminder_channel&quot; is not translated in &quot;uk&quot; (Ukrainian)" errorLine1="    &lt;string name=&quot;exact_reminder_channel&quot;&gt;Exact reminders&lt;/string&gt;" errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location file="../app/src/main/res/values/strings.xml" line="454" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;task_reminder_label&quot; is not translated in &quot;uk&quot; (Ukrainian)" errorLine1="    &lt;string name=&quot;task_reminder_label&quot;&gt;Reminders&lt;/string&gt;" errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location file="../app/src/main/res/values/strings.xml" line="455" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;task_reminder_description&quot; is not translated in &quot;uk&quot; (Ukrainian)" errorLine1="    &lt;string name=&quot;task_reminder_description&quot;&gt;At the exact time you set on a task&lt;/string&gt;" errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location file="../app/src/main/res/values/strings.xml" line="456" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;exact_alarm_title&quot; is not translated in &quot;uk&quot; (Ukrainian)" errorLine1="    &lt;string name=&quot;exact_alarm_title&quot;&gt;Ring on time&lt;/string&gt;" errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location file="../app/src/main/res/values/strings.xml" line="457" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;exact_alarm_message&quot; is not translated in &quot;uk&quot; (Ukrainian)" errorLine1="    &lt;string name=&quot;exact_alarm_message&quot;&gt;Android needs your permission to ring at the exact minute while the phone is locked. Turn on “Alarms and reminders” for OrangTask.&lt;/string&gt;" errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location file="../app/src/main/res/values/strings.xml" line="458" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;open_settings&quot; is not translated in &quot;uk&quot; (Ukrainian)" errorLine1="    &lt;string name=&quot;open_settings&quot;&gt;Open settings&lt;/string&gt;" errorLine2="            ~~~~~~~~~~~~~~~~~~~~">
+        <location file="../app/src/main/res/values/strings.xml" line="459" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;not_now&quot; is not translated in &quot;uk&quot; (Ukrainian)" errorLine1="    &lt;string name=&quot;not_now&quot;&gt;Not now&lt;/string&gt;" errorLine2="            ~~~~~~~~~~~~~~">
+        <location file="../app/src/main/res/values/strings.xml" line="460" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;language_spanish&quot; is not translated in &quot;uk&quot; (Ukrainian)" errorLine1="    &lt;string name=&quot;language_spanish&quot;&gt;Español&lt;/string&gt;" errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~">
+        <location file="../app/src/main/res/values/strings.xml" line="461" column="13" />
+    </issue>
 </issues>
