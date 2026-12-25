@@ -294,7 +294,7 @@
   "priority.title": "Пріоритет: {priority}",
   "push.localTestBody": "Якщо ви це бачите, сповіщення коректно показуються на цьому пристрої.",
   "push.localTestTitle": "OrangTask: локальний тест",
-  "quickAdd.placeholder": "Додати завдання... (спробуйте \"report friday high priority\")",
+  "quickAdd.placeholder": "Додати завдання... (спробуйте \"report friday !high\")",
   "quickAdd.recurring": "Повторюване",
   "recaptcha.loadFailed": "Не вдалося завантажити CAPTCHA",
   "recaptcha.notConfigured": "CAPTCHA не налаштовано. Зверніться до адміністратора сайту.",

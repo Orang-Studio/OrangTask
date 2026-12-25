@@ -173,7 +173,7 @@
     <string name="magic_link_placeholder">https://…/auth/magic?token=…</string>
     <string name="mark_all_read">Pažymėti visus kaip perskaitytus</string>
     <string name="members">Nariai</string>
-    <string name="name">Pavadinimas</string>
+    <string name="name">Vardas</string>
     <string name="name_label">Pavadinimas</string>
     <string name="name_placeholder">Jūsų vardas</string>
     <string name="network_error">Tinklo klaida, patikrinkite ryšį</string>

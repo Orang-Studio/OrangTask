@@ -290,7 +290,7 @@
   "priority.title": "Priorità {priority}",
   "push.localTestBody": "Se puoi leggere questo messaggio, le notifiche funzionano correttamente su questo dispositivo.",
   "push.localTestTitle": "OrangTask, test locale",
-  "quickAdd.placeholder": "Aggiungi un'attività... (prova \"report friday high priority\")",
+  "quickAdd.placeholder": "Aggiungi un'attività... (prova \"report friday !high\")",
   "quickAdd.recurring": "Ricorrente",
   "recaptcha.loadFailed": "Caricamento CAPTCHA non riuscito",
   "recaptcha.notConfigured": "CAPTCHA non configurato. Contatta l'amministratore del sito.",

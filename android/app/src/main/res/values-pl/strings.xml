@@ -173,7 +173,7 @@
     <string name="magic_link_placeholder">https://.../auth/magic?token=...</string>
     <string name="mark_all_read">Oznacz wszystko jako przeczytane</string>
     <string name="members">Członkowie</string>
-    <string name="name">Nazwa</string>
+    <string name="name">Imię</string>
     <string name="name_label">Nazwa</string>
     <string name="name_placeholder">Twoje imię</string>
     <string name="network_error">Błąd sieci, sprawdź połączenie</string>

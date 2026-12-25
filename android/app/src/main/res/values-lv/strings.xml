@@ -169,7 +169,7 @@
     <string name="magic_link_placeholder">https://.../auth/magic?token=...</string>
     <string name="mark_all_read">Atzīmēt visus kā izlasītus</string>
     <string name="members">Dalībnieki</string>
-    <string name="name">Nosaukums</string>
+    <string name="name">Vārds</string>
     <string name="name_label">Vārds</string>
     <string name="name_placeholder">Jūsu vārds</string>
     <string name="network_error">Tīkla kļūda, pārbaudiet savienojumu</string>

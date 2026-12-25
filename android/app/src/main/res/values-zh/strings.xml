@@ -161,7 +161,7 @@
     <string name="magic_link_placeholder">https://.../auth/magic?token=...</string>
     <string name="mark_all_read">全部标为已读</string>
     <string name="members">成员</string>
-    <string name="name">名称</string>
+    <string name="name">昵称</string>
     <string name="name_label">名称</string>
     <string name="name_placeholder">你的名称</string>
     <string name="network_error">网络错误，请检查你的网络连接</string>
