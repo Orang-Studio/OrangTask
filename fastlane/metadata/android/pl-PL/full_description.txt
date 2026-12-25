@@ -1,0 +1,33 @@
+OrangTask to menedżer zadań. Ta aplikacja to natywny klient Android dla serwera OrangTask. Serwer, aplikacja webowa oraz ta aplikacja to wolne oprogramowanie na licencji GPL-3.0.
+
+<b>Funkcje</b>
+
+* Listy z własną ikoną i kolorem oraz widoki Dzisiaj, Nadchodzące, Zaległe, Przypisane do mnie i Wszystkie zadania
+* Termin z godziną, priorytet, osoba przypisana, tagi, uwagi, podzadania i zadania cykliczne
+* Szybkie dodawanie zwykłym tekstem po angielsku: „report friday 5pm !high” ustawia datę, godzinę i priorytet
+* Przypomnienia, które dzwonią i wibrują o wybranej minucie, nawet przy zablokowanym telefonie, z przyciskami Ukończ i Odłóż
+* Udostępnianie list innym osobom na tym samym serwerze jako edytor lub czytelnik
+* Praca offline: zmiany zapisują się w telefonie i są wysyłane po powrocie sieci
+* Wyszukiwanie we wszystkich zadaniach
+* Notatniki na zapiski, które nie są zadaniami
+* Widżet ekranu głównego z zaległymi zadaniami i zadaniami na dziś
+* Import z pliku Google Keep Takeout wczytywany w telefonie oraz eksport wszystkiego do JSON
+* Osobiste klucze API i webhooki do własnych skryptów
+* Opcjonalna blokada kodem PIN
+* Jasny i ciemny motyw
+* Język angielski, litewski i hiszpański
+
+<b>Serwer i konto</b>
+
+Aplikacja wymaga serwera. To wydanie korzysta z darmowego task.oranges.lt. Możesz zalogować się e-mailem, magicznym linkiem, przez GitHub lub Google albo otworzyć konto demo bez rejestracji. Dane demo są usuwane po 7 dniach. Tworzenie konta otwiera w przeglądarce stronę z weryfikacją Google reCAPTCHA.
+
+Serwer możesz też postawić samodzielnie za pomocą Dockera. Aplikacja nie ma ustawienia adresu serwera, więc użycie własnego wymaga zmiany jednej linijki i zbudowania aplikacji.
+
+<b>Czym różni się wersja F-Droid</b>
+
+Ta wersja nie zawiera bibliotek Google.
+
+* Brak powiadomień push. Zmiany z innych urządzeń pojawiają się od razu, gdy aplikacja jest otwarta, a w tle mniej więcej co 15 minut.
+* Przypomnienia są alarmami w telefonie i dzwonią bez dostępu do sieci. Przypomnienie dodane na innym urządzeniu później niż 15 minut przed czasem może się spóźnić.
+* Powiadomienia o przypisanych zadaniach, ukończonych wspólnych zadaniach i terminach są widoczne tylko wewnątrz aplikacji.
+* Parowanie z aplikacją na Wear OS nie działa.

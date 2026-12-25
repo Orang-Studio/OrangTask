@@ -1,0 +1,33 @@
+OrangTask è un gestore di attività. Questa app è il client Android nativo per un server OrangTask. Il server, l'app web e questa app sono tutti software libero con licenza GPL-3.0.
+
+<b>Funzionalità</b>
+
+* Liste con icona e colore personalizzati, oltre alle viste Oggi, In programma, Scadute, Assegnate a me e Tutte le attività
+* Scadenza con data e ora, priorità, assegnatario, etichette, note, sottoattività e attività ricorrenti
+* Aggiunta rapida che interpreta il testo semplice: "report friday 5pm !high" imposta automaticamente data, ora e priorità
+* Promemoria che suonano e vibrano al minuto impostato, anche a telefono bloccato, con i pulsanti Segna come completata e Posticipa
+* Condivisione delle liste con altre persone sullo stesso server, come editor o visualizzatore
+* Uso offline: le modifiche vengono salvate sul telefono e inviate quando torna la rete
+* Ricerca tra tutte le attività
+* Blocchi appunti per le note che non sono attività
+* Widget per la schermata Home con le attività scadute e quelle di oggi
+* Importazione da un file Google Keep Takeout, letto sul telefono, ed esportazione di tutto in JSON
+* Chiavi API personali e webhook per i tuoi script
+* Blocco opzionale con PIN
+* Tema chiaro e scuro
+* Inglese, lituano e spagnolo
+
+<b>Server e account</b>
+
+L'app richiede un server. Questa versione utilizza task.oranges.lt, che è gratuito. Puoi accedere con email, link magico, GitHub o Google, oppure aprire un account demo senza registrarti. I dati demo vengono eliminati dopo 7 giorni. La creazione di un account apre nel browser una pagina con una verifica Google reCAPTCHA.
+
+Puoi ospitare il server in autonomia con Docker. L'app non ha un'impostazione per l'indirizzo del server, quindi usare il tuo server richiede di cambiare una riga e compilare l'app.
+
+<b>Differenze nella versione F-Droid</b>
+
+Questa versione non include librerie Google.
+
+* Non ci sono notifiche push. Le modifiche da altri dispositivi arrivano subito mentre l'app è aperta e circa ogni 15 minuti in background.
+* I promemoria sono sveglie sul telefono e suonano senza rete. Un promemoria aggiunto su un altro dispositivo meno di 15 minuti prima dell'orario previsto può arrivare in ritardo.
+* Le notifiche su attività assegnate, attività condivise completate e scadenze vengono mostrate solo dentro l'app.
+* L'abbinamento con l'app Wear OS non funziona.

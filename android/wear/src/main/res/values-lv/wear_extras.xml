@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="wear_note_title">Piezīmes nosaukums</string>
+    <string name="wear_edit_note_source">Rediģēt piezīmes tekstu</string>
+    <string name="wear_note_source_hint">Markdown teksts, formatējums tiek saglabāts.</string>
+    <string name="wear_refresh">Atsvaidzināt</string>
+    <string name="wear_dismiss">Aizvērt</string>
+    <string name="wear_mark_read">Atzīmēt kā izlasītu</string>
+    <string name="wear_unread">Neizlasīts</string>
+    <string name="wear_open_list">Atvērt sarakstu</string>
+    <string name="wear_open_task">Atvērt uzdevumu</string>
+    <string name="wear_touch_vibration">Pieskāriena vibrācija</string>
+    <string name="wear_watch_theme">Tumšas krāsas saglabā pulksteņa tekstu skaidru un taupa ekrāna enerģiju.</string>
+    <string name="wear_phone_settings">Vairāk iestatījumu</string>
+    <string name="wear_phone_settings_hint">Pārvaldiet integrācijas, tīmekļa āķus, API atslēgas, importu, eksportu un konta dzēšanu lietotnē OrangTask tālrunī vai vietnē task.oranges.lt.</string>
+    <string name="wear_settings_on_phone">Atvērt iestatījumus tālrunī</string>
+    <string name="wear_opening_phone">Atver tālrunī...</string>
+    <string name="wear_phone_opened">Nosūtīts uz tālruni.</string>
+    <string name="wear_phone_open_failed">Neizdevās atvērt tālrunī. Pārbaudiet, vai tas ir savienots, vai atveriet task.oranges.lt/settings.</string>
+    <string name="wear_sign_out_confirmation">Izrakstīties no OrangTask šajā pulkstenī?</string>
+    <string name="wear_pin_validation">Ievadiet PIN ar 4 līdz 6 cipariem.</string>
+    <string name="wear_remove_pin_confirmation">Noņemt lietotnes PIN no jūsu konta?</string>
+    <string name="wear_allow_watch_notifications">Atļaut pulksteņa paziņojumus</string>
+    <string name="wear_watch_notifications_blocked">Pulksteņa paziņojumi ir bloķēti. Atļaujiet piekļuvi, lai saņemtu atgādinājumus šeit.</string>
+    <string name="wear_watch_notification_settings">Pulksteņa paziņojumu iestatījumi</string>
+    <string name="wear_notification_settings_unavailable">Atveriet pulksteņa sistēmas iestatījumus, lai atļautu OrangTask paziņojumus.</string>
+    <string name="wear_move_up">Pārvietot augšup</string>
+    <string name="wear_move_down">Pārvietot lejup</string>
+</resources>

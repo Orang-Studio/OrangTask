@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="wear_note_title">Tytuł notatki</string>
+    <string name="wear_edit_note_source">Edytuj źródło notatki</string>
+    <string name="wear_note_source_hint">Kod Markdown, formatowanie jest zachowane.</string>
+    <string name="wear_refresh">Odśwież</string>
+    <string name="wear_dismiss">Zamknij</string>
+    <string name="wear_mark_read">Oznacz jako przeczytane</string>
+    <string name="wear_unread">Nieprzeczytane</string>
+    <string name="wear_open_list">Otwórz listę</string>
+    <string name="wear_open_task">Otwórz zadanie</string>
+    <string name="wear_touch_vibration">Wibracje przy dotyku</string>
+    <string name="wear_watch_theme">Ciemne kolory poprawiają czytelność tekstu i oszczędzają baterię zegarka.</string>
+    <string name="wear_phone_settings">Więcej ustawień</string>
+    <string name="wear_phone_settings_hint">Integracjami, webhookami, kluczami API, importem, eksportem i usunięciem konta zarządzasz w OrangTask na telefonie lub na task.oranges.lt.</string>
+    <string name="wear_settings_on_phone">Otwórz ustawienia w telefonie</string>
+    <string name="wear_opening_phone">Otwieram na telefonie...</string>
+    <string name="wear_phone_opened">Wysłano na telefon.</string>
+    <string name="wear_phone_open_failed">Nie udało się otworzyć telefonu. Sprawdź połączenie lub wejdź na task.oranges.lt/settings.</string>
+    <string name="wear_sign_out_confirmation">Wylogować się z OrangTask na tym zegarku?</string>
+    <string name="wear_pin_validation">Wpisz PIN składający się z 4 do 6 cyfr.</string>
+    <string name="wear_remove_pin_confirmation">Usunąć PIN aplikacji z twojego konta?</string>
+    <string name="wear_allow_watch_notifications">Zezwól na powiadomienia zegarka</string>
+    <string name="wear_watch_notifications_blocked">Powiadomienia zegarka są zablokowane. Zezwól na dostęp, aby otrzymywać tu przypomnienia.</string>
+    <string name="wear_watch_notification_settings">Ustawienia powiadomień zegarka</string>
+    <string name="wear_notification_settings_unavailable">Otwórz ustawienia systemowe zegarka, aby zezwolić na powiadomienia OrangTask.</string>
+    <string name="wear_move_up">Przesuń w górę</string>
+    <string name="wear_move_down">Przesuń w dół</string>
+</resources>
