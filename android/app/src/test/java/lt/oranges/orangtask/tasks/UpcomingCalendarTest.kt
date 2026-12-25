@@ -3,6 +3,7 @@ package lt.oranges.orangtask.tasks
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Test
+import lt.oranges.orangtask.core.db.ListEntity
 import lt.oranges.orangtask.core.db.TaskEntity
 import java.time.DayOfWeek
 import java.time.LocalDate
@@ -73,5 +74,21 @@ class UpcomingCalendarTest {
         )
         assertEquals(null, movedReminder(null, at("2026-03-27T19:00"), at("2026-03-30T19:00"), vilnius))
         assertEquals(5L, movedReminder(5L, at("2026-03-27T19:00"), null, vilnius))
+    }
+
+    @Test fun rowsGetTheNameOfTheirList() {
+        fun task(id: String, name: String?) = TaskEntity(
+            id = id, listId = id, listName = name, parentId = null, createdBy = null, assignedTo = null, assigneeName = null,
+            assigneeAvatar = null, title = id, notes = null, priority = "none", status = "todo", dueDate = null,
+            dueAtMillis = null, startDate = null, startAtMillis = null, completedAt = null, position = 0,
+            recurrenceRule = null, tagIds = emptyList(), tagNames = emptyList(), subtaskCount = 0,
+            createdAt = null, updatedAt = null,
+        )
+        val home = ListEntity(
+            id = "a", ownerId = "me", name = "Home", color = null, icon = null, position = 0, taskCount = 0,
+            isShared = false, myRole = "owner", createdAt = null,
+        )
+        val names = listOf(task("a", null), task("b", null), task("c", "Work")).withListNames(listOf(home)).map { it.listName }
+        assertEquals(listOf("Home", null, "Work"), names)
     }
 }

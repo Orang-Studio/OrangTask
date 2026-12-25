@@ -73,6 +73,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import kotlinx.coroutines.channels.ReceiveChannel
 import lt.oranges.orangtask.R
 import java.time.LocalDate
+import lt.oranges.orangtask.core.db.ListEntity
 import lt.oranges.orangtask.core.db.TaskEntity
 import lt.oranges.orangtask.notifications.NotificationBell
 import lt.oranges.orangtask.ui.components.EmptyState
@@ -120,6 +121,12 @@ private val SMART_CONFIGS = mapOf(
     ),
 )
 
+// the server leaves the list name out when it sends all tasks
+internal fun List<TaskEntity>.withListNames(lists: List<ListEntity>): List<TaskEntity> {
+    val names = lists.associate { it.id to it.name }
+    return map { if (it.listName == null) it.copy(listName = names[it.listId]) else it }
+}
+
 @Composable
 fun TaskListScreen(
     quickAddRequests: ReceiveChannel<Unit>,
@@ -127,10 +134,11 @@ fun TaskListScreen(
     onOpenNotifications: (() -> Unit)? = null,
     viewModel: TaskListViewModel = hiltViewModel(),
 ) {
-    val tasks by viewModel.tasks.collectAsStateWithLifecycle()
+    val loaded by viewModel.tasks.collectAsStateWithLifecycle()
     val list by viewModel.list.collectAsStateWithLifecycle()
     val lists by viewModel.lists.collectAsStateWithLifecycle()
     val tags by viewModel.tags.collectAsStateWithLifecycle()
+    val tasks = remember(loaded, lists) { loaded.withListNames(lists) }
     val selectedTask by viewModel.selectedTask.collectAsStateWithLifecycle()
     val subtasks by viewModel.subtasks.collectAsStateWithLifecycle()
 
@@ -228,7 +236,6 @@ fun TaskListScreen(
             if (isUpcoming && !upcomingList) {
                 val month by viewModel.calendarMonth.collectAsStateWithLifecycle()
                 val day by viewModel.selectedDay.collectAsStateWithLifecycle()
-                val lists by viewModel.lists.collectAsStateWithLifecycle()
                 UpcomingCalendar(
                     month = month,
                     selected = day,

@@ -72,6 +72,7 @@ import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
@@ -92,6 +93,7 @@ import lt.oranges.orangtask.ui.components.Avatar
 import lt.oranges.orangtask.ui.components.FieldLabel
 import lt.oranges.orangtask.ui.components.LIST_COLORS
 import lt.oranges.orangtask.ui.components.OrangTextField
+import lt.oranges.orangtask.settings.findActivity
 import lt.oranges.orangtask.ui.components.PRIORITIES
 import lt.oranges.orangtask.ui.components.isDarkTheme
 import lt.oranges.orangtask.ui.components.parseHexColor
@@ -180,11 +182,15 @@ fun TaskDetailSheet(
     }
 
     // also covers the sheet leaving composition without going through dismiss
-    val latestCommit by rememberUpdatedState(::commitDrafts)
-    DisposableEffect(task.id) { onDispose { latestCommit() } }
+    val latestCommit by rememberUpdatedState { commitDrafts() }
+    val activity = LocalContext.current.findActivity()
+    DisposableEffect(task.id) {
+        // a turned phone brings the sheet back with the typed text
+        onDispose { if (activity?.isChangingConfigurations != true) latestCommit() }
+    }
 
     fun dismiss() {
-        commitDrafts()
+        latestCommit()
         viewModel.closeTask()
     }
 
@@ -247,8 +253,8 @@ fun TaskDetailSheet(
                 cursorBrush = SolidColor(Orange500),
                 modifier = Modifier
                     .fillMaxWidth()
-                    .onFocusChanged { state ->
-                        if (canEdit && !state.isFocused && title.trim() != task.title && title.isNotBlank()) {
+                    .onFocusLost {
+                        if (canEdit && title.trim() != task.title && title.isNotBlank()) {
                             viewModel.setTitle(task.id, title)
                         }
                     },
@@ -543,8 +549,8 @@ fun TaskDetailSheet(
                     placeholder = tr(R.string.add_notes_placeholder),
                     singleLine = false,
                     minHeight = 96.dp,
-                    modifier = Modifier.onFocusChanged { state ->
-                        if (canEdit && !state.isFocused && notes != (task.notes ?: "")) {
+                    modifier = Modifier.onFocusLost {
+                        if (canEdit && notes != (task.notes ?: "")) {
                             viewModel.setNotes(task.id, notes)
                         }
                     },
@@ -728,6 +734,16 @@ fun TaskDetailSheet(
             },
             text = { TimePicker(state = timeState) },
         )
+    }
+}
+
+// a field also reports no focus when it first shows
+@Composable
+private fun Modifier.onFocusLost(action: () -> Unit): Modifier {
+    var focused by remember { mutableStateOf(false) }
+    return onFocusChanged { state ->
+        if (focused && !state.isFocused) action()
+        focused = state.isFocused
     }
 }
 
