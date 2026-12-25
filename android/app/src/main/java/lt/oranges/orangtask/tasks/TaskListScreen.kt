@@ -1,6 +1,7 @@
 package lt.oranges.orangtask.tasks
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -68,6 +69,10 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
@@ -85,10 +90,12 @@ import lt.oranges.orangtask.ui.components.ListIcon
 import lt.oranges.orangtask.ui.components.OrangTextField
 import lt.oranges.orangtask.ui.components.isDarkTheme
 import lt.oranges.orangtask.ui.components.listIconFor
+import lt.oranges.orangtask.ui.components.colorName
 import lt.oranges.orangtask.ui.components.parseHexColor
 import lt.oranges.orangtask.ui.components.priorityLabel
 import lt.oranges.orangtask.ui.components.rememberHaptics
 import lt.oranges.orangtask.ui.format.formatDueDate
+import lt.oranges.orangtask.ui.theme.Ink600
 import lt.oranges.orangtask.ui.theme.Ink700
 import lt.oranges.orangtask.ui.theme.Orange500
 
@@ -249,38 +256,40 @@ fun TaskListScreen(
             }
             HorizontalDivider(color = if (isDarkTheme()) Ink700 else Color(0xFFE5E7EB))
 
-            if (isUpcoming && !upcomingList) {
-                val month by viewModel.calendarMonth.collectAsStateWithLifecycle()
-                val day by viewModel.selectedDay.collectAsStateWithLifecycle()
-                UpcomingCalendar(
-                    month = month,
-                    selected = day,
-                    tasks = tasks,
-                    listColors = lists.associate { it.id to it.color },
-                    onMonth = { viewModel.calendarMonth.value = it },
-                    onSelect = { viewModel.selectedDay.value = it },
-                )
-                Text(
-                    dayLabel(day).uppercase(),
-                    fontSize = 12.sp,
-                    fontWeight = FontWeight.Bold,
-                    letterSpacing = 1.sp,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.padding(start = 16.dp, top = 16.dp, bottom = 8.dp),
-                )
-            }
             Box(modifier = Modifier.weight(1f)) {
-                val dayTasks = if (isUpcoming && !upcomingList) {
-                    val day by viewModel.selectedDay.collectAsStateWithLifecycle()
-                    tasks.filter { it.dueDay() == day }
-                } else tasks
                 when {
-                    isUpcoming && dayTasks.isEmpty() -> Text(
-                        tr(if (upcomingList) R.string.no_upcoming_tasks else R.string.no_tasks_this_day),
-                        fontSize = 14.sp,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.padding(horizontal = 16.dp, vertical = if (upcomingList) 16.dp else 0.dp),
-                    )
+                    isUpcoming && !upcomingList -> {
+                        val month by viewModel.calendarMonth.collectAsStateWithLifecycle()
+                        val day by viewModel.selectedDay.collectAsStateWithLifecycle()
+                        val dayTasks = tasks.filter { it.dueDay() == day }
+                        // the month scrolls with the tasks, it is taller than a phone on its side
+                        TaskLazyList(tasks = dayTasks, showListName = true, reorderable = false, viewModel = viewModel) {
+                            UpcomingCalendar(
+                                month = month,
+                                selected = day,
+                                tasks = tasks,
+                                listColors = lists.associate { it.id to it.color },
+                                onMonth = { viewModel.calendarMonth.value = it },
+                                onSelect = { viewModel.selectedDay.value = it },
+                            )
+                            Text(
+                                dayLabel(day).uppercase(),
+                                fontSize = 12.sp,
+                                fontWeight = FontWeight.Bold,
+                                letterSpacing = 1.sp,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier.padding(start = 16.dp, top = 16.dp, bottom = 8.dp).semantics { heading() },
+                            )
+                            if (dayTasks.isEmpty()) {
+                                Text(
+                                    tr(R.string.no_tasks_this_day),
+                                    fontSize = 14.sp,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    modifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = 16.dp),
+                                )
+                            }
+                        }
+                    }
                     viewModel.initialLoading && tasks.isEmpty() -> TaskListSkeleton()
                     tasks.isEmpty() -> EmptyState(
                         icon = if (isListRoute) listIconFor(list?.icon) else smart!!.icon,
@@ -289,9 +298,9 @@ fun TaskListScreen(
                         description = if (isListRoute) tr(R.string.list_empty_description)
                         else tr(smart!!.emptyDescriptionRes),
                     )
-                    isUpcoming && upcomingList -> UpcomingList(tasks, viewModel)
+                    isUpcoming -> UpcomingList(tasks, viewModel)
                     else -> TaskLazyList(
-                        tasks = dayTasks,
+                        tasks = tasks,
                         showListName = !isListRoute,
                         // positions are per list like desktop only list views reorder
                         reorderable = isListRoute && canEdit,
@@ -346,12 +355,18 @@ private fun RepeatScopeDialog(onAnswer: (String?) -> Unit) {
         onDismissRequest = { onAnswer(null) },
         title = { Text(tr(R.string.repeat_scope_title)) },
         text = {
-            Column {
-                TextButton(onClick = { onAnswer("this") }, modifier = Modifier.fillMaxWidth()) {
-                    Text(tr(R.string.repeat_scope_this), fontSize = 16.sp, modifier = Modifier.weight(1f))
-                }
-                TextButton(onClick = { onAnswer("later") }, modifier = Modifier.fillMaxWidth()) {
-                    Text(tr(R.string.repeat_scope_later), fontSize = 16.sp, modifier = Modifier.weight(1f))
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                listOf("this" to R.string.repeat_scope_this, "later" to R.string.repeat_scope_later).forEach { (scope, label) ->
+                    Text(
+                        tr(label),
+                        fontSize = 16.sp,
+                        color = MaterialTheme.colorScheme.onSurface,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .border(1.dp, if (isDarkTheme()) Ink600 else Color(0xFFD1D5DB))
+                            .clickable(role = Role.Button) { onAnswer(scope) }
+                            .padding(horizontal = 16.dp, vertical = 14.dp),
+                    )
                 }
             }
         },
@@ -382,7 +397,8 @@ private fun UpcomingList(tasks: List<TaskEntity>, viewModel: TaskListViewModel) 
                         isDarkTheme() -> Color(0xFFF87171)
                         else -> Color(0xFFB91C1C)
                     },
-                    modifier = Modifier.animateItem().padding(start = 16.dp, end = 16.dp, top = 20.dp, bottom = 8.dp),
+                    modifier = Modifier.animateItem().padding(start = 16.dp, end = 16.dp, top = 20.dp, bottom = 8.dp)
+                        .semantics { heading() },
                 )
             }
             items(group, key = { it.id }) { task ->
@@ -408,6 +424,7 @@ private fun TaskLazyList(
     showListName: Boolean,
     reorderable: Boolean,
     viewModel: TaskListViewModel,
+    header: (@Composable () -> Unit)? = null,
 ) {
     val lists by viewModel.lists.collectAsStateWithLifecycle()
     val inboxId = lists.firstOrNull { it.isInbox }?.id
@@ -446,6 +463,7 @@ private fun TaskLazyList(
     }
 
     LazyColumn(state = listState, modifier = Modifier.fillMaxSize()) {
+        if (header != null) item(key = "header") { Column { header() } }
         items(shown, key = { it.id }) { task ->
             val dragging = reorder.draggingKey == task.id
             Box(
@@ -681,6 +699,7 @@ private fun ListMenu(
             text = {
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     LIST_COLORS.forEach { hex ->
+                        val name = colorName(hex)
                         Box(
                             modifier = Modifier
                                 .size(28.dp)
@@ -688,7 +707,8 @@ private fun ListMenu(
                                 .clickable {
                                     onSetColor(hex)
                                     colorOpen = false
-                                },
+                                }
+                                .semantics { contentDescription = name },
                         )
                     }
                 }

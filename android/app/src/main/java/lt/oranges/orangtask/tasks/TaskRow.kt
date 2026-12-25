@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -50,6 +51,9 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.input.pointer.positionChange
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -328,6 +332,7 @@ fun TaskCheckbox(
     enabled: Boolean = true,
     color: String? = null,
 ) {
+    val label = tr(R.string.complete)
     Box(
         contentAlignment = Alignment.Center,
         modifier = Modifier
@@ -337,7 +342,8 @@ fun TaskCheckbox(
                 else Modifier.border(2.dp, parseHexColor(color, if (isDarkTheme()) Ink400 else Color(0xFF9CA3AF)), CircleShape)
             )
             .alpha(if (enabled) 1f else 0.4f)
-            .clickable(enabled = enabled, onClick = onClick),
+            .toggleable(value = done, enabled = enabled, role = Role.Checkbox) { onClick() }
+            .semantics { contentDescription = label },
     ) {
         if (done) {
             Icon(

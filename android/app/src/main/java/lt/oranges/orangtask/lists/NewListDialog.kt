@@ -56,6 +56,8 @@ import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.delay
@@ -69,6 +71,7 @@ import lt.oranges.orangtask.ui.components.LIST_ICONS
 import lt.oranges.orangtask.ui.components.OrangTextField
 import lt.oranges.orangtask.ui.components.isDarkTheme
 import lt.oranges.orangtask.ui.components.listIconFor
+import lt.oranges.orangtask.ui.components.colorName
 import lt.oranges.orangtask.ui.components.parseHexColor
 import lt.oranges.orangtask.ui.components.rememberHaptics
 import lt.oranges.orangtask.ui.theme.Ink700
@@ -261,6 +264,7 @@ fun NewListDialog(
                         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                             LIST_COLORS.forEach { hex ->
                                 val selected = hex == color
+                                val name = colorName(hex)
                                 Box(
                                     contentAlignment = Alignment.Center,
                                     modifier = Modifier
@@ -272,7 +276,8 @@ fun NewListDialog(
                                         .clickable {
                                             haptics.tap()
                                             color = hex
-                                        },
+                                        }
+                                        .semantics { contentDescription = name },
                                 ) {
                                     Box(Modifier.size(24.dp).background(parseHexColor(hex, Orange500), CircleShape))
                                 }

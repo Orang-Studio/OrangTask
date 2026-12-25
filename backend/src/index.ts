@@ -140,5 +140,7 @@ console.log(`OrangTask backend running on http://localhost:${PORT}`)
 export default {
   port: PORT,
   fetch: app.fetch,
+  // a big import answers late, the default of 10 seconds would cut it off
+  idleTimeout: 120,
   websocket,
 }

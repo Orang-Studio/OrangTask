@@ -407,7 +407,7 @@
     <string name="unlock">Desbloquear</string>
     <string name="unlock_your_tasks">Desbloquea tus tareas</string>
     <string name="upcoming">Próximas</string>
-    <string name="upcoming_empty_description">No hay nada programado para los próximos 7 días.</string>
+    <string name="upcoming_empty_description">Aquí verás las tareas con fecha.</string>
     <string name="use_different_email">Usar otro correo</string>
     <string name="use_password_instead">Usar contraseña</string>
     <string name="valid_email_error">Escribe un correo válido</string>
@@ -486,6 +486,7 @@
     <string name="import_json">Importar JSON</string>
     <string name="import_done">Tareas importadas: %1$d, listas: %2$d</string>
     <string name="import_invalid">Este archivo no es una exportación de OrangTask</string>
+    <string name="import_too_big">Este archivo es demasiado grande para importarlo</string>
     <string name="auto_backup">Copias automáticas</string>
     <string name="auto_backup_description">Guarda la exportación JSON en la carpeta que elijas y conserva los últimos %1$d archivos.</string>
     <string name="auto_backup_off">No</string>
@@ -497,4 +498,12 @@
     <string name="alarm_volume">Volumen de alarma</string>
     <string name="sound_and_vibration">Sonido y vibración</string>
     <string name="alarm_reminder_channel">Recordatorios exactos con volumen de alarma</string>
+    <string name="color_orange">Naranja</string>
+    <string name="color_red">Rojo</string>
+    <string name="color_yellow">Amarillo</string>
+    <string name="color_green">Verde</string>
+    <string name="color_blue">Azul</string>
+    <string name="color_purple">Violeta</string>
+    <string name="color_pink">Rosa</string>
+    <string name="color_gray">Gris</string>
 </resources>

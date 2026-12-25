@@ -41,7 +41,7 @@ object AppNotifications {
     fun ensureChannel(context: Context) {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return
         val mgr = context.getSystemService(NotificationManager::class.java) ?: return
-        if (mgr.getNotificationChannel(CHANNEL_ID) != null) return
+        // an existing channel only takes the new name, so it follows the app language
         mgr.createNotificationChannel(
             NotificationChannel(
                 CHANNEL_ID,
@@ -71,7 +71,6 @@ object AppNotifications {
         val loud = alarmVolume(context)
         val id = if (loud) LOUD_CHANNEL_ID else REMINDER_CHANNEL_ID
         val mgr = context.getSystemService(NotificationManager::class.java) ?: return id
-        if (mgr.getNotificationChannel(id) != null) return id
         mgr.createNotificationChannel(
             NotificationChannel(
                 id,
