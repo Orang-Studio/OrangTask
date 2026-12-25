@@ -56,6 +56,7 @@ const ICONS = {
 } as const satisfies Record<string, string>
 
 type IconKey = keyof typeof ICONS
+export const LIST_ICONS = Object.keys(ICONS) as [IconKey, ...IconKey[]]
 
 // jev latest follows TypeSafes newest release pin it with JEV_MODEL
 const MODEL = process.env.JEV_MODEL || 'jev-latest'

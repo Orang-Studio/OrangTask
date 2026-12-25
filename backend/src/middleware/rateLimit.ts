@@ -22,12 +22,22 @@ export function clientIp(c: Context): string {
 }
 
 const INCR_WITH_TTL = `
-local c = redis.call('INCR', KEYS[1])
+local c = redis.call('INCRBY', KEYS[1], ARGV[2] or 1)
 if redis.call('TTL', KEYS[1]) < 0 then
   redis.call('EXPIRE', KEYS[1], ARGV[1])
 end
 return c
 `
+
+// for work that costs more than one request, open when redis is down
+export async function withinBudget(key: string, cost: number, max: number, windowSec: number): Promise<boolean> {
+  try {
+    return (await redis.eval(INCR_WITH_TTL, 1, key, String(windowSec), String(cost)) as number) <= max
+  } catch (err) {
+    console.error('Rate limiter unavailable, allowing work:', err)
+    return true
+  }
+}
 
 export function rateLimit({ windowMs, max, keyPrefix = 'rl', key: keyOf = clientIp }: RateLimitOptions) {
   const windowSec = Math.max(1, Math.floor(windowMs / 1000))
