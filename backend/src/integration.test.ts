@@ -136,6 +136,21 @@ suite('recurrence', () => {
   })
 })
 
+suite('completing twice', () => {
+  test('a request sent again does not skip a date', async () => {
+    const { api } = await demo()
+    const day = (n: number) => new Date(Date.UTC(2030, 0, n, 9)).toISOString()
+    const { data } = await api('/tasks', 'POST', { title: 'pills', recurrence_rule: 'FREQ=DAILY', due_date: day(1) })
+    const complete = async (due: string) => (await api(`/tasks/${data.task.id}/complete?due=${encodeURIComponent(due)}`, 'POST')).data
+    expect((await complete(day(1))).task.due_date).toBe(day(2))
+    const again = await complete(day(1))
+    expect([again.rolled, again.task.due_date]).toEqual([false, day(2)])
+    expect((await complete(day(2))).task.due_date).toBe(day(3))
+    // older apps send no date
+    expect((await api(`/tasks/${data.task.id}/complete`, 'POST')).data.task.due_date).toBe(day(4))
+  })
+})
+
 suite('one date of a repeating task', () => {
   const start = async (body: Json, timezone?: string) => {
     const { api } = await demo('en', timezone)

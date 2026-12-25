@@ -574,6 +574,12 @@ app.post('/:id/complete', async (c) => {
   if (!task) return c.json({ error: 'Not found' }, 404)
   if (task.my_role === 'viewer') return c.json({ error: 'Viewers cannot complete tasks' }, 403)
 
+  // the date a repeat had for the sender, a request sent twice must not skip one
+  const due = c.req.query('due')
+  const invalid = dateField(due, 'due')
+  if (invalid) return c.json({ error: invalid }, 400)
+  if (due && task.recurrence_rule && new Date(due).getTime() !== task.due_date?.getTime()) return c.json({ task, rolled: false })
+
   const { task: updated, rolled } = await finishTask(task, userId)
 
   const [list] = await sql`SELECT * FROM lists WHERE id = ${task.list_id}`

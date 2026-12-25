@@ -269,7 +269,7 @@ export function UpcomingPage() {
       <TaskItem
         task={task}
         selected={selectedTask?.id === task.id}
-        onToggleComplete={(tk) => completeTask.mutate({ id: tk.id, complete: tk.status !== 'done' })}
+        onToggleComplete={(tk) => completeTask.mutate({ task: tk, complete: tk.status !== 'done' })}
         onDelete={(tk) => {
           haptics.error()
           deleteTask.mutate(tk)

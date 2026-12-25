@@ -41,7 +41,9 @@ interface OrangApi {
     suspend fun deleteTask(@Path("id") id: String, @Tag session: SessionRequest? = null): OkResponse
 
     @POST("api/tasks/{id}/complete")
-    suspend fun completeTask(@Path("id") id: String, @Tag session: SessionRequest? = null): TaskResponse
+    suspend fun completeTask(
+        @Path("id") id: String, @Query("due") due: String? = null, @Tag session: SessionRequest? = null,
+    ): TaskResponse
 
     @POST("api/tasks/{id}/uncomplete")
     suspend fun uncompleteTask(@Path("id") id: String, @Tag session: SessionRequest? = null): TaskResponse

@@ -242,7 +242,7 @@ export function TaskDetail({ task, onClose, onUpdate, onDelete }: Props) {
           disabled={!canEdit}
           onClick={() => {
             haptics.tap()
-            completeTask.mutate({ id: task.id, complete: task.status !== 'done' })
+            completeTask.mutate({ task, complete: task.status !== 'done' })
           }}
           className={`flex items-center gap-2 text-sm font-bold uppercase tracking-wide px-3 h-9 transition-colors disabled:opacity-40
             ${task.status === 'done' ? 'bg-orange-500 text-white' : 'border border-gray-300 dark:border-ink-500'}`}
@@ -519,7 +519,7 @@ export function TaskDetail({ task, onClose, onUpdate, onDelete }: Props) {
                   {() => (
                     <SubtaskRow
                       subtask={st}
-                      onToggle={() => completeTask.mutate({ id: st.id, complete: st.status !== 'done' })}
+                      onToggle={() => completeTask.mutate({ task: st, complete: st.status !== 'done' })}
                       onRename={(next) => updateTask.mutate({ id: st.id, title: next })}
                       onDelete={() => deleteTask.mutate(st)}
                     />

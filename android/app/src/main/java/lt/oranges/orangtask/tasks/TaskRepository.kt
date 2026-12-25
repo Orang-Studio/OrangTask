@@ -24,6 +24,7 @@ import lt.oranges.orangtask.core.network.SessionRequest
 import lt.oranges.orangtask.core.network.fetchAllPages
 import lt.oranges.orangtask.core.sync.OfflineQueue
 import java.io.IOException
+import java.net.URLEncoder
 import java.time.Duration
 import java.time.Instant
 import java.time.ZoneId
@@ -125,6 +126,7 @@ class TaskRepository @Inject constructor(
             priority = priority,
             parentId = parentId,
             recurrenceRule = recurrenceRule,
+            clientKey = UUID.randomUUID().toString(),
         )
         val entity = try {
             api.createTask(request, SessionRequest(revision)).task.toEntity()
@@ -197,11 +199,14 @@ class TaskRepository @Inject constructor(
             )
             if (before.done != complete) listDao.adjustTaskCount(before.listId, if (complete) -1 else +1, if (complete) +1 else -1)
         }
-        val path = "api/tasks/$id/${if (complete) "complete" else "uncomplete"}"
+        // the date keeps a repeat from moving twice when an answer got lost
+        val due = before.dueDate.takeIf { complete && before.recurrenceRule != null }
+        val path = "api/tasks/$id/" + (if (complete) "complete" else "uncomplete") +
+            due?.let { "?due=" + URLEncoder.encode(it, "UTF-8") }.orEmpty()
         if (queued) return offlineQueue.enqueue("POST", path, expectedRevision = revision)
         try {
             val tag = SessionRequest(revision)
-            val dto = (if (complete) api.completeTask(id, tag) else api.uncompleteTask(id, tag)).task
+            val dto = (if (complete) api.completeTask(id, due, tag) else api.uncompleteTask(id, tag)).task
             session.write(revision) {
                 taskDao.upsert(dto.toEntity(taskDao.getById(id)))
                 // a repeating task stays open on its next date

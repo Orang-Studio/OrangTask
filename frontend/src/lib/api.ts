@@ -100,6 +100,10 @@ export async function fetchAllPages<T>(
   return all
 }
 
+// the date keeps a repeat from moving twice when an answer got lost
+export const completePath = (task: Pick<Task, 'id'> & Partial<Task>) =>
+  `/tasks/${task.id}/complete${task.recurrence_rule && task.due_date ? `?due=${encodeURIComponent(task.due_date)}` : ''}`
+
 export const api = {
   get: <T>(path: string) => request<T>(path),
   post: <T>(path: string, body?: unknown) =>
