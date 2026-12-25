@@ -156,6 +156,7 @@ export interface Task {
   assignee_avatar?: string | null
   title: string
   notes?: string | null
+  color?: string | null
   priority: 'none' | 'low' | 'medium' | 'high'
   status: 'todo' | 'in_progress' | 'done'
   due_date?: string | null

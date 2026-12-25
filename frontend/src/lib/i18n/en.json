@@ -576,5 +576,13 @@
   "connect.signedInAs": "Signed in as {name}",
   "connect.warning": "Only allow this if you just started it yourself. You can disconnect it any time in Settings → Integrations.",
   "connect.allow": "Allow",
-  "connect.failed": "This request has expired. Start again from the app."
+  "connect.failed": "This request has expired. Start again from the app.",
+  "upcoming.calendarView": "Calendar",
+  "upcoming.listView": "List",
+  "upcoming.listEmpty": "No tasks with a date",
+  "repeat.scopeTitle": "Change repeating task",
+  "repeat.scopeThis": "Only this one",
+  "repeat.scopeLater": "This and later",
+  "taskDetail.dueDate": "Due date",
+  "taskDetail.noColor": "No color"
 }

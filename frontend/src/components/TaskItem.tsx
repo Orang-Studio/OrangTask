@@ -124,7 +124,7 @@ export function TaskItem({ task, onToggleComplete, onDelete, onOpen, selected, d
           aria-label={done ? t('taskItem.markIncomplete' as MessageKey) : t('taskItem.markComplete' as MessageKey)}
           className={`flex-shrink-0 w-6 h-6 rounded-full border-2 flex items-center justify-center transition-all disabled:opacity-40 disabled:cursor-not-allowed
             ${done ? 'bg-orange-500 border-orange-500 animate-scale-check' : 'border-gray-400 dark:border-ink-400 hover:border-orange-500'}`}
-          style={{ minWidth: 24, minHeight: 24 }}
+          style={{ minWidth: 24, minHeight: 24, borderColor: (!done && task.color) || undefined }}
         >
           {done && <Check size={14} className="text-white" strokeWidth={3} />}
         </button>

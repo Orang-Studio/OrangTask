@@ -576,5 +576,13 @@
   "connect.signedInAs": "Prisijungta kaip {name}",
   "connect.warning": "Leiskite tik jei ką tik patys tai pradėjote. Atjungti galite bet kada: Nustatymai → Integracijos.",
   "connect.allow": "Leisti",
-  "connect.failed": "Užklausa nebegalioja. Pradėkite iš naujo programėlėje."
+  "connect.failed": "Užklausa nebegalioja. Pradėkite iš naujo programėlėje.",
+  "upcoming.calendarView": "Kalendorius",
+  "upcoming.listView": "Sąrašas",
+  "upcoming.listEmpty": "Nėra užduočių su data",
+  "repeat.scopeTitle": "Keisti kartojamą užduotį",
+  "repeat.scopeThis": "Tik šią",
+  "repeat.scopeLater": "Šią ir vėlesnes",
+  "taskDetail.dueDate": "Terminas",
+  "taskDetail.noColor": "Be spalvos"
 }
