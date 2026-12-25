@@ -36,6 +36,12 @@ suite('ids', () => {
     expect((await api('/lists/eea24838', 'PATCH', { name: 'x' })).status).toBe(404)
     expect((await api('/tasks?listId=eea24838')).status).toBe(404)
   })
+
+  test('a zero byte is refused', async () => {
+    const { api } = await demo()
+    expect((await api('/tasks/%00/complete', 'POST')).status).toBe(400)
+    expect((await api('/tasks', 'POST', { title: 'a\u0000b' })).status).toBe(400)
+  })
 })
 
 suite('task colour', () => {
@@ -344,6 +350,14 @@ suite('incoming webhook', () => {
   })
 })
 
+describe.skipIf(!process.env.TEST_DATABASE_URL)('speed', () => {
+  test('finding subtasks never reads the whole table', async () => {
+    const db = new Bun.SQL(process.env.TEST_DATABASE_URL!)
+    expect(await db`SELECT 1 FROM pg_indexes WHERE tablename = 'tasks' AND indexdef LIKE '%(parent_id)'`).toHaveLength(1)
+    await db.end()
+  })
+})
+
 suite('api keys', () => {
   test('the example in settings works', async () => {
     const { api } = await demo()
@@ -352,5 +366,16 @@ suite('api keys', () => {
     expect(res.status).toBe(200)
     expect((await res.json() as Json).tasks.length).toBeGreaterThan(0)
     expect((await api('/tasks?smart=nope')).status).toBe(400)
+  })
+
+  test('a repeat without a date starts on the clock of the user', async () => {
+    const { api } = await demo('en', 'Pacific/Honolulu')
+    const { data } = await api('/api-keys', 'POST', { name: 'script' })
+    const res = await fetch(`${BASE}/api/tasks`, {
+      method: 'POST', headers: { Authorization: `Bearer ${data.key.raw_key}`, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ title: 'water', recurrence_rule: 'FREQ=DAILY' }),
+    })
+    // 23:59 in Honolulu
+    expect((await res.json() as Json).task.due_date.slice(11, 16)).toBe('09:59')
   })
 })

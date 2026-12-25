@@ -9,7 +9,7 @@ async function authenticateApiKey(c: Context<AppEnv>, token: string): Promise<bo
   const legacyHash = legacyHashApiKey(token)
 
   const [row] = await sql`
-    SELECT k.id as key_id, k.key_hash, u.id as uid, u.email, u.name, u.avatar_url, u.email_verified_at
+    SELECT k.id as key_id, k.key_hash, u.id as uid, u.email, u.name, u.avatar_url, u.timezone
     FROM api_keys k
     JOIN users u ON u.id = k.user_id
     WHERE k.key_hash IN (${keyHash}, ${legacyHash})
@@ -26,7 +26,7 @@ async function authenticateApiKey(c: Context<AppEnv>, token: string): Promise<bo
 
   c.set('viaApiKey', true)
   c.set('userId', row.uid)
-  c.set('user', { id: row.uid, email: row.email, name: row.name, avatar_url: row.avatar_url })
+  c.set('user', { id: row.uid, email: row.email, name: row.name, avatar_url: row.avatar_url, timezone: row.timezone })
   return true
 }
 
