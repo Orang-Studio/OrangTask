@@ -363,6 +363,7 @@ private fun TaskLazyList(
                     task = task,
                     showListName = showListName && task.listId != inboxId,
                     onToggleComplete = { viewModel.toggleComplete(task) },
+                    onSwipeComplete = { viewModel.completeWithUndo(task) },
                     onDelete = { viewModel.deleteTask(task) },
                     onOpen = { viewModel.openTask(task) },
                     canEdit = viewModel.canEditList(task.listId),

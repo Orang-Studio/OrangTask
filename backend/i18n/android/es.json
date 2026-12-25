@@ -1,7 +1,7 @@
 {
   "code": "es",
   "endonym": "Español",
-  "rev": "2f6f2fd14e70ccdb723f576fbdbb007bdf814799",
+  "rev": "6942cbc3675aa3402179db97ff85aef7ee2ea401",
   "strings": {
     "about_title": "Acerca de",
     "about_version": "OrangTask versión %1$s",
@@ -53,6 +53,7 @@
     "continue_with_google": "Continuar con Google",
     "copy_key": "Copiar clave",
     "copy_url": "Copiar URL",
+    "could_not_complete_task": "No se ha podido completar la tarea",
     "could_not_delete_task": "No se ha podido eliminar la tarea",
     "could_not_read_keep_zip": "No se ha podido leer ese archivo. Elige el .zip de Google Takeout (sin descomprimirlo).",
     "create": "Crear",
@@ -365,6 +366,7 @@
     "tag": "Etiqueta",
     "task_assigned_description": "Cuando alguien te asigna una tarea",
     "task_assigned_label": "Tarea asignada",
+    "task_completed": "Se ha completado \"%1$s\"",
     "task_completed_description": "Cuando un colaborador completa una tarea compartida",
     "task_completed_label": "Tarea completada",
     "task_deleted": "Se ha eliminado \"%1$s\"",

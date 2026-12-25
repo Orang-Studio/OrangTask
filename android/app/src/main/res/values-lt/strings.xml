@@ -46,6 +46,7 @@
     <string name="continue_with_google">Tęsti su „Google“</string>
     <string name="copy_key">Kopijuoti raktą</string>
     <string name="copy_url">Kopijuoti URL</string>
+    <string name="could_not_complete_task">Nepavyko atlikti užduoties</string>
     <string name="could_not_delete_task">Nepavyko ištrinti užduoties</string>
     <string name="could_not_read_keep_zip">Nepavyko perskaityti failo. Pasirinkite iš „Google Takeout“ gautą .zip failą (jo neišskleiskite).</string>
     <string name="create">Sukurti</string>
@@ -402,6 +403,7 @@
     </plurals>
     <string name="task_due_soon_description">Likus 1 valandai iki užduoties termino</string>
     <string name="task_due_soon_label">Artėja užduoties terminas</string>
+    <string name="task_completed">Atlikta „%1$s“</string>
     <string name="task_deleted">Ištrinta „%1$s“</string>
     <string name="teammate_email_placeholder">komandos.narys@example.com</string>
     <string name="theme">Tema</string>

@@ -46,6 +46,7 @@
     <string name="continue_with_google">Continue with Google</string>
     <string name="copy_key">Copy key</string>
     <string name="copy_url">Copy URL</string>
+    <string name="could_not_complete_task">Could not complete task</string>
     <string name="could_not_delete_task">Could not delete task</string>
     <string name="could_not_read_keep_zip">Could not read that file. Select the .zip from Google Takeout (don\'t unzip it).</string>
     <string name="create">Create</string>
@@ -376,6 +377,7 @@
     </plurals>
     <string name="task_due_soon_description">1 hour before a task is due</string>
     <string name="task_due_soon_label">Task due soon</string>
+    <string name="task_completed">Completed \"%1$s\"</string>
     <string name="task_deleted">Deleted \"%1$s\"</string>
     <string name="teammate_email_placeholder">teammate@example.com</string>
     <string name="theme">Theme</string>

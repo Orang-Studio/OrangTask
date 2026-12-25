@@ -2,12 +2,12 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { ApiError, api, fetchAllPages, Task } from '../lib/api'
 import { requireListEdit, requireTaskEdit } from '../lib/taskAccess'
 import { useOfflineStore } from '../stores/offline'
-import { usePendingTaskDeletionIds, useUndoableDeleteTask } from '../components/UndoableTaskDelete'
+import { useUndoableTaskActions } from '../components/UndoableTaskDelete'
 
 export type SmartView = 'today' | 'week' | 'overdue' | 'all' | 'assigned'
 
 export function useTasks(opts: { listId?: string; smart?: SmartView; parentId?: string }) {
-  const pendingDeletionIds = usePendingTaskDeletionIds()
+  const { applyPending } = useUndoableTaskActions()
   const params = new URLSearchParams()
   if (opts.listId) params.set('listId', opts.listId)
   if (opts.smart) params.set('smart', opts.smart)
@@ -16,19 +16,19 @@ export function useTasks(opts: { listId?: string; smart?: SmartView; parentId?: 
   return useQuery({
     queryKey: ['tasks', opts],
     queryFn: () => fetchAllPages<Task>('/tasks', 'tasks', params),
-    select: (tasks) => tasks.filter((task) => !pendingDeletionIds.has(task.id)),
+    select: (tasks) => applyPending(tasks, opts.smart),
   })
 }
 
 export function useCalendarTasks(from: Date, to: Date) {
-  const pendingDeletionIds = usePendingTaskDeletionIds()
+  const { applyPending } = useUndoableTaskActions()
   const range = { smart: 'calendar', from: from.toISOString(), to: to.toISOString() }
 
   return useQuery({
     // under tasks so every task mutation refreshes the calendar too
     queryKey: ['tasks', range],
     queryFn: () => fetchAllPages<Task>('/tasks', 'tasks', new URLSearchParams(range)),
-    select: (tasks) => tasks.filter((task) => !pendingDeletionIds.has(task.id)),
+    select: (tasks) => applyPending(tasks),
     placeholderData: (previous) => previous,
   })
 }
@@ -82,7 +82,8 @@ export function useUpdateTask() {
 
 export function useCompleteTask() {
   const qc = useQueryClient()
-  return useMutation({
+  const { undoComplete } = useUndoableTaskActions()
+  const mutation = useMutation({
     mutationFn: ({ id, complete }: { id: string; complete: boolean }) => {
       requireTaskEdit(qc, id)
       return api.post<{ task: Task }>(`/tasks/${id}/${complete ? 'complete' : 'uncomplete'}`)
@@ -115,10 +116,16 @@ export function useCompleteTask() {
       qc.invalidateQueries({ queryKey: ['lists'] })
     },
   })
+  type Change = Parameters<typeof mutation.mutate>[0]
+  return {
+    mutate: (change: Change) => {
+      if (!undoComplete(change.id)) mutation.mutate(change)
+    },
+  }
 }
 
 export function useDeleteTask() {
-  return useUndoableDeleteTask()
+  return { mutate: useUndoableTaskActions().mutate }
 }
 
 export function useReorderTasks() {

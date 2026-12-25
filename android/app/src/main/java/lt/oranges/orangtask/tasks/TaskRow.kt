@@ -1,42 +1,61 @@
 package lt.oranges.orangtask.tasks
 
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.animate
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.gestures.awaitTouchSlopOrCancellation
+import androidx.compose.foundation.gestures.horizontalDrag
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.outlined.AccountTree
-import androidx.compose.material.icons.outlined.Notifications
 import androidx.compose.material.icons.outlined.CheckCircle
 import androidx.compose.material.icons.outlined.Delete
-import androidx.compose.material.icons.filled.Check
-import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material.icons.outlined.Notifications
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.SwipeToDismissBox
-import androidx.compose.material3.SwipeToDismissBoxValue
 import androidx.compose.material3.Text
-import androidx.compose.material3.rememberSwipeToDismissBoxState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.derivedStateOf
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.AbsoluteAlignment
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.input.pointer.positionChange
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.launch
 import lt.oranges.orangtask.R
 import lt.oranges.orangtask.core.i18n.tr
 import lt.oranges.orangtask.core.db.TaskEntity
@@ -50,69 +69,114 @@ import lt.oranges.orangtask.ui.theme.Ink400
 import lt.oranges.orangtask.ui.theme.Ink700
 import lt.oranges.orangtask.ui.theme.Ink800
 import lt.oranges.orangtask.ui.theme.Orange500
+import kotlin.math.abs
+import kotlin.math.sign
 
-@OptIn(ExperimentalMaterial3Api::class)
+enum class SwipeAction { COMPLETE, DELETE }
+
+// slanted moves belong to the scroll, only a clearly sideways one swipes
+internal fun startsSwipe(move: Offset): Boolean = abs(move.x) >= 2 * abs(move.y)
+
+internal fun swipeAction(offsetX: Float, rowWidth: Int, done: Boolean): SwipeAction? = when {
+    rowWidth <= 0 || abs(offsetX) < rowWidth * 0.5f -> null
+    offsetX < 0 -> SwipeAction.DELETE
+    done -> null
+    else -> SwipeAction.COMPLETE
+}
+
 @Composable
 fun TaskRow(
     task: TaskEntity,
     showListName: Boolean,
     canEdit: Boolean,
     onToggleComplete: () -> Unit,
+    onSwipeComplete: () -> Unit,
     onDelete: () -> Unit,
     onOpen: () -> Unit,
 ) {
     val haptics = rememberHaptics()
+    val scope = rememberCoroutineScope()
+    val done by rememberUpdatedState(task.done)
+    val complete by rememberUpdatedState(onSwipeComplete)
+    val delete by rememberUpdatedState(onDelete)
+    var offset by remember { mutableFloatStateOf(0f) }
+    var width by remember { mutableIntStateOf(0) }
+    val armed by remember { derivedStateOf { swipeAction(offset, width, done) } }
+    val side by remember { derivedStateOf { sign(offset) } }
 
-    val dismissState = rememberSwipeToDismissBoxState(
-        confirmValueChange = { value ->
-            if (!canEdit) false else when (value) {
-                SwipeToDismissBoxValue.StartToEnd -> {
+    val swipe = if (!canEdit) Modifier else Modifier.pointerInput(Unit) {
+        var settling: Job? = null
+        awaitEachGesture {
+            // the first pass, so a touch that stops a moving list is seen as taken
+            val down = awaitFirstDown(pass = PointerEventPass.Initial)
+            // the click handler takes the same down later on, so let it finish
+            awaitPointerEvent(PointerEventPass.Final)
+            var scrolls = false
+            val start = awaitTouchSlopOrCancellation(down.id) { change, _ ->
+                if (!scrolls && startsSwipe(change.position - down.position)) change.consume() else scrolls = true
+            } ?: return@awaitEachGesture
+
+            settling?.cancel()
+            var acts = false
+            val lifted = horizontalDrag(start.id) { change ->
+                offset = (offset + change.positionChange().x).coerceIn(-size.width.toFloat(), if (done) 0f else size.width.toFloat())
+                change.consume()
+                val now = swipeAction(offset, size.width, done) != null
+                if (now && !acts) haptics.tap()
+                acts = now
+            }
+            val action = if (lifted) swipeAction(offset, size.width, done) else null
+            settling = scope.launch {
+                animate(offset, if (action == SwipeAction.DELETE) -size.width.toFloat() else 0f) { value, _ -> offset = value }
+            }
+            when (action) {
+                SwipeAction.COMPLETE -> {
                     haptics.success()
-                    onToggleComplete()
-                    false
+                    complete()
                 }
-                SwipeToDismissBoxValue.EndToStart -> {
+                SwipeAction.DELETE -> {
                     haptics.error()
-                    onDelete()
-                    true
+                    delete()
                 }
-                else -> false
+                null -> Unit
             }
-        },
+        }
+    }
 
-        positionalThreshold = { totalDistance -> totalDistance * 0.5f },
-    )
-
-    SwipeToDismissBox(
-        state = dismissState,
-        enableDismissFromStartToEnd = canEdit && !task.done,
-        enableDismissFromEndToStart = canEdit,
-        backgroundContent = {
-            val (color, icon, alignment) = when (dismissState.dismissDirection) {
-                SwipeToDismissBoxValue.StartToEnd ->
-                    Triple(Orange500, Icons.Outlined.CheckCircle, Alignment.CenterStart)
-                SwipeToDismissBoxValue.EndToStart ->
-                    Triple(Color(0xFFDC2626), Icons.Outlined.Delete, Alignment.CenterEnd)
-                else -> Triple(Color.Transparent, null, Alignment.Center)
-            }
+    Box(modifier = swipe.onSizeChanged { width = it.width }) {
+        if (side != 0f) {
+            val deleting = side < 0
+            val color by animateColorAsState(
+                when (armed) {
+                    SwipeAction.COMPLETE -> Orange500
+                    SwipeAction.DELETE -> Color(0xFFDC2626)
+                    null -> if (isDarkTheme()) Ink700 else Color(0xFFE5E7EB)
+                },
+                tween(150),
+            )
             Box(
-                contentAlignment = alignment,
-                modifier = Modifier.fillMaxSize().background(color).padding(horizontal = 20.dp),
+                contentAlignment = if (deleting) AbsoluteAlignment.CenterRight else AbsoluteAlignment.CenterLeft,
+                modifier = Modifier.matchParentSize().background(color).padding(horizontal = 20.dp),
             ) {
-                if (icon != null) Icon(icon, contentDescription = null, tint = Color.White)
+                Icon(
+                    if (deleting) Icons.Outlined.Delete else Icons.Outlined.CheckCircle,
+                    contentDescription = null,
+                    tint = if (armed != null) Color.White else MaterialTheme.colorScheme.onSurfaceVariant,
+                )
             }
-        },
-    ) {
-        TaskRowContent(
-            task = task,
-            showListName = showListName,
-            canEdit = canEdit,
-            onToggleComplete = {
-                if (task.done) haptics.tap() else haptics.success()
-                onToggleComplete()
-            },
-            onOpen = onOpen,
-        )
+        }
+        Box(modifier = Modifier.graphicsLayer { translationX = offset }) {
+            TaskRowContent(
+                task = task,
+                showListName = showListName,
+                canEdit = canEdit,
+                onToggleComplete = {
+                    if (task.done) haptics.tap() else haptics.success()
+                    onToggleComplete()
+                },
+                onOpen = onOpen,
+            )
+        }
     }
 }
 

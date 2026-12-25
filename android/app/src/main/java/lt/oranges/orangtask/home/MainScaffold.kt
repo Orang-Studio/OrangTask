@@ -1,6 +1,7 @@
 package lt.oranges.orangtask.home
 
 import android.Manifest
+import android.app.Activity
 import android.content.pm.PackageManager
 import android.os.Build
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -60,6 +61,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.ViewModel
+import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.LifecycleStartEffect
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.navigation.NavGraph.Companion.findStartDestination
@@ -71,6 +73,7 @@ import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.flow.collectLatest
 import lt.oranges.orangtask.R
 import lt.oranges.orangtask.core.i18n.AppStrings
 import lt.oranges.orangtask.core.network.UserDto
@@ -140,17 +143,29 @@ fun MainScaffold(user: UserDto?, onLogout: () -> Unit, onUserChanged: () -> Unit
     }
 
     val context = LocalContext.current
+    // stop can come too late when the app is swiped away
+    LifecycleResumeEffect(context) {
+        onPauseOrDispose {
+            // turning the phone also pauses the screen
+            if ((context as? Activity)?.isChangingConfigurations != true) taskDeleteViewModel.commitAll()
+        }
+    }
     LaunchedEffect(taskDeleteViewModel, context) {
-        taskDeleteViewModel.notices.collect { deletion ->
+        taskDeleteViewModel.next.collectLatest { action ->
+            if (action == null) return@collectLatest
             val result = snackbar.showSnackbar(
-                message = AppStrings.get(context, R.string.task_deleted, deletion.title),
+                message = AppStrings.get(
+                    context,
+                    if (action.complete) R.string.task_completed else R.string.task_deleted,
+                    action.task.title,
+                ),
                 actionLabel = AppStrings.get(context, R.string.undo),
                 duration = SnackbarDuration.Short,
             )
             if (result == SnackbarResult.ActionPerformed) {
-                taskDeleteViewModel.undo(deletion.taskId)
+                taskDeleteViewModel.undo(action)
             } else {
-                taskDeleteViewModel.commit(deletion.taskId)
+                taskDeleteViewModel.commit(action)
             }
         }
     }

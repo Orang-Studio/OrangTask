@@ -1,7 +1,7 @@
 {
   "code": "en",
   "endonym": "English",
-  "rev": "c1c546f3c8da7d19629466d382cd53c732dce7f6",
+  "rev": "c3dd5e30efbb0f549fd8928c2b20f50bfa363b77",
   "strings": {
     "about_title": "About",
     "about_version": "OrangTask version %1$s",
@@ -53,6 +53,7 @@
     "continue_with_google": "Continue with Google",
     "copy_key": "Copy key",
     "copy_url": "Copy URL",
+    "could_not_complete_task": "Could not complete task",
     "could_not_delete_task": "Could not delete task",
     "could_not_read_keep_zip": "Could not read that file. Select the .zip from Google Takeout (don't unzip it).",
     "create": "Create",
@@ -365,6 +366,7 @@
     "tag": "Tag",
     "task_assigned_description": "When someone assigns you a task",
     "task_assigned_label": "Task assigned",
+    "task_completed": "Completed \"%1$s\"",
     "task_completed_description": "When a collaborator completes a shared task",
     "task_completed_label": "Task completed",
     "task_deleted": "Deleted \"%1$s\"",
