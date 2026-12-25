@@ -61,12 +61,21 @@ const slimTask = (t) => ({
   notes: t.notes ? String(t.notes).slice(0, 300) : undefined,
 })
 
-const server = new McpServer({ name: 'orangtask', version: '0.3.0' })
+const READ = { readOnlyHint: true, destructiveHint: false, openWorldHint: false }
+const ADD = { readOnlyHint: false, destructiveHint: false, openWorldHint: false }
+const CHANGE = { readOnlyHint: false, destructiveHint: true, openWorldHint: false }
+
+const DATE = 'ISO 8601 with an offset, like 2027-03-14T09:00:00-03:00, without one it is read as UTC'
+const REPEAT = 'RRULE like FREQ=WEEKLY;BYDAY=MO,TH, the last day of each month is FREQ=MONTHLY;BYMONTHDAY=-1'
+const CLIENT_KEY = z.string().min(8).max(120).optional().describe('any new text per request, send the same one on a retry so nothing is added twice')
+
+const server = new McpServer({ name: 'orangtask', version: '0.4.0' })
 
 server.registerTool(
   'list_tasks',
   {
     title: 'List tasks',
+    annotations: READ,
     description:
       'Read tasks from a smart view (today, week, overdue, assigned, all) or from one list by id. ' +
       'Defaults to the today view.',
@@ -86,6 +95,7 @@ server.registerTool(
   'list_subtasks',
   {
     title: 'List subtasks',
+    annotations: READ,
     description:
       'Read the subtasks nested under one parent task. Both ids come from list_tasks or search_tasks output. ' +
       'The other task tools only ever return top level tasks, so use this on any task whose subtask_count is above zero.',
@@ -105,6 +115,7 @@ server.registerTool(
   'search_tasks',
   {
     title: 'Search tasks',
+    annotations: READ,
     description: 'Full text and substring search across task titles and notes, needs at least 2 characters.',
     inputSchema: { query: z.string().min(2) },
   },
@@ -115,9 +126,36 @@ server.registerTool(
 )
 
 server.registerTool(
+  'get_task',
+  {
+    title: 'Get task',
+    annotations: READ,
+    description: 'One task with its full notes.',
+    inputSchema: { id: z.string() },
+  },
+  wrap(async ({ id }) => {
+    const { task } = await api(`/tasks/${encodeURIComponent(id)}`)
+    return { ...slimTask(task), start_date: task.start_date, parent_id: task.parent_id, notes: task.notes }
+  })
+)
+
+server.registerTool(
+  'move_task',
+  {
+    title: 'Move task to a list',
+    annotations: CHANGE,
+    description: 'Move a task and its subtasks to another list. People who are not in the new list are no longer assigned.',
+    inputSchema: { id: z.string(), list_id: z.string().describe('target from list_lists') },
+  },
+  wrap(async ({ id, list_id }) =>
+    slimTask((await api(`/tasks/${encodeURIComponent(id)}/move`, { method: 'POST', body: { list_id } })).task))
+)
+
+server.registerTool(
   'create_task',
   {
     title: 'Create task',
+    annotations: ADD,
     description:
       'Add a task. Without list_id it goes to the inbox, outside all lists. ' +
       'Pass parent_id to nest the new task under an existing one as a subtask.',
@@ -130,11 +168,12 @@ server.registerTool(
         .describe('id of the parent task, must live in the same list; omit for a top level task'),
       notes: z.string().optional(),
       priority: z.enum(['none', 'low', 'medium', 'high']).optional(),
-      due_date: z.string().optional().describe('ISO 8601 timestamp'),
-      start_date: z.string().optional().describe('ISO 8601 timestamp'),
-      remind_at: z.string().optional().describe('ISO 8601 timestamp of the exact reminder'),
+      due_date: z.string().optional().describe(DATE),
+      start_date: z.string().optional().describe(DATE),
+      remind_at: z.string().optional().describe(`exact minute the phone rings, ${DATE}`),
       assigned_to: z.string().optional().describe('user id, must be a member of the list'),
-      recurrence_rule: z.string().optional().describe('RRULE string'),
+      recurrence_rule: z.string().optional().describe(REPEAT),
+      client_key: CLIENT_KEY,
     },
   },
   wrap(async (args) => slimTask((await api('/tasks', { method: 'POST', body: args })).task))
@@ -144,8 +183,9 @@ server.registerTool(
   'update_task',
   {
     title: 'Update task',
+    annotations: CHANGE,
     description:
-      'Change fields on an existing task, only the fields you pass are touched. ' +
+      'Change fields on an existing task. Only the fields you pass are touched, their old value is replaced and null clears it. ' +
       'Set parent_id to nest the task under another one, or null to pull it back up to the top level.',
     inputSchema: {
       id: z.string(),
@@ -158,16 +198,16 @@ server.registerTool(
       notes: z.string().optional(),
       priority: z.enum(['none', 'low', 'medium', 'high']).optional(),
       status: z.enum(['todo', 'doing', 'done']).optional(),
-      due_date: z.string().nullable().optional(),
+      due_date: z.string().nullable().optional().describe(DATE),
       start_date: z.string().nullable().optional(),
-      remind_at: z.string().nullable().optional(),
+      remind_at: z.string().nullable().optional().describe('does not follow due_date by itself'),
       assigned_to: z.string().nullable().optional(),
-      recurrence_rule: z.string().nullable().optional(),
+      recurrence_rule: z.string().nullable().optional().describe(REPEAT),
     },
   },
   wrap(async ({ id, ...body }) => {
     if (!Object.keys(body).length) throw new Error('pass at least one field to change')
-    return slimTask((await api(`/tasks/${id}`, { method: 'PATCH', body })).task)
+    return slimTask((await api(`/tasks/${encodeURIComponent(id)}`, { method: 'PATCH', body })).task)
   })
 )
 
@@ -175,36 +215,40 @@ server.registerTool(
   'complete_task',
   {
     title: 'Complete task',
+    annotations: CHANGE,
     description: 'Mark a task done. A recurring task rolls forward to its next occurrence.',
     inputSchema: { id: z.string() },
   },
-  wrap(async ({ id }) => api(`/tasks/${id}/complete`, { method: 'POST' }))
+  wrap(async ({ id }) => api(`/tasks/${encodeURIComponent(id)}/complete`, { method: 'POST' }))
 )
 
 server.registerTool(
   'uncomplete_task',
   {
     title: 'Uncomplete task',
+    annotations: CHANGE,
     description: 'Move a done task back to todo.',
     inputSchema: { id: z.string() },
   },
-  wrap(async ({ id }) => api(`/tasks/${id}/uncomplete`, { method: 'POST' }))
+  wrap(async ({ id }) => api(`/tasks/${encodeURIComponent(id)}/uncomplete`, { method: 'POST' }))
 )
 
 server.registerTool(
   'delete_task',
   {
     title: 'Delete task',
-    description: 'Permanently delete a task. This cannot be undone.',
+    annotations: CHANGE,
+    description: 'Permanently delete a task and its subtasks. This cannot be undone.',
     inputSchema: { id: z.string() },
   },
-  wrap(async ({ id }) => api(`/tasks/${id}`, { method: 'DELETE' }))
+  wrap(async ({ id }) => api(`/tasks/${encodeURIComponent(id)}`, { method: 'DELETE' }))
 )
 
 server.registerTool(
   'list_lists',
   {
     title: 'List lists',
+    annotations: READ,
     description: 'Every list the user owns or has been shared into, with ids for the task tools.',
     inputSchema: {},
   },
@@ -225,19 +269,21 @@ server.registerTool(
   'create_list',
   {
     title: 'Create list',
+    annotations: ADD,
     description: 'Create a new list owned by the user.',
     inputSchema: {
       name: z.string(),
       color: z.string().optional(),
       icon: z.string().optional(),
+      client_key: CLIENT_KEY,
     },
   },
-  wrap(async (args) => (await api('/lists', { method: 'POST', body: args })).list)
+  wrap(async (args) => (await api('/lists', { method: 'POST', body: { icon: 'list', ...args } })).list)
 )
 
 server.registerTool(
   'list_tags',
-  { title: 'List tags', description: 'All tags defined by the user.', inputSchema: {} },
+  { title: 'List tags', description: 'All tags defined by the user.', annotations: READ, inputSchema: {} },
   wrap(async () => (await api('/tags')).tags)
 )
 
