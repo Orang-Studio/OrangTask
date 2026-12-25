@@ -21,6 +21,8 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
@@ -65,11 +67,13 @@ class AutoBackup @Inject constructor(
             ?: BackupState(),
     )
     val state = stored.asStateFlow()
+    private val running = Mutex()
 
     /** Another account must not write into this folder. */
     fun isMine(state: BackupState): Boolean = state.userId != null && state.userId == auth.cachedUser()?.id
 
     fun setEvery(every: BackupEvery) {
+        if (!isMine(stored.value)) return
         save { it.copy(every = every) }
         schedule(ExistingPeriodicWorkPolicy.UPDATE)
     }
@@ -110,10 +114,12 @@ class AutoBackup @Inject constructor(
     }
 
     /** False when trying again soon could help. */
-    suspend fun run(): Boolean = withContext(Dispatchers.IO) {
+    suspend fun run(): Boolean = running.withLock { withContext(Dispatchers.IO) { backUp() } }
+
+    private suspend fun backUp(): Boolean {
         val start = stored.value
         val folder = start.folder
-        if (start.every == BackupEvery.OFF || folder == null || !isMine(start)) return@withContext true
+        if (start.every == BackupEvery.OFF || folder == null || !isMine(start)) return true
         val export = File(context.cacheDir, "orangtask-backup.json")
         try {
             val problem = try {
@@ -127,21 +133,21 @@ class AutoBackup @Inject constructor(
                 BackupProblem.SERVER
             }
             // the folder or the account may have changed meanwhile
-            if (stored.value.folder != folder || !isMine(start)) return@withContext true
+            if (stored.value.folder != folder || !isMine(start)) return true
             if (problem != null) {
                 save { it.copy(problem = problem) }
-                return@withContext false
+                return false
             }
             val made = runCatching { write(export, folder.toUri()) }.getOrNull()
             if (made == null) {
                 save { it.copy(problem = BackupProblem.FOLDER) }
-                return@withContext true
+                return true
             }
             val files = start.files + made.toString()
             val extra = files.dropLast(KEEP_BACKUPS)
             extra.forEach { runCatching { DocumentsContract.deleteDocument(context.contentResolver, it.toUri()) } }
             save { if (it.folder != folder) it else it.copy(lastAt = System.currentTimeMillis(), problem = null, files = files - extra.toSet()) }
-            true
+            return true
         } finally {
             export.delete()
         }
