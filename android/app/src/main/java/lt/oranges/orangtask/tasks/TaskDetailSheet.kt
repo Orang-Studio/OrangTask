@@ -11,6 +11,9 @@ import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.zIndex
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -19,7 +22,6 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.CircleShape
@@ -95,6 +97,7 @@ import lt.oranges.orangtask.ui.components.LIST_COLORS
 import lt.oranges.orangtask.ui.components.OrangTextField
 import lt.oranges.orangtask.settings.findActivity
 import lt.oranges.orangtask.ui.components.PRIORITIES
+import lt.oranges.orangtask.ui.components.colorName
 import lt.oranges.orangtask.ui.components.isDarkTheme
 import lt.oranges.orangtask.ui.components.parseHexColor
 import lt.oranges.orangtask.ui.components.priorityColor
@@ -109,7 +112,7 @@ import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
 
-@OptIn(ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
 fun TaskDetailSheet(
     task: TaskEntity,
@@ -334,7 +337,11 @@ fun TaskDetailSheet(
             }
 
             DetailRow(icon = Icons.Outlined.Flag) {
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                FlowRow(
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                    modifier = Modifier.selectableGroup(),
+                ) {
                     PRIORITIES.forEach { p ->
                         val selected = task.priority == p
                         Text(
@@ -352,7 +359,7 @@ fun TaskDetailSheet(
                                 )
                                 .border(1.dp, if (selected) Orange500 else (if (dark) Ink600 else Color(0xFFD1D5DB)))
                                 .alpha(if (canEdit) 1f else 0.4f)
-                                .clickable(enabled = canEdit) {
+                                .selectable(selected = selected, enabled = canEdit, role = Role.RadioButton) {
                                     haptics.tap()
                                     if (!selected) viewModel.setPriority(task.id, p)
                                 }
@@ -362,16 +369,17 @@ fun TaskDetailSheet(
                 }
             }
 
-            DetailRow(icon = Icons.Outlined.Palette) {
-                Row(modifier = Modifier.widthIn(max = 400.dp).selectableGroup()) {
-                    (listOf(null) + LIST_COLORS).forEachIndexed { index, hex ->
+            DetailRow(icon = Icons.Outlined.Palette, alignTop = true) {
+                // an assistant can set a colour that is not in the row
+                val colors = listOf(null) + LIST_COLORS + listOfNotNull(task.color?.takeUnless { it in LIST_COLORS })
+                FlowRow(maxItemsInEachRow = 5, modifier = Modifier.offset(x = (-9).dp).selectableGroup()) {
+                    colors.forEach { hex ->
                         val selected = task.color == hex
-                        val label = if (hex == null) tr(R.string.no_color) else "${tr(R.string.color_label)} $index"
+                        val label = if (hex == null) tr(R.string.no_color) else colorName(hex)
                         Box(
                             contentAlignment = Alignment.Center,
                             modifier = Modifier
-                                .weight(1f)
-                                .height(44.dp)
+                                .size(48.dp)
                                 .alpha(if (canEdit) 1f else 0.4f)
                                 .selectable(selected = selected, enabled = canEdit, role = Role.RadioButton) {
                                     haptics.tap()
@@ -379,9 +387,9 @@ fun TaskDetailSheet(
                                 }
                                 .semantics { contentDescription = label },
                         ) {
-                            if (selected) Box(Modifier.size(30.dp).border(2.dp, muted, CircleShape))
-                            if (hex == null) Icon(Icons.Outlined.Block, contentDescription = null, tint = muted, modifier = Modifier.size(22.dp))
-                            else Box(Modifier.size(22.dp).background(parseHexColor(hex, Orange500), CircleShape))
+                            if (selected) Box(Modifier.size(38.dp).border(2.dp, muted, CircleShape))
+                            if (hex == null) Icon(Icons.Outlined.Block, contentDescription = null, tint = muted, modifier = Modifier.size(28.dp))
+                            else Box(Modifier.size(28.dp).background(parseHexColor(hex, Orange500), CircleShape))
                         }
                     }
                 }

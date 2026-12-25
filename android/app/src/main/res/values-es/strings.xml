@@ -404,7 +404,7 @@
     <string name="unlock">Desbloquear</string>
     <string name="unlock_your_tasks">Desbloquea tus tareas</string>
     <string name="upcoming">Próximas</string>
-    <string name="upcoming_empty_description">No hay nada programado para los próximos 7 días.</string>
+    <string name="upcoming_empty_description">Aquí verás las tareas con fecha.</string>
     <string name="use_different_email">Usar otro correo</string>
     <string name="use_password_instead">Usar contraseña</string>
     <string name="valid_email_error">Escribe un correo válido</string>
@@ -478,4 +478,12 @@
     <string name="repeat_scope_title">Cambiar tarea que se repite</string>
     <string name="repeat_scope_this">Solo esta</string>
     <string name="repeat_scope_later">Esta y las siguientes</string>
+    <string name="color_orange">Naranja</string>
+    <string name="color_red">Rojo</string>
+    <string name="color_yellow">Amarillo</string>
+    <string name="color_green">Verde</string>
+    <string name="color_blue">Azul</string>
+    <string name="color_purple">Violeta</string>
+    <string name="color_pink">Rosa</string>
+    <string name="color_gray">Gris</string>
 </resources>
