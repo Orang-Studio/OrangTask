@@ -25,40 +25,23 @@ import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
-import kotlinx.serialization.json.Json
-import lt.oranges.orangtask.R
-import lt.oranges.orangtask.core.i18n.AppStrings
 import lt.oranges.orangtask.auth.AuthRepository
 import lt.oranges.orangtask.core.db.ListEntity
 import lt.oranges.orangtask.core.db.TagEntity
 import lt.oranges.orangtask.core.db.TaskEntity
 import lt.oranges.orangtask.core.network.MemberDto
-import lt.oranges.orangtask.core.network.ApiErrorBody
+import lt.oranges.orangtask.core.network.userMessage
 import lt.oranges.orangtask.core.ws.RealtimeClient
 import lt.oranges.orangtask.core.ws.RealtimeSignal
 import lt.oranges.orangtask.lists.ListRepository
 import lt.oranges.orangtask.notifications.ReminderScheduler
 import lt.oranges.orangtask.ui.format.DAY_MILLIS
 import lt.oranges.orangtask.ui.format.dayStartMillis
-import retrofit2.HttpException
-import java.io.IOException
 import java.time.Instant
 import java.time.LocalDate
 import java.time.YearMonth
 import java.time.ZoneId
 import javax.inject.Inject
-
-private val taskErrorJson = Json { ignoreUnknownKeys = true }
-
-private fun Throwable.localizedErrorMessage(context: Context): String = when (this) {
-    is HttpException -> runCatching {
-        response()?.errorBody()?.string()
-            ?.let { taskErrorJson.decodeFromString(ApiErrorBody.serializer(), it).error }
-            ?.takeIf { it.isNotBlank() }
-    }.getOrNull() ?: AppStrings.get(context, R.string.request_failed, code())
-    is IOException -> AppStrings.get(context, R.string.network_error)
-    else -> AppStrings.get(context, R.string.something_went_wrong)
-}
 
 @OptIn(ExperimentalCoroutinesApi::class)
 @HiltViewModel
@@ -354,7 +337,7 @@ class TaskListViewModel @Inject constructor(
         try {
             block()
         } catch (e: Exception) {
-            errors.tryEmit(e.localizedErrorMessage(context))
+            errors.tryEmit(e.userMessage(context))
         }
     }
 }

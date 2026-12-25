@@ -1363,4 +1363,67 @@
     <issue id="MissingTranslation" message="&quot;color_gray&quot; is not translated in &quot;uk&quot; (Ukrainian)" errorLine1="    &lt;string name=&quot;color_gray&quot;&gt;Gray&lt;/string&gt;" errorLine2="            ~~~~~~~~~~~~~~~~~">
         <location file="../app/src/main/res/values/strings.xml" line="493" column="13" />
     </issue>
+    <issue id="MissingTranslation" message="&quot;error_not_found&quot; is not translated in &quot;uk&quot; (Ukrainian)" errorLine1="    &lt;string name=&quot;error_not_found&quot;&gt;This was not found, it may be deleted&lt;/string&gt;" errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~">
+        <location file="../app/src/main/res/values/strings.xml" line="494" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;error_no_account&quot; is not translated in &quot;uk&quot; (Ukrainian)" errorLine1="    &lt;string name=&quot;error_no_account&quot;&gt;There is no account with this email&lt;/string&gt;" errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~">
+        <location file="../app/src/main/res/values/strings.xml" line="495" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;error_view_only&quot; is not translated in &quot;uk&quot; (Ukrainian)" errorLine1="    &lt;string name=&quot;error_view_only&quot;&gt;You can only view this list&lt;/string&gt;" errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~">
+        <location file="../app/src/main/res/values/strings.xml" line="496" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;error_wrong_login&quot; is not translated in &quot;uk&quot; (Ukrainian)" errorLine1="    &lt;string name=&quot;error_wrong_login&quot;&gt;Wrong email or password&lt;/string&gt;" errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location file="../app/src/main/res/values/strings.xml" line="497" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;error_code&quot; is not translated in &quot;uk&quot; (Ukrainian)" errorLine1="    &lt;string name=&quot;error_code&quot;&gt;The code is wrong or expired&lt;/string&gt;" errorLine2="            ~~~~~~~~~~~~~~~~~">
+        <location file="../app/src/main/res/values/strings.xml" line="498" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;error_code_tries&quot; is not translated in &quot;uk&quot; (Ukrainian)" errorLine1="    &lt;string name=&quot;error_code_tries&quot;&gt;Too many tries, ask for a new code&lt;/string&gt;" errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~">
+        <location file="../app/src/main/res/values/strings.xml" line="499" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;error_too_many&quot; is not translated in &quot;uk&quot; (Ukrainian)" errorLine1="    &lt;string name=&quot;error_too_many&quot;&gt;Too many tries, wait a moment&lt;/string&gt;" errorLine2="            ~~~~~~~~~~~~~~~~~~~~~">
+        <location file="../app/src/main/res/values/strings.xml" line="500" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;error_email_used&quot; is not translated in &quot;uk&quot; (Ukrainian)" errorLine1="    &lt;string name=&quot;error_email_used&quot;&gt;This email already has an account&lt;/string&gt;" errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~">
+        <location file="../app/src/main/res/values/strings.xml" line="501" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;error_email_match&quot; is not translated in &quot;uk&quot; (Ukrainian)" errorLine1="    &lt;string name=&quot;error_email_match&quot;&gt;The email does not match your account&lt;/string&gt;" errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location file="../app/src/main/res/values/strings.xml" line="502" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;error_already_member&quot; is not translated in &quot;uk&quot; (Ukrainian)" errorLine1="    &lt;string name=&quot;error_already_member&quot;&gt;This person is already in the list&lt;/string&gt;" errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location file="../app/src/main/res/values/strings.xml" line="503" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;error_invite_self&quot; is not translated in &quot;uk&quot; (Ukrainian)" errorLine1="    &lt;string name=&quot;error_invite_self&quot;&gt;You cannot invite yourself&lt;/string&gt;" errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location file="../app/src/main/res/values/strings.xml" line="504" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;error_last_owner&quot; is not translated in &quot;uk&quot; (Ukrainian)" errorLine1="    &lt;string name=&quot;error_last_owner&quot;&gt;The list needs at least one owner&lt;/string&gt;" errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~">
+        <location file="../app/src/main/res/values/strings.xml" line="505" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;error_inbox&quot; is not translated in &quot;uk&quot; (Ukrainian)" errorLine1="    &lt;string name=&quot;error_inbox&quot;&gt;The inbox cannot be changed, shared or deleted&lt;/string&gt;" errorLine2="            ~~~~~~~~~~~~~~~~~~">
+        <location file="../app/src/main/res/values/strings.xml" line="506" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;error_assignee&quot; is not translated in &quot;uk&quot; (Ukrainian)" errorLine1="    &lt;string name=&quot;error_assignee&quot;&gt;This person is not in the list&lt;/string&gt;" errorLine2="            ~~~~~~~~~~~~~~~~~~~~~">
+        <location file="../app/src/main/res/values/strings.xml" line="507" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;error_just_changed&quot; is not translated in &quot;uk&quot; (Ukrainian)" errorLine1="    &lt;string name=&quot;error_just_changed&quot;&gt;This task just changed, try again&lt;/string&gt;" errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location file="../app/src/main/res/values/strings.xml" line="508" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;error_task_parent&quot; is not translated in &quot;uk&quot; (Ukrainian)" errorLine1="    &lt;string name=&quot;error_task_parent&quot;&gt;A task cannot go under itself&lt;/string&gt;" errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location file="../app/src/main/res/values/strings.xml" line="509" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;error_sign_in_again&quot; is not translated in &quot;uk&quot; (Ukrainian)" errorLine1="    &lt;string name=&quot;error_sign_in_again&quot;&gt;Sign in again&lt;/string&gt;" errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location file="../app/src/main/res/values/strings.xml" line="510" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;error_webhook_url&quot; is not translated in &quot;uk&quot; (Ukrainian)" errorLine1="    &lt;string name=&quot;error_webhook_url&quot;&gt;This webhook address cannot be used&lt;/string&gt;" errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location file="../app/src/main/res/values/strings.xml" line="511" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;error_too_long&quot; is not translated in &quot;uk&quot; (Ukrainian)" errorLine1="    &lt;string name=&quot;error_too_long&quot;&gt;This text is too long&lt;/string&gt;" errorLine2="            ~~~~~~~~~~~~~~~~~~~~~">
+        <location file="../app/src/main/res/values/strings.xml" line="512" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;error_too_many_notes&quot; is not translated in &quot;uk&quot; (Ukrainian)" errorLine1="    &lt;string name=&quot;error_too_many_notes&quot;&gt;At most 5000 notes fit in one import&lt;/string&gt;" errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location file="../app/src/main/res/values/strings.xml" line="513" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;error_pin_length&quot; is not translated in &quot;uk&quot; (Ukrainian)" errorLine1="    &lt;string name=&quot;error_pin_length&quot;&gt;The PIN needs 4 to 6 digits&lt;/string&gt;" errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~">
+        <location file="../app/src/main/res/values/strings.xml" line="514" column="13" />
+    </issue>
 </issues>

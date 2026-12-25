@@ -518,4 +518,25 @@
     <string name="color_purple">Violetinė</string>
     <string name="color_pink">Rožinė</string>
     <string name="color_gray">Pilka</string>
+    <string name="error_not_found">Nerasta, galbūt ištrinta</string>
+    <string name="error_no_account">Paskyros su šiuo el. paštu nėra</string>
+    <string name="error_view_only">Šį sąrašą galite tik peržiūrėti</string>
+    <string name="error_wrong_login">Neteisingas el. paštas arba slaptažodis</string>
+    <string name="error_code">Kodas neteisingas arba nebegalioja</string>
+    <string name="error_code_tries">Per daug bandymų, paprašykite naujo kodo</string>
+    <string name="error_too_many">Per daug bandymų, šiek tiek palaukite</string>
+    <string name="error_email_used">Šis el. paštas jau turi paskyrą</string>
+    <string name="error_email_match">El. paštas nesutampa su jūsų paskyra</string>
+    <string name="error_already_member">Šis žmogus jau yra sąraše</string>
+    <string name="error_invite_self">Negalite pakviesti savęs</string>
+    <string name="error_last_owner">Sąrašui reikia bent vieno savininko</string>
+    <string name="error_inbox">Gautųjų negalima keisti, bendrinti ar ištrinti</string>
+    <string name="error_assignee">Šio žmogaus sąraše nėra</string>
+    <string name="error_just_changed">Užduotis ką tik pasikeitė, bandykite dar kartą</string>
+    <string name="error_task_parent">Užduoties negalima perkelti po ja pačia</string>
+    <string name="error_sign_in_again">Prisijunkite iš naujo</string>
+    <string name="error_webhook_url">Šio webhook adreso naudoti negalima</string>
+    <string name="error_too_long">Šis tekstas per ilgas</string>
+    <string name="error_too_many_notes">Vienu kartu galima importuoti iki 5000 užrašų</string>
+    <string name="error_pin_length">PIN turi būti nuo 4 iki 6 skaitmenų</string>
 </resources>
