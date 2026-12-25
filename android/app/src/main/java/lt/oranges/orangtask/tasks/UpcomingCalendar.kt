@@ -1,5 +1,6 @@
 package lt.oranges.orangtask.tasks
 
+import android.text.format.DateFormat
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -42,6 +43,7 @@ import java.time.Instant
 import java.time.LocalDate
 import java.time.YearMonth
 import java.time.ZoneId
+import java.time.format.DateTimeFormatter
 import java.time.format.TextStyle
 import java.util.Locale
 
@@ -60,6 +62,20 @@ fun calendarWeeks(month: YearMonth): Int {
 
 fun TaskEntity.dueDay(zone: ZoneId = ZoneId.systemDefault()): LocalDate? =
     dueAtMillis?.let { Instant.ofEpochMilli(it).atZone(zone).toLocalDate() }
+
+// null is overdue, tasks come sorted by due date
+fun groupByDay(
+    tasks: List<TaskEntity>,
+    today: LocalDate = LocalDate.now(),
+    zone: ZoneId = ZoneId.systemDefault(),
+): Map<LocalDate?, List<TaskEntity>> =
+    tasks.filter { it.dueAtMillis != null }.groupBy { it.dueDay(zone)?.takeUnless { day -> day < today } }
+
+fun dayLabel(day: LocalDate, locale: Locale = Locale.getDefault()): String {
+    val parts = if (day.year == LocalDate.now().year) "EEEEMMMMd" else "EEEEyMMMMd"
+    return day.format(DateTimeFormatter.ofPattern(DateFormat.getBestDateTimePattern(locale, parts), locale))
+        .replaceFirstChar { it.titlecase(locale) }
+}
 
 @Composable
 fun UpcomingCalendar(
@@ -173,7 +189,7 @@ fun UpcomingCalendar(
                                     Modifier
                                         .size(6.dp)
                                         .alpha(if (task.done) 0.4f else 1f)
-                                        .background(parseHexColor(listColors[task.listId], Orange500), CircleShape),
+                                        .background(parseHexColor(task.color ?: listColors[task.listId], Orange500), CircleShape),
                                 )
                             }
                         }

@@ -459,4 +459,10 @@
     <string name="open_settings">Open settings</string>
     <string name="not_now">Not now</string>
     <string name="language_spanish">Español</string>
+    <string name="list_view">List</string>
+    <string name="calendar_view">Calendar</string>
+    <string name="no_color">No color</string>
+    <string name="repeat_scope_title">Change repeating task</string>
+    <string name="repeat_scope_this">Only this one</string>
+    <string name="repeat_scope_later">This and later</string>
 </resources>

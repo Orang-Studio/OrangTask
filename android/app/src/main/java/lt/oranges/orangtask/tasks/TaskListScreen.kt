@@ -21,6 +21,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.outlined.FormatListBulleted
 import androidx.compose.material.icons.outlined.Add
 import androidx.compose.material.icons.outlined.CalendarMonth
 import androidx.compose.material.icons.outlined.ErrorOutline
@@ -71,8 +72,7 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import kotlinx.coroutines.channels.ReceiveChannel
 import lt.oranges.orangtask.R
-import java.util.Locale
-import java.time.format.DateTimeFormatter
+import java.time.LocalDate
 import lt.oranges.orangtask.core.db.TaskEntity
 import lt.oranges.orangtask.notifications.NotificationBell
 import lt.oranges.orangtask.ui.components.EmptyState
@@ -138,6 +138,8 @@ fun TaskListScreen(
     val smart = if (isListRoute) null else SMART_CONFIGS[viewModel.kind] ?: SMART_CONFIGS.getValue("today")
     val canEdit = if (isListRoute) viewModel.canEditList(viewModel.listId!!)
         else true
+    val isUpcoming = !isListRoute && viewModel.kind == "upcoming"
+    val upcomingList by viewModel.upcomingList.collectAsStateWithLifecycle()
     val showQuickAdd = canEdit && (isListRoute || smart?.allowAdd == true)
 
     val snackbar = remember { SnackbarHostState() }
@@ -190,6 +192,15 @@ fun TaskListScreen(
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }
+                if (isUpcoming) {
+                    IconButton(onClick = viewModel::toggleUpcomingList) {
+                        Icon(
+                            if (upcomingList) Icons.Outlined.CalendarMonth else Icons.AutoMirrored.Outlined.FormatListBulleted,
+                            contentDescription = tr(if (upcomingList) R.string.calendar_view else R.string.list_view),
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                }
                 if (onOpenNotifications != null && !isListRoute) {
                     NotificationBell(onClick = onOpenNotifications)
                 }
@@ -214,7 +225,7 @@ fun TaskListScreen(
             }
             HorizontalDivider(color = if (isDarkTheme()) Ink700 else Color(0xFFE5E7EB))
 
-            if (viewModel.kind == "upcoming" && !isListRoute) {
+            if (isUpcoming && !upcomingList) {
                 val month by viewModel.calendarMonth.collectAsStateWithLifecycle()
                 val day by viewModel.selectedDay.collectAsStateWithLifecycle()
                 val lists by viewModel.lists.collectAsStateWithLifecycle()
@@ -227,7 +238,7 @@ fun TaskListScreen(
                     onSelect = { viewModel.selectedDay.value = it },
                 )
                 Text(
-                    day.format(DateTimeFormatter.ofPattern("EEEE, MMMM d", Locale.getDefault())).uppercase(),
+                    dayLabel(day).uppercase(),
                     fontSize = 12.sp,
                     fontWeight = FontWeight.Bold,
                     letterSpacing = 1.sp,
@@ -236,16 +247,16 @@ fun TaskListScreen(
                 )
             }
             Box(modifier = Modifier.weight(1f)) {
-                val dayTasks = if (viewModel.kind == "upcoming" && !isListRoute) {
+                val dayTasks = if (isUpcoming && !upcomingList) {
                     val day by viewModel.selectedDay.collectAsStateWithLifecycle()
                     tasks.filter { it.dueDay() == day }
                 } else tasks
                 when {
-                    viewModel.kind == "upcoming" && !isListRoute && dayTasks.isEmpty() -> Text(
-                        tr(R.string.no_tasks_this_day),
+                    isUpcoming && dayTasks.isEmpty() -> Text(
+                        tr(if (upcomingList) R.string.no_upcoming_tasks else R.string.no_tasks_this_day),
                         fontSize = 14.sp,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.padding(horizontal = 16.dp),
+                        modifier = Modifier.padding(horizontal = 16.dp, vertical = if (upcomingList) 16.dp else 0.dp),
                     )
                     viewModel.initialLoading && tasks.isEmpty() -> TaskListSkeleton()
                     tasks.isEmpty() -> EmptyState(
@@ -255,6 +266,7 @@ fun TaskListScreen(
                         description = if (isListRoute) tr(R.string.list_empty_description)
                         else tr(smart!!.emptyDescriptionRes),
                     )
+                    isUpcoming && upcomingList -> UpcomingList(tasks, viewModel)
                     else -> TaskLazyList(
                         tasks = dayTasks,
                         showListName = !isListRoute,
@@ -284,6 +296,9 @@ fun TaskListScreen(
         )
     }
 
+    // here and not in the sheet, closing the sheet also saves
+    if (viewModel.askScope) RepeatScopeDialog(onAnswer = viewModel::answerScope)
+
     if (shareOpen && list != null) {
         ShareSheet(
             listName = list?.name ?: "",
@@ -299,6 +314,67 @@ fun TaskListScreen(
             },
             onDismiss = { shareOpen = false },
         )
+    }
+}
+
+@Composable
+private fun RepeatScopeDialog(onAnswer: (String?) -> Unit) {
+    AlertDialog(
+        onDismissRequest = { onAnswer(null) },
+        title = { Text(tr(R.string.repeat_scope_title)) },
+        text = {
+            Column {
+                TextButton(onClick = { onAnswer("this") }, modifier = Modifier.fillMaxWidth()) {
+                    Text(tr(R.string.repeat_scope_this), fontSize = 16.sp, modifier = Modifier.weight(1f))
+                }
+                TextButton(onClick = { onAnswer("later") }, modifier = Modifier.fillMaxWidth()) {
+                    Text(tr(R.string.repeat_scope_later), fontSize = 16.sp, modifier = Modifier.weight(1f))
+                }
+            }
+        },
+        confirmButton = {},
+        dismissButton = { TextButton(onClick = { onAnswer(null) }) { Text(tr(R.string.cancel)) } },
+    )
+}
+
+@Composable
+private fun UpcomingList(tasks: List<TaskEntity>, viewModel: TaskListViewModel) {
+    val lists by viewModel.lists.collectAsStateWithLifecycle()
+    val inboxId = lists.firstOrNull { it.isInbox }?.id
+    val today = LocalDate.now()
+    LazyColumn(modifier = Modifier.fillMaxSize()) {
+        groupByDay(tasks, today).forEach { (day, group) ->
+            item(key = day?.toString() ?: "overdue") {
+                Text(
+                    when (day) {
+                        null -> tr(R.string.overdue)
+                        today -> tr(R.string.date_today)
+                        today.plusDays(1) -> tr(R.string.date_tomorrow)
+                        else -> dayLabel(day)
+                    },
+                    fontSize = 14.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = when {
+                        day != null -> MaterialTheme.colorScheme.onSurface
+                        isDarkTheme() -> Color(0xFFF87171)
+                        else -> Color(0xFFB91C1C)
+                    },
+                    modifier = Modifier.animateItem().padding(start = 16.dp, end = 16.dp, top = 20.dp, bottom = 8.dp),
+                )
+            }
+            items(group, key = { it.id }) { task ->
+                Box(Modifier.animateItem()) {
+                    TaskRow(
+                        task = task,
+                        showListName = task.listId != inboxId,
+                        onToggleComplete = { viewModel.toggleComplete(task) },
+                        onDelete = { viewModel.deleteTask(task) },
+                        onOpen = { viewModel.openTask(task) },
+                        canEdit = viewModel.canEditList(task.listId),
+                    )
+                }
+            }
+        }
     }
 }
 
