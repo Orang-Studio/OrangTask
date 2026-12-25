@@ -139,3 +139,56 @@ export function rollForward(task: RecurringTask, tz: string, now = new Date()): 
     recurrence_rule: nextRule,
   }
 }
+
+const DATE_FIELDS = ['due_date', 'start_date', 'remind_at'] as const
+
+// the date a rule counts from
+export const anchorField = (task: Record<string, any>) => DATE_FIELDS.find((k) => task[k])
+
+// moves dates by days on the local clock so 09:00 stays 09:00
+export function shiftDates(task: Record<string, any>, ms: number, tz: string): Record<string, Date | null> {
+  return Object.fromEntries(DATE_FIELDS.map((k) =>
+    [k, task[k] ? fromWall(new Date(toWall(new Date(task[k]), tz).getTime() + ms), tz) : null]))
+}
+
+// how far apart two dates are on the local clock
+export const wallGap = (from: Date | string, to: Date | string, tz: string) =>
+  toWall(new Date(to), tz).getTime() - toWall(new Date(from), tz).getTime()
+
+// swaps the old day in a rule for the new one, monday to tuesday or day 15 to 20
+export function moveRule(raw: string, fromDate: Date | string, toDate: Date | string, tz: string): string {
+  const [from, to] = [toWall(new Date(fromDate), tz), toWall(new Date(toDate), tz)]
+  if (dayOf(from) === dayOf(to)) return raw
+  const parts = new Map(body(raw).split(';').filter(Boolean).map((p) => p.split('=') as [string, string]))
+  const set = (rule: string, key: string, value: string | number) =>
+    rule.replace(new RegExp(`(^|[;:])${key}=[^;]*`, 'i'), `$1${key}=${value}`)
+  const swap = (key: string, old: string, now: string) => {
+    const list = parts.get(key)!.split(',')
+    if (list.includes(now)) return raw
+    return set(raw, key, list.length === 1 ? now : [...new Set(list.map((v) => (v === old ? now : v)))].join())
+  }
+  const monthEnd = (d: Date) => new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth() + 1, 0)).getUTCDate()
+  const weekday = (d: Date) => WEEKDAYS[(dayOf(d) + 3) % 7]
+  const freq = parts.get('FREQ')
+  const days = parts.get('BYDAY')
+  const dates = parts.get('BYMONTHDAY')
+
+  if (days && dates) return raw
+  if (days && !/\d/.test(days) && !parts.has('BYSETPOS')) return swap('BYDAY', weekday(from), weekday(to))
+  if (days && freq === 'MONTHLY') {
+    const one = /^([+-]?\d+)?([A-Z]{2})$/.exec(days)
+    if (!one) return raw
+    const nth = Math.ceil(to.getUTCDate() / 7)
+    const isLast = to.getUTCDate() + 7 > monthEnd(to)
+    const place = nth > 4 || (isLast && Number(one[1] ?? parts.get('BYSETPOS')) < 0) ? -1 : nth
+    return one[1] ? set(raw, 'BYDAY', `${place}${weekday(to)}`) : set(set(raw, 'BYDAY', weekday(to)), 'BYSETPOS', place)
+  }
+  if (dates) {
+    const wasLast = dates.split(',').includes('-1') && from.getUTCDate() === monthEnd(from)
+    const moved = wasLast && to.getUTCDate() === monthEnd(to)
+      ? raw
+      : swap('BYMONTHDAY', wasLast ? '-1' : String(from.getUTCDate()), String(to.getUTCDate()))
+    return /^\d+$/.test(parts.get('BYMONTH') ?? '') ? set(moved, 'BYMONTH', to.getUTCMonth() + 1) : moved
+  }
+  return raw
+}

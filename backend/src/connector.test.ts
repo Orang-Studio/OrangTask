@@ -465,6 +465,21 @@ suite('connector tools', () => {
     expect((await use('delete_tasks', { task_ids: [task], preview_id: one })).error).toBe(true)
   })
 
+  test('one date of a repeating task can change alone', async () => {
+    const { use } = await assistant(ALL)
+    const make = async () => (await use('create_task', {
+      title: 'wash car', due_date: '2099-01-05T09:00', remind_at: '2099-01-05T08:00', recurrence_rule: 'FREQ=WEEKLY;BYDAY=MO',
+    })).value.task.id
+    const one = (await use('reschedule_tasks', { task_ids: [await make()], shift_days: 1, scope: 'this' })).value.results[0]
+    expect(one.task.recurrence_rule).toBeNull()
+    expect(one.task.remind_at).toStartWith('2099-01-06T08:00')
+    expect((await use('search_tasks', { query: 'wash' })).value.tasks.find((t: Json) => t.recurrence_rule === 'FREQ=WEEKLY;BYDAY=MO').due_date)
+      .toStartWith('2099-01-12T09:00')
+    const later = (await use('update_task', { id: await make(), due_date: '2099-01-07T09:00', scope: 'later' })).value
+    expect(later.task.recurrence_rule).toBe('FREQ=WEEKLY;BYDAY=WE')
+    expect(later.warnings).toBeUndefined()
+  })
+
   test('a task colour can be set, kept and cleared', async () => {
     const { use } = await assistant(ALL)
     const { id, color } = (await use('create_task', { title: 'c', color: 'blue' })).value.task

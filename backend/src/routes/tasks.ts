@@ -19,7 +19,7 @@ import { clientKeyError, idFromKey } from '../lib/clientKey.js'
 import { recurrenceError } from '../lib/recurrence.js'
 import { defaultTimezone } from '../lib/timezone.js'
 import { getInboxId } from '../services/inbox.js'
-import { finishTask, userTimezone } from '../services/taskCompletion.js'
+import { finishTask, moveRepeat, splitRepeat, userTimezone } from '../services/taskCompletion.js'
 import { alarmsOf, syncReminder } from '../services/reminders.js'
 import type { AppEnv } from '../types.js'
 
@@ -144,6 +144,23 @@ app.get('/', async (c) => {
         AND t.parent_id IS NULL
       GROUP BY t.id, au.id, l.id
       ORDER BY t.due_date, t.position
+      LIMIT ${limit} OFFSET ${offset}
+    `
+  } else if (smart === 'upcoming') {
+    tasks = await sql`
+      SELECT t.*, au.name as assignee_name, au.avatar_url as assignee_avatar,
+        l.name as list_name, l.color as list_color,
+        (SELECT ARRAY_AGG(tg.name ORDER BY tg.id) FROM task_tags tt JOIN tags tg ON tg.id = tt.tag_id WHERE tt.task_id = t.id) as tag_names,
+        (SELECT ARRAY_AGG(tg.id ORDER BY tg.id) FROM task_tags tt JOIN tags tg ON tg.id = tt.tag_id WHERE tt.task_id = t.id) as tag_ids
+      FROM tasks t
+      JOIN lists l ON l.id = t.list_id
+      LEFT JOIN list_members lm ON lm.list_id = t.list_id AND lm.user_id = ${userId}
+      LEFT JOIN users au ON au.id = t.assigned_to
+      WHERE (l.owner_id = ${userId} OR lm.user_id = ${userId})
+        AND t.status != 'done'
+        AND t.due_date IS NOT NULL
+        AND t.parent_id IS NULL
+      ORDER BY t.due_date, t.position, t.id
       LIMIT ${limit} OFFSET ${offset}
     `
   } else if (smart === 'overdue') {
@@ -395,6 +412,7 @@ app.patch('/:id', async (c) => {
     enumField(body.priority, 'priority', PRIORITIES),
     textField(body.color, 'color', MAX.listColor),
     enumField(body.status, 'status', STATUSES),
+    enumField(body.scope, 'scope', ['this', 'later']),
     dateField(body.due_date, 'due_date'),
     dateField(body.start_date, 'start_date'),
     dateField(body.remind_at, 'remind_at'),
@@ -452,9 +470,26 @@ app.patch('/:id', async (c) => {
   if (finishing) delete body.status
   for (const key of ['due_date', 'start_date', 'remind_at', 'color']) if (body[key] === '') body[key] = null
 
+  // without a scope an edit works like before, for older apps
+  const scoped = body.scope && task.recurrence_rule && task.status !== 'done'
+  if (scoped) {
+    if (body.scope === 'this' && body.recurrence_rule) {
+      return c.json({ error: 'A repeat rule cannot change for only one date' }, 400)
+    }
+    moveRepeat(task, body, await userTimezone(userId))
+  }
+
   if (body.recurrence_rule && body.recurrence_rule !== task.recurrence_rule) {
     const bad = recurrenceError(body.recurrence_rule, { ...task, ...body }, c.get('user').timezone || defaultTimezone())
     if (bad) return c.json({ error: bad }, 400)
+  }
+
+  let series: Record<string, any>[] = []
+  if (scoped && body.scope === 'this') {
+    const split = await splitRepeat(task, await userTimezone(userId))
+    if (!split) return c.json({ error: 'This task just changed, try again' }, 409)
+    series = split
+    body.recurrence_rule = null
   }
 
   const allowed = ['title', 'notes', 'priority', 'color', 'status', 'due_date', 'start_date', 'remind_at', 'assigned_to', 'assignee_ids', 'position', 'parent_id', 'recurrence_rule']
@@ -498,8 +533,13 @@ app.patch('/:id', async (c) => {
   broadcastToListMembers(task.list_id, { type: 'task.updated', data: updated }).catch(() => {})
   fireWebhooks(userId, 'task.updated', updated).catch(() => {})
   syncReminder(updated, task)
+  if (series.length) {
+    broadcastManyToListMembers(task.list_id, series.map((data) => ({ type: 'task.created', data }))).catch(() => {})
+    fireWebhooks(userId, 'task.created', series[0]).catch(() => {})
+    series.forEach((t) => syncReminder(t))
+  }
 
-  return c.json({ task: updated })
+  return c.json({ task: updated, ...(series.length && { series: series[0] }) })
 })
 
 app.delete('/:id', async (c) => {

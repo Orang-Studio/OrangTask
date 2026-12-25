@@ -206,6 +206,10 @@ server.registerTool(
       remind_at: z.string().nullable().optional().describe('does not follow due_date by itself'),
       assigned_to: z.string().nullable().optional(),
       recurrence_rule: z.string().nullable().optional().describe(REPEAT),
+      scope: z
+        .enum(['this', 'later'])
+        .optional()
+        .describe('for a repeating task, this changes only the current date and later changes the following ones too'),
     },
   },
   wrap(async ({ id, ...body }) => {
