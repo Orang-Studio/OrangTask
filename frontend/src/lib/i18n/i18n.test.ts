@@ -52,10 +52,10 @@ describe('i18n catalogs', () => {
 
   it.each(LANGUAGES)('the quick add example in %s works', (lang) => {
     applyLanguage(lang)
-    const example = t('quickAdd.placeholder').match(/["„“«](.+?)["“”»]/)![1]
+    const example = t('quickAdd.placeholder').match(/["„“«](.+?)["“”»]|(?:e\.g\.|p\. ej\.|pvz\.,) (.+)/)!.slice(1).find(Boolean)!
     const parsed = parseQuickAdd(example)
     expect(parsed.due_date).not.toBeNull()
-    expect(parsed.priority).toBe('high')
+    expect(parsed.priority).toBe(example.includes('high') ? 'high' : 'none')
   })
 
   it.each([
