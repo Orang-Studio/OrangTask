@@ -122,8 +122,8 @@ interface ListDao {
     @Query("DELETE FROM lists WHERE id NOT IN (:ids)")
     suspend fun deleteNotIn(ids: List<String>)
 
-    @Query("UPDATE lists SET taskCount = MAX(0, taskCount + :delta) WHERE id = :id")
-    suspend fun adjustTaskCount(id: String, delta: Int)
+    @Query("UPDATE lists SET taskCount = MAX(0, taskCount + :open), doneCount = MAX(0, doneCount + :done) WHERE id = :id")
+    suspend fun adjustTaskCount(id: String, open: Int, done: Int)
 }
 
 @Dao

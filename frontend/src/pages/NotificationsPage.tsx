@@ -18,7 +18,7 @@ export function NotificationsPage() {
     <div className="h-full flex flex-col max-w-2xl mx-auto w-full">
       <div className="flex items-center justify-between px-4 md:px-6 h-14 border-b border-gray-200 dark:border-ink-700">
         <div className="flex items-center gap-2">
-          <button onClick={() => navigate(-1)} className="md:hidden p-1 text-gray-400">
+          <button onClick={() => navigate(-1)} aria-label={t('common.back' as MessageKey)} className="md:hidden p-1 text-gray-400">
             <ArrowLeft size={20} />
           </button>
           <h1 className="text-lg font-bold uppercase tracking-wide">{t('notifications.title' as MessageKey)}</h1>

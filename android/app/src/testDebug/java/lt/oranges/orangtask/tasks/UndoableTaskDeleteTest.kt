@@ -137,6 +137,7 @@ class UndoableTaskDeleteTest {
         assertEquals("POST api/tasks/b/complete", queued()!!.run { "$method $path" })
         assertTrue(stored("b")!!.done)
         assertNull(stored("a"))
+        assertEquals(0 to 1, runBlocking { db.listDao().getById("l")!!.run { taskCount to doneCount } })
     }
 
     @Test fun refusedDeleteBringsTheSubtasksBackToo() {

@@ -1,4 +1,5 @@
 import { Hono } from 'hono'
+import { HTTPException } from 'hono/http-exception'
 import { cors } from 'hono/cors'
 import { secureHeaders } from 'hono/secure-headers'
 import { logger } from 'hono/logger'
@@ -32,6 +33,15 @@ import webhookIncoming from './routes/webhooks.js'
 
 const app = new Hono<AppEnv>()
 const { upgradeWebSocket, websocket } = createBunWebSocket<ServerWebSocket>()
+
+app.onError((err, c) => {
+  if (err instanceof HTTPException) return err.getResponse()
+  // postgres could not read an id
+  if ('code' in err && err.code === '22P02') return c.json({ error: 'Not found' }, 404)
+  console.error(err)
+  return c.json({ error: 'Internal Server Error' }, 500)
+})
+
 const APP_URL = process.env.APP_URL || 'http://localhost:5173'
 const isProd = process.env.NODE_ENV === 'production'
 const allowedOrigins = isProd

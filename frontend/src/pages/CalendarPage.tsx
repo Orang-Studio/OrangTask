@@ -9,6 +9,7 @@ import { PriorityDot } from '../components/PriorityDot'
 import { TaskListSkeleton } from '../components/Skeleton'
 import { EmptyState } from '../components/EmptyState'
 import { useTasks, useCalendarTasks, useCreateTask, useCompleteTask, useDeleteTask, useUpdateTask } from '../hooks/useTasks'
+import { useOpenTask } from '../hooks/useOpenTask'
 import { useLists } from '../hooks/useLists'
 import { useLayout } from '../components/Layout'
 import { useHaptics } from '../hooks/useHaptics'
@@ -154,7 +155,6 @@ export function UpcomingPage() {
   const [month, setMonth] = useState(() => new Date(today.getFullYear(), today.getMonth(), 1))
   const [selectedDay, setSelectedDay] = useState(todayKey)
   const [popoverDay, setPopoverDay] = useState<string | null>(null)
-  const [selectedTask, setSelectedTask] = useState<Task | null>(null)
   const quickAddRef = useRef<HTMLInputElement>(null)
   const popoverInputRef = useRef<HTMLInputElement>(null)
 
@@ -168,6 +168,7 @@ export function UpcomingPage() {
   const monthTasks = useCalendarTasks(gridStart, gridEnd, view === 'calendar')
   const { data: upcoming, isLoading } = useTasks({ smart: 'upcoming' }, view === 'list')
   const tasks = view === 'list' ? upcoming : monthTasks.data
+  const [selectedTask, setSelectedTask] = useOpenTask(tasks)
   const groups = view === 'list' ? groupByDay(upcoming ?? []) : []
 
   const byDay = useMemo(() => {
@@ -192,13 +193,6 @@ export function UpcomingPage() {
     })
     return () => registerQuickAdd(null)
   }, [registerQuickAdd, isMobile, selectedDay, view])
-
-  useEffect(() => {
-    if (selectedTask && tasks) {
-      const updated = tasks.find((task) => task.id === selectedTask.id)
-      if (updated) setSelectedTask(updated)
-    }
-  }, [tasks])
 
   const dueOn = (key: string) => {
     const [y, m, d] = key.split('-').map(Number)
@@ -464,6 +458,7 @@ export function UpcomingPage() {
                   <QuickAdd
                     ref={quickAddRef}
                     placeholder={t('calendar.addPlaceholder' as MessageKey)}
+                    repeatFrom={selectedDate}
                     onAdd={(data) => addTask(selectedDay, data)}
                   />
                 )}

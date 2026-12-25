@@ -28,6 +28,16 @@ suite('inbox', () => {
   })
 })
 
+suite('ids', () => {
+  test('a cut off id is not found', async () => {
+    const { api } = await demo()
+    expect((await api('/tasks/eea24838/complete', 'POST')).status).toBe(404)
+    expect((await api('/tasks/eea24838')).status).toBe(404)
+    expect((await api('/lists/eea24838', 'PATCH', { name: 'x' })).status).toBe(404)
+    expect((await api('/tasks?listId=eea24838')).status).toBe(404)
+  })
+})
+
 suite('task colour', () => {
   test('stays when an older app sends an edit without it', async () => {
     const { api } = await demo()
@@ -241,6 +251,27 @@ suite('backup', () => {
     const rent = after.tasks.find((t: Json) => t.title === 'Pagar alquiler')
     expect(rent).toMatchObject({ due_date: '2027-01-31T12:00:00.000Z', tags: ['hogar'], priority: 'high' })
     expect(after.tasks.find((t: Json) => t.title === 'Guardar recibo').parent_id).toBe(rent.id)
+  })
+
+  test('imported repeats without a date get their first one', async () => {
+    const { api } = await demo()
+    const { status } = await api('/user/import/orangtask', 'POST', {
+      tasks: [
+        { title: 'last', recurrence_rule: 'FREQ=MONTHLY;BYMONTHDAY=-1' },
+        { title: 'dated', recurrence_rule: 'FREQ=DAILY', due_date: '2099-01-05T10:00:00Z' },
+        { title: 'rings', recurrence_rule: 'FREQ=DAILY', remind_at: '2099-01-05T10:00:00Z' },
+        { title: 'finished', recurrence_rule: 'FREQ=DAILY', status: 'done' },
+        { title: 'broken', recurrence_rule: 'nope' },
+      ],
+    })
+    expect(status).toBe(200)
+    const { tasks } = (await api('/user/export')).data
+    const due = (title: string) => tasks.find((t: Json) => t.title === title).due_date
+    const day = new Date(due('last'))
+    expect(day > new Date()).toBe(true)
+    expect(new Date(day.getTime() + 86_400_000).toLocaleDateString('en', { day: 'numeric', timeZone: 'Europe/Vilnius' })).toBe('1')
+    expect(due('dated')).toBe('2099-01-05T10:00:00.000Z')
+    expect([due('rings'), due('finished'), due('broken')]).toEqual([null, null, null])
   })
 
   test('hand written json keeps tasks with missing or repeated ids', async () => {

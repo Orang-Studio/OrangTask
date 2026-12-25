@@ -108,6 +108,26 @@ suite('subtask count on another device', () => {
     other.close()
   })
 
+  test('a list knows how much is done, subtasks of subtasks too', async () => {
+    const { api, list, add, other } = await setup()
+    const counts = async () => {
+      const row = (await api('/lists')).data.lists.find((l: Json) => l.id === list.id)
+      return [Number(row.done_count), Number(row.task_count)]
+    }
+    const top = await add('Top')
+    const mid = await add('Mid', top.id)
+    const low = await add('Low', mid.id)
+    expect(await counts()).toEqual([0, 3])
+    await api(`/tasks/${low.id}/complete`, 'POST')
+    expect(await counts()).toEqual([1, 2])
+    await api(`/tasks/${low.id}/uncomplete`, 'POST')
+    expect(await counts()).toEqual([0, 3])
+    await api(`/tasks/${low.id}/complete`, 'POST')
+    await api(`/tasks/${mid.id}`, 'DELETE')
+    expect(await counts()).toEqual([0, 1])
+    other.close()
+  })
+
   test('a repeating task opens its subtasks again', async () => {
     const { api, list, add, other } = await setup()
     const { task } = (await api('/tasks', 'POST', {
@@ -144,6 +164,22 @@ suite('subtask count on another device', () => {
     await Bun.sleep(300)
     expect(other.lists).toHaveLength(1)
     other.close()
+  })
+
+  test('a Google Keep import reaches the people of a shared list', async () => {
+    const { api, other } = await setup()
+    const friend = await demo()
+    const { list } = (await api('/lists', 'POST', { name: 'Notes' })).data
+    await api(`/lists/${list.id}/members`, 'POST', { email: friend.user.email, role: 'viewer' })
+    await Bun.sleep(300)
+    const theirs = await watch(friend.token)
+    other.lists.length = theirs.lists.length = 0
+    await api('/user/import/google-keep', 'POST', { listName: 'Notes', notes: [{ title: 'Milk', listContent: [{ text: 'Oat' }] }] })
+    await Bun.sleep(300)
+    expect(other.lists).toEqual([list.id])
+    expect(theirs.lists).toEqual([list.id])
+    other.close()
+    theirs.close()
   })
 
   test('a shared list comes and goes, and its tasks lose the person', async () => {

@@ -12,12 +12,14 @@ import { EmptyState } from './EmptyState'
 import {
   useTasks, useCreateTask, useCompleteTask, useDeleteTask, useUpdateTask, useReorderTasks, SmartView,
 } from '../hooks/useTasks'
+import { useOpenTask } from '../hooks/useOpenTask'
 import { SortableList, SortableItem } from './Sortable'
 import { useLayout } from './Layout'
 import { useHaptics } from '../hooks/useHaptics'
 
 interface Props {
   title: string
+  titleNote?: string
   smart?: SmartView
   listId?: string
   emptyIcon: LucideIcon
@@ -30,7 +32,7 @@ interface Props {
 }
 
 export function TaskListView({
-  title, smart, listId, emptyIcon, emptyTitle, emptyDescription,
+  title, titleNote, smart, listId, emptyIcon, emptyTitle, emptyDescription,
   showQuickAdd = true, headerAccessory, defaultPriority, reorderable = false,
 }: Props) {
   const canEdit = useTaskAccess(listId)
@@ -42,7 +44,7 @@ export function TaskListView({
   const reorderTasks = useReorderTasks()
   const { registerQuickAdd } = useLayout()
   const haptics = useHaptics()
-  const [selectedTask, setSelectedTask] = useState<Task | null>(null)
+  const [selectedTask, setSelectedTask] = useOpenTask(tasks)
   const [searchParams, setSearchParams] = useSearchParams()
   const quickAddRef = useRef<HTMLInputElement>(null)
 
@@ -61,13 +63,6 @@ export function TaskListView({
       if (found) setSelectedTask(found)
     }
   }, [searchParams, tasks])
-
-  useEffect(() => {
-    if (selectedTask && tasks) {
-      const updated = tasks.find((t) => t.id === selectedTask.id)
-      if (updated) setSelectedTask(updated)
-    }
-  }, [tasks])
 
   const handleAdd = (data: { title: string; due_date: string | null; priority: string; recurrence_rule: string | null }) => {
     if (!listId || !canEdit) {
@@ -96,7 +91,10 @@ export function TaskListView({
       <div className="flex-1 flex flex-col min-w-0">
         {}
         <div className="flex items-center justify-between px-4 md:px-6 h-14 border-b border-gray-200 dark:border-ink-700 flex-shrink-0">
-          <h1 className="text-lg font-bold uppercase tracking-wide truncate">{title}</h1>
+          <div className="flex items-baseline gap-2 min-w-0">
+            <h1 className="text-lg font-bold uppercase tracking-wide truncate">{title}</h1>
+            {titleNote && <span className="text-sm text-gray-500 dark:text-gray-400 tabular-nums whitespace-nowrap">{titleNote}</span>}
+          </div>
           {headerAccessory}
         </div>
 

@@ -1,7 +1,7 @@
 {
   "code": "en",
   "endonym": "English",
-  "rev": "a08bd28b0b657baa9e944cee0c2372ab4ffe7d87",
+  "rev": "5ff81d1e1554b1e462ab0f9b334faa86d4b047b7",
   "strings": {
     "about_title": "About",
     "about_version": "OrangTask version %1$s",
@@ -293,6 +293,7 @@
     "password_min_length_error": "Password must be at least 8 characters",
     "password_placeholder": "••••••••",
     "paste_magic_link_error": "Paste the link from your email",
+    "percent_complete": "%1$d%% complete",
     "pin_description": "Optional. Require a 4-6 digit PIN to open the app on this account.",
     "pin_digits_placeholder": "4-6 digits",
     "pin_placeholder": "••••",

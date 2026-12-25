@@ -1,6 +1,6 @@
 import { createCipheriv, createDecipheriv, createHash, randomBytes } from 'crypto'
 import sql from '../db/client.js'
-import { publishToUser } from '../ws/pubsub.js'
+import { broadcastToListMembers } from '../ws/pubsub.js'
 
 const API = 'https://api.github.com'
 const MAX_REPOS = 100
@@ -105,7 +105,9 @@ async function fetchRepos(token: string): Promise<Repo[]> {
       token,
       `/user/repos?affiliation=owner,collaborator,organization_member&sort=updated&per_page=${PER_PAGE}&page=${page}`,
     )
-    if (!batch || batch.length === 0) break
+    // an empty answer would look like everything is gone and delete the tasks
+    if (!batch) throw new Error('GitHub did not answer, try again later')
+    if (batch.length === 0) break
     repos.push(...batch.filter((r) => !r.archived))
     if (batch.length < PER_PAGE) break
   }
@@ -144,11 +146,14 @@ async function collectRepoItems(
   token: string,
   repo: Repo,
   wants: { issues: boolean; pulls: boolean; security: boolean },
+  unread: string[],
 ): Promise<SyncedItem[]> {
   const items: SyncedItem[] = []
 
   if (wants.issues || wants.pulls) {
     const issues = await gh<IssuePayload[]>(token, `/repos/${repo.full_name}/issues?state=open&per_page=${PER_PAGE}`)
+    if (!issues && wants.issues) unread.push(`issue:${repo.full_name}#`)
+    if (!issues && wants.pulls) unread.push(`pull_request:${repo.full_name}#`)
     for (const issue of issues ?? []) {
       const isPull = !!issue.pull_request
       if (isPull && !wants.pulls) continue
@@ -174,6 +179,7 @@ async function collectRepoItems(
       token,
       `/repos/${repo.full_name}/dependabot/alerts?state=open&per_page=${PER_PAGE}`,
     )
+    if (!dependabot) unread.push(`security:dependabot:${repo.full_name}#`)
     for (const alert of dependabot ?? []) {
       const pkg = alert.dependency?.package?.name
       items.push({
@@ -195,6 +201,7 @@ async function collectRepoItems(
       token,
       `/repos/${repo.full_name}/code-scanning/alerts?state=open&per_page=${PER_PAGE}`,
     )
+    if (!codeScanning) unread.push(`security:code-scanning:${repo.full_name}#`)
     for (const alert of codeScanning ?? []) {
       items.push({
         kind: 'security',
@@ -233,6 +240,12 @@ async function ensureGithubList(userId: string, listId: string | null): Promise<
     RETURNING id
   `
   return list.id
+}
+
+export async function tellLists(ids: (string | null)[]) {
+  for (const id of new Set(ids)) {
+    if (id) await broadcastToListMembers(id, { type: 'list.updated', data: { id } }).catch(() => {})
+  }
 }
 
 function taskTitle(item: SyncedItem): string {
@@ -274,6 +287,8 @@ export async function syncGithub(userId: string): Promise<{ items: number; list_
   const listId = await ensureGithubList(userId, row.list_id)
 
   const collected: SyncedItem[] = []
+  // what GitHub did not answer for stays as it was
+  const unread: string[] = []
   if (wants.issues || wants.pulls || wants.security) {
     const repos = await fetchRepos(token)
     const perRepo: SyncedItem[][] = new Array(repos.length)
@@ -281,7 +296,7 @@ export async function syncGithub(userId: string): Promise<{ items: number; list_
     const worker = async () => {
       while (next < repos.length) {
         const i = next++
-        perRepo[i] = await collectRepoItems(token, repos[i], wants)
+        perRepo[i] = await collectRepoItems(token, repos[i], wants, unread)
       }
     }
     await Promise.all(Array.from({ length: Math.min(REPO_CONCURRENCY, repos.length) }, worker))
@@ -290,17 +305,15 @@ export async function syncGithub(userId: string): Promise<{ items: number; list_
 
   const keys = collected.map((i) => i.external_key)
 
-  const stale = keys.length > 0
-    ? await sql`SELECT task_id FROM github_items WHERE user_id = ${userId} AND external_key <> ALL(${keys})`
-    : await sql`SELECT task_id FROM github_items WHERE user_id = ${userId}`
-
-  const staleTaskIds = stale.map((s) => s.task_id as string | null).filter(Boolean)
-  if (staleTaskIds.length > 0) await sql`DELETE FROM tasks WHERE id = ANY(${staleTaskIds})`
-
-  if (keys.length > 0) {
-    await sql`DELETE FROM github_items WHERE user_id = ${userId} AND external_key <> ALL(${keys})`
-  } else {
-    await sql`DELETE FROM github_items WHERE user_id = ${userId}`
+  const known = await sql`
+    SELECT g.id, g.external_key, g.task_id, t.list_id FROM github_items g LEFT JOIN tasks t ON t.id = g.task_id
+    WHERE g.user_id = ${userId}
+  `
+  const current = new Set(keys)
+  const stale = known.filter((k) => !current.has(k.external_key) && !unread.some((start) => k.external_key.startsWith(start)))
+  if (stale.length > 0) {
+    await sql`DELETE FROM tasks WHERE id = ANY(${stale.map((s) => s.task_id).filter(Boolean)})`
+    await sql`DELETE FROM github_items WHERE id = ANY(${stale.map((s) => s.id)})`
   }
 
   for (const item of collected) {
@@ -358,7 +371,8 @@ export async function syncGithub(userId: string): Promise<{ items: number; list_
     WHERE user_id = ${userId}
   `
 
-  publishToUser(userId, { type: 'list.updated', data: { id: listId } }).catch(() => {})
+  // tasks moved to another list are taken from there
+  await tellLists([listId, ...known.map((k) => k.list_id)])
 
   return { items: collected.length, list_id: listId }
 }

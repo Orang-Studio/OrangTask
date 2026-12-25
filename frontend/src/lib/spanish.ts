@@ -1,6 +1,7 @@
 interface Found {
   title: string
   due: Date
+  hasDay: boolean
 }
 
 const DAYS = ['domingo', 'lunes', 'martes', 'miercoles', 'jueves', 'viernes', 'sabado']
@@ -36,6 +37,7 @@ const REPEATS: Array<[RegExp, string]> = [
   [rx('(?:(?:de\\s+)?lunes\\s+a\\s+viernes|entre\\s+semana|(?:cada\\s+dia|todos\\s+los\\s+dias)\\s+(?:habil(?:es)?|laborables?))'), 'FREQ=WEEKLY;BYDAY=MO,TU,WE,TH,FR'],
   [rx('(?:cada\\s+(?:dia|manana|tarde|noche)|todos\\s+los\\s+dias|todas\\s+las\\s+(?:mananas|tardes|noches)|diariamente|a\\s+diario)'), 'FREQ=DAILY'],
   [rx('(?:cada\\s+semana|todas\\s+las\\s+semanas|semanalmente)'), 'FREQ=WEEKLY'],
+  [rx('(?:(?:el\\s+)?ultimo\\s+dia\\s+de\\s+(?:cada\\s+mes|todos\\s+los\\s+meses)|(?:cada\\s+ultimo\\s+dia|todos\\s+los\\s+ultimos\\s+dias)\\s+del\\s+mes)'), 'FREQ=MONTHLY;BYMONTHDAY=-1'],
   [rx('(?:cada\\s+mes|todos\\s+los\\s+meses|mensualmente)'), 'FREQ=MONTHLY'],
   [rx('(?:cada\\s+ano|todos\\s+los\\s+anos|anualmente)'), 'FREQ=YEARLY'],
 ]
@@ -146,7 +148,7 @@ export function spanishDate(input: string, now: Date): Found | null {
   if (soon) {
     const unit = /^h/i.test(soon[3]) ? 60 : 1
     const n = /^m/i.test(soon[2]) ? 0.5 : count(soon[2])
-    return { title: tidy(cut(input, soon)), due: new Date(now.getTime() + n * unit * 60000) }
+    return { title: tidy(cut(input, soon)), due: new Date(now.getTime() + n * unit * 60000), hasDay: true }
   }
 
   let title = input
@@ -182,5 +184,5 @@ export function spanishDate(input: string, now: Date): Found | null {
   const [hour, minute] = clock ?? [23, 59]
   due.setHours(hour, minute, 0, 0)
   if (!best && !part?.[2] && due <= now) due.setDate(due.getDate() + 1)
-  return { title: tidy(title), due }
+  return { title: tidy(title), due, hasDay: !!(best || part?.[2]) }
 }

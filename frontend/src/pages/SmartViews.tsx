@@ -9,6 +9,7 @@ import { TaskListSkeleton } from '../components/Skeleton'
 import { EmptyState } from '../components/EmptyState'
 import { MascotPose } from '../components/Mascot'
 import { useTasks, useCreateTask, useCompleteTask, useDeleteTask, useUpdateTask, SmartView } from '../hooks/useTasks'
+import { useOpenTask } from '../hooks/useOpenTask'
 import { canEditList } from '../hooks/useTaskAccess'
 import { useAuthStore } from '../stores/auth'
 import { useLists } from '../hooks/useLists'
@@ -35,7 +36,7 @@ function SmartPage({ config }: { config: SmartConfig }) {
   const { registerQuickAdd } = useLayout()
   const haptics = useHaptics()
 
-  const [selectedTask, setSelectedTask] = useState<Task | null>(null)
+  const [selectedTask, setSelectedTask] = useOpenTask(tasks)
   const quickAddRef = useRef<HTMLInputElement>(null)
 
   useEffect(() => {
@@ -45,13 +46,6 @@ function SmartPage({ config }: { config: SmartConfig }) {
     }
     registerQuickAdd(null)
   }, [registerQuickAdd, config.allowAdd])
-
-  useEffect(() => {
-    if (selectedTask && tasks) {
-      const updated = tasks.find((t) => t.id === selectedTask.id)
-      if (updated) setSelectedTask(updated)
-    }
-  }, [tasks])
 
   const handleAdd = (data: { title: string; due_date: string | null; priority: string; recurrence_rule: string | null }) => {
     let due = data.due_date

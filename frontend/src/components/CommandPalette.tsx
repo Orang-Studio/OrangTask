@@ -2,6 +2,7 @@ import { useState, useEffect, useRef } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
 import { Search, CornerDownLeft } from 'lucide-react'
 import { useNavigate } from 'react-router-dom'
+import { useIsInbox } from '../hooks/useLists'
 import { useSearch } from '../hooks/useSearch'
 import { useDebouncedValue } from '../hooks/useDebouncedValue'
 import { PriorityDot } from './PriorityDot'
@@ -17,6 +18,7 @@ export function CommandPalette({ open, onClose }: Props) {
   const [selectedIdx, setSelectedIdx] = useState(0)
   const inputRef = useRef<HTMLInputElement>(null)
   const navigate = useNavigate()
+  const isInbox = useIsInbox()
   const debouncedQuery = useDebouncedValue(query, 250)
   const { data: results, isFetching } = useSearch(debouncedQuery)
   const pending = isFetching || debouncedQuery !== query
@@ -120,8 +122,8 @@ export function CommandPalette({ open, onClose }: Props) {
                       {r.title}
                     </div>
                     <div className="text-xs text-gray-400">
-                      {r.list_name}
-                      {r.due_date && ` · ${formatDueDate(r.due_date)}`}
+                      {isInbox(r.list_id) ? t('lists.inbox' as MessageKey) : r.list_name}
+                      {r.due_date && `, ${formatDueDate(r.due_date)}`}
                     </div>
                   </div>
                   {i === selectedIdx && <CornerDownLeft size={14} className="text-gray-400" />}

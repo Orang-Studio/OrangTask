@@ -192,16 +192,30 @@ fun TaskListScreen(
                 } else {
                     Icon(smart!!.icon, contentDescription = null, tint = Orange500, modifier = Modifier.size(20.dp))
                 }
-                Text(
-                    text = (if (isListRoute) (if (list?.isInbox == true) tr(R.string.inbox) else list?.name ?: "") else tr(smart!!.titleRes)).uppercase(),
-                    fontSize = 17.sp,
-                    fontWeight = FontWeight.Bold,
-                    letterSpacing = 1.sp,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
                     modifier = Modifier.weight(1f),
-                )
+                ) {
+                    Text(
+                        text = (if (isListRoute) (if (list?.isInbox == true) tr(R.string.inbox) else list?.name ?: "") else tr(smart!!.titleRes)).uppercase(),
+                        fontSize = 17.sp,
+                        fontWeight = FontWeight.Bold,
+                        letterSpacing = 1.sp,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.weight(1f, fill = false),
+                    )
+                    list?.percentDone?.takeIf { isListRoute }?.let {
+                        Text(
+                            tr(R.string.percent_complete, it),
+                            fontSize = 14.sp,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            maxLines = 1,
+                            softWrap = false,
+                        )
+                    }
+                }
                 if (tasks.isNotEmpty()) {
                     Text(
                         pluralStringResource(R.plurals.task_count, tasks.size, tasks.size),
@@ -296,7 +310,12 @@ fun TaskListScreen(
             }
 
             if (showQuickAdd) {
-                QuickAddBar(focusRequester = focusRequester, onAdd = viewModel::quickAdd)
+                val day by viewModel.selectedDay.collectAsStateWithLifecycle()
+                QuickAddBar(
+                    focusRequester = focusRequester,
+                    repeatFrom = if (isUpcoming && !upcomingList) day else LocalDate.now(),
+                    onAdd = viewModel::quickAdd,
+                )
             }
         }
 
@@ -484,7 +503,7 @@ private fun TaskLazyList(
 }
 
 @Composable
-private fun QuickAddBar(focusRequester: FocusRequester, onAdd: (String) -> Unit) {
+private fun QuickAddBar(focusRequester: FocusRequester, repeatFrom: LocalDate, onAdd: (String) -> Unit) {
     var text by rememberSaveable { mutableStateOf("") }
     val haptics = rememberHaptics()
 
@@ -496,7 +515,7 @@ private fun QuickAddBar(focusRequester: FocusRequester, onAdd: (String) -> Unit)
         }
     }
 
-    val parsed = remember(text) { if (text.isBlank()) null else parseQuickAdd(text) }
+    val parsed = remember(text, repeatFrom) { if (text.isBlank()) null else parseQuickAdd(text, from = repeatFrom) }
     val hasMeta = parsed != null &&
         (parsed.dueAt != null || parsed.priority != "none" || parsed.recurrenceRule != null)
 

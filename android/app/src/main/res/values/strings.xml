@@ -371,6 +371,7 @@
     <string name="task_assigned_label">Task assigned</string>
     <string name="task_completed_description">When a collaborator completes a shared task</string>
     <string name="task_completed_label">Task completed</string>
+    <string name="percent_complete">%1$d%% complete</string>
     <plurals name="task_count">
         <item quantity="one">%1$d task</item>
         <item quantity="other">%1$d tasks</item>

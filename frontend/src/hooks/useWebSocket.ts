@@ -23,10 +23,13 @@ export function useWebSocket(enabled: boolean) {
       // catch up on what happened while the socket was away
       if (connectedBefore.current) queryClient.invalidateQueries()
       connectedBefore.current = true
+      let answered = true
+      ws.addEventListener('message', () => (answered = true))
       pingTimer.current = setInterval(() => {
-        if (ws.readyState === WebSocket.OPEN) {
-          ws.send(JSON.stringify({ type: 'ping' }))
-        }
+        // a lost network can leave the socket open and silent
+        if (!answered) return lost()
+        answered = false
+        ws.send(JSON.stringify({ type: 'ping' }))
       }, 25000)
     }
 
@@ -53,7 +56,9 @@ export function useWebSocket(enabled: boolean) {
       } catch {}
     }
 
-    ws.onclose = () => {
+    const lost = () => {
+      ws.onclose = null
+      ws.close()
       if (pingTimer.current) clearInterval(pingTimer.current)
       if (!shouldConnect.current) return
 
@@ -61,11 +66,31 @@ export function useWebSocket(enabled: boolean) {
       reconnectAttempts.current++
       reconnectTimer.current = setTimeout(connect, delay)
     }
+    ws.onclose = lost
 
     ws.onerror = () => {
       ws.close()
     }
   }, [queryClient])
+
+  // no waiting for the next try once the network is back
+  useEffect(() => {
+    const onOnline = () => {
+      if (!shouldConnect.current) return
+      const old = wsRef.current
+      if (old) {
+        old.onclose = null
+        old.close()
+      }
+      if (reconnectTimer.current) clearTimeout(reconnectTimer.current)
+      if (pingTimer.current) clearInterval(pingTimer.current)
+      reconnectAttempts.current = 0
+      wsRef.current = null
+      connect()
+    }
+    window.addEventListener('online', onOnline)
+    return () => window.removeEventListener('online', onOnline)
+  }, [connect])
 
   useEffect(() => {
     shouldConnect.current = enabled

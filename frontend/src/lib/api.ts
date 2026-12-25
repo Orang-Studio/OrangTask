@@ -130,6 +130,7 @@ export interface List {
   icon?: string | null
   position: number
   task_count?: number
+  done_count?: number
   is_shared?: boolean
   is_inbox?: boolean
   my_role?: string

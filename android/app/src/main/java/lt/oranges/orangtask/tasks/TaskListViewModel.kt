@@ -192,15 +192,13 @@ class TaskListViewModel @Inject constructor(
     fun quickAdd(title: String) {
         if (title.isBlank()) return
 
-        val parsed = parseQuickAdd(title.trim())
+        val day = if (kind == "upcoming" && !upcomingList.value) selectedDay.value else LocalDate.now()
+        val parsed = parseQuickAdd(title.trim(), from = day)
         if (parsed.title.isBlank()) return
 
         // same end of day default as the web
-        val due = parsed.dueAt ?: when (kind) {
-            "today" -> LocalDate.now()
-            "upcoming" -> if (upcomingList.value) LocalDate.now() else selectedDay.value
-            else -> null
-        }?.atTime(23, 59)?.atZone(ZoneId.systemDefault())?.toInstant()
+        val due = parsed.dueAt ?: day.takeIf { kind == "today" || kind == "upcoming" }
+            ?.atTime(23, 59)?.atZone(ZoneId.systemDefault())?.toInstant()
         viewModelScope.launch {
             mutate {
                 taskRepository.createTask(

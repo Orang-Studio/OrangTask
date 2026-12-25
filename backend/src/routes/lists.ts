@@ -25,6 +25,7 @@ app.get('/', async (c) => {
   const lists = await sql`
     SELECT l.*,
       (SELECT COUNT(*) FROM tasks t WHERE t.list_id = l.id AND t.status != 'done') as task_count,
+      (SELECT COUNT(*) FROM tasks t WHERE t.list_id = l.id AND t.status = 'done') as done_count,
       (EXISTS (SELECT 1 FROM list_members m WHERE m.list_id = l.id)) as is_shared,
       CASE WHEN l.owner_id = ${userId} THEN 'owner' ELSE lm.role END as my_role,
       -- Overrides l.position: a member sees their own order of shared lists.

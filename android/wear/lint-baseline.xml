@@ -1426,4 +1426,7 @@
     <issue id="MissingTranslation" message="&quot;error_pin_length&quot; is not translated in &quot;uk&quot; (Ukrainian)" errorLine1="    &lt;string name=&quot;error_pin_length&quot;&gt;The PIN needs 4 to 6 digits&lt;/string&gt;" errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~">
         <location file="../app/src/main/res/values/strings.xml" line="514" column="13" />
     </issue>
+    <issue id="MissingTranslation" message="&quot;percent_complete&quot; is not translated in &quot;uk&quot; (Ukrainian)" errorLine1="    &lt;string name=&quot;percent_complete&quot;&gt;%1$d%% complete&lt;/string&gt;" errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~">
+        <location file="../app/src/main/res/values/strings.xml" line="374" column="13" />
+    </issue>
 </issues>

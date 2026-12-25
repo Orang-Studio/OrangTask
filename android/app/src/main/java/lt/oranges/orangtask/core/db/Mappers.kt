@@ -51,6 +51,7 @@ fun ListDto.toEntity(existing: ListEntity? = null) = ListEntity(
     icon = icon,
     position = position,
     taskCount = taskCountInt ?: existing?.taskCount ?: 0,
+    doneCount = doneCountInt ?: existing?.doneCount ?: 0,
     isShared = isShared ?: existing?.isShared ?: false,
     myRole = myRole ?: existing?.myRole,
     createdAt = createdAt ?: existing?.createdAt,

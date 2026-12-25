@@ -1,5 +1,5 @@
 import { expect, test } from 'bun:test'
-import { moveRule, recurrenceError, rollForward } from './recurrence.js'
+import { firstDue, moveRule, recurrenceError, rollForward } from './recurrence.js'
 import { formatInZone, parseHumanDate, parseInZone } from './timezone.js'
 
 const TZ = 'Europe/Vilnius'
@@ -117,4 +117,15 @@ test('spoken dates use the users clock', () => {
   expect(at('2027-04-01T09:00', TZ)).toBe('2027-04-01T06:00:00.000Z')
   expect(at('2027-04-01T09:00:00-03:00', TZ)).toBe('2027-04-01T12:00:00.000Z')
   expect(at('someday', TZ)).toBeUndefined()
+})
+
+test('a repeat without a date gets its first one', () => {
+  const first = (rule: string, now = '2026-09-23T10:00') => formatInZone(firstDue(rule, TZ, parseInZone(now, TZ)!)!, TZ).slice(0, 16)
+  expect(first('FREQ=WEEKLY;BYDAY=MO')).toBe('2026-09-28T23:59')
+  expect(first('FREQ=WEEKLY;BYDAY=WE')).toBe('2026-09-23T23:59')
+  expect(first('FREQ=WEEKLY;INTERVAL=2;BYDAY=MO')).toBe('2026-09-28T23:59')
+  expect(first('FREQ=DAILY')).toBe('2026-09-23T23:59')
+  expect(first('FREQ=MONTHLY')).toBe('2026-09-23T23:59')
+  expect(first('FREQ=MONTHLY;BYMONTHDAY=-1')).toBe('2026-09-30T23:59')
+  expect(first('FREQ=YEARLY;INTERVAL=4;BYMONTH=2;BYMONTHDAY=29')).toBe('2028-02-29T23:59')
 })
