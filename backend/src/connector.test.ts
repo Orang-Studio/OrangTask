@@ -273,6 +273,24 @@ suite('connector safety', () => {
     await db.end()
   })
 
+  test.skipIf(!process.env.TEST_DATABASE_URL)('webhooks about sharing carry no secrets', async () => {
+    const [a, b] = [await demo(), await demo()]
+    const db = postgres(process.env.TEST_DATABASE_URL!)
+    await db`UPDATE users SET password_hash = 'secret-pass', pin_hash = 'secret-pin' WHERE id IN (${a.user.id}, ${b.user.id})`
+    const [hook] = await db`INSERT INTO webhooks (user_id, url, direction, name) VALUES (${a.user.id}, 'http://127.0.0.1:9/', 'outgoing', 't') RETURNING id`
+    const { list } = (await a.api('/lists', 'POST', { name: 'x', icon: 'list' })).data
+    expect((await a.api(`/lists/${list.id}/members`, 'POST', { email: b.user.email, role: 'viewer' })).status).toBe(201)
+    let sent: Json | undefined
+    for (let i = 0; i < 20 && !sent; i++) {
+      await Bun.sleep(100)
+      sent = (await db`SELECT payload FROM webhook_deliveries WHERE webhook_id = ${hook.id} AND event = 'list.shared'`)[0]
+    }
+    await db.end()
+    expect(Object.keys(sent!.payload.data.member).sort()).toEqual(['avatar_url', 'email', 'id', 'name', 'role'])
+    expect(sent!.payload.data.member).toMatchObject({ id: b.user.id, role: 'viewer' })
+    expect(JSON.stringify(sent)).not.toMatch(/password_hash|pin_hash|secret-/)
+  })
+
   test('the domain token is plain text', async () => {
     const res = await fetch(`${BASE}/.well-known/openai-apps-challenge`)
     expect(res.headers.get('content-type')).toContain('text/plain')
