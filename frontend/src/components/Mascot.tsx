@@ -124,7 +124,7 @@ export function Mascot({
       )}
 
       {pose === 'sleeping' && (
-        <g fill={INK} opacity="0.4" fontFamily="DM Sans, system-ui, sans-serif" fontWeight={700}>
+        <g fill={INK} opacity="0.4" fontFamily="DM Sans Variable, system-ui, sans-serif" fontWeight={700}>
           <text x="172" y="58" fontSize="16">z</text>
           <text x="188" y="42" fontSize="22">Z</text>
         </g>

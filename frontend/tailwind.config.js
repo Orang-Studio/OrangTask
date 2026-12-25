@@ -32,7 +32,7 @@ export default {
         },
       },
       fontFamily: {
-        sans: ['DM Sans', 'system-ui', 'Arial', 'sans-serif'],
+        sans: ['DM Sans Variable', 'system-ui', 'Arial', 'sans-serif'],
       },
       keyframes: {
         'slide-in': {

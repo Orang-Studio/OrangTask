@@ -19,7 +19,7 @@ html, body, #root {
 
 body {
   margin: 0;
-  font-family: 'DM Sans', system-ui, Arial, sans-serif;
+  font-family: 'DM Sans Variable', system-ui, Arial, sans-serif;
   -webkit-font-smoothing: antialiased;
   overscroll-behavior-y: none;
 }

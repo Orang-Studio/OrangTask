@@ -91,6 +91,7 @@ export function LegalPage() {
             <h3 className="font-semibold text-gray-900 dark:text-white mt-5 mb-2">{t('legal.thirdParty' as MessageKey)}</h3>
             <ul className="list-disc pl-5 space-y-1">
               <li>{tNodes('legal.oauthItem' as MessageKey, { oauth: <strong>{t('legal.oauth' as MessageKey)}</strong> })}</li>
+              <li>{tNodes('legal.githubItem' as MessageKey, { github: <strong>{t('legal.github' as MessageKey)}</strong> })}</li>
               <li>{tNodes('legal.emailDeliveryItem' as MessageKey, { emailDelivery: <strong>{t('legal.emailDelivery' as MessageKey)}</strong> })}</li>
               <li>{tNodes('legal.fcmItem' as MessageKey, { fcm: <strong>{t('legal.fcm' as MessageKey)}</strong> })}</li>
               <li>{tNodes('legal.recaptchaItem' as MessageKey, { recaptcha: <strong>{t('legal.recaptcha' as MessageKey)}</strong> })}</li>
