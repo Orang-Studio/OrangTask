@@ -49,7 +49,7 @@ ChatGPT asks before it changes something. You can [change that per app](https://
 - Use lists, tags and scratchpads.
 
 It cannot attach files, assign people, share lists or change only one date of a repeating task.
-Changing several tasks at once, moving tasks, scratchpads and previews need OrangTask server 3.1 or newer.
+Changing several tasks at once, moving tasks, scratchpads and previews need OrangTask server 3.0.1 or newer.
 
 ### Privacy
 
@@ -123,7 +123,7 @@ ChatGPT pregunta antes de cambiar algo. Puedes [cambiarlo para cada app](https:/
 7. "Crea la tarea Preparar el viaje con las subtareas pasaporte, maleta y taxi."
 8. "Pon prioridad alta a todo lo que vence esta semana en la lista Trabajo."
 
-Cambiar varias tareas a la vez, mover tareas y los borradores necesitan el servidor OrangTask 3.1 o más nuevo.
+Cambiar varias tareas a la vez, mover tareas y los borradores necesitan el servidor OrangTask 3.0.1 o más nuevo.
 
 ### Privacidad
 

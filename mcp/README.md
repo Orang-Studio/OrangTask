@@ -83,7 +83,7 @@ cannot be moved under one of its own subtasks.
 ## Retries and dates
 
 `create_task` and `create_list` take a `client_key`. Send the same key again when a call timed out
-and nothing is added twice. `client_key` and `move_task` need OrangTask server 3.1 or newer.
+and nothing is added twice. `client_key` and `move_task` need OrangTask server 3.0.1 or newer.
 
 Dates need an offset (`2027-03-14T09:00:00-03:00`), without one they are read as UTC. The hosted
 connector at `https://task.oranges.lt/mcp` uses the timezone of the account and has more tools,
