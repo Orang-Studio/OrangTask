@@ -240,7 +240,7 @@ app.post('/:id/members', async (c) => {
   if (!list) return c.json({ error: 'Not found or not owner' }, 404)
   if (list.is_inbox) return c.json({ error: 'The inbox cannot be shared' }, 400)
 
-  const [invitee] = await sql`SELECT * FROM users WHERE email = ${email.toLowerCase()}`
+  const [invitee] = await sql`SELECT id, email, name, avatar_url FROM users WHERE email = ${email.toLowerCase()}`
   if (!invitee) return c.json({ error: 'User not found' }, 404)
 
   if (invitee.id === userId) return c.json({ error: 'Cannot invite yourself' }, 400)
@@ -263,7 +263,7 @@ app.post('/:id/members', async (c) => {
     { list_id: id }
   )
 
-  fireWebhooks(userId, 'list.shared', { list, member: invitee }).catch(() => {})
+  fireWebhooks(userId, 'list.shared', { list, member: { ...invitee, role } }).catch(() => {})
   return c.json({ member }, 201)
 })
 
