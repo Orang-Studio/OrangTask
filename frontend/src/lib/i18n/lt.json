@@ -149,7 +149,7 @@
   "legal.pushTokens": "Tiesioginių pranešimų žetonai",
   "legal.serviceAvailability": "Paslaugos prieinamumas",
   "legal.storageParagraph": "Visi duomenys saugomi Europos Sąjungoje esančiuose serveriuose. Slaptažodžiai maišomi naudojant „scrypt“ ir niekada nesaugomi atviru tekstu. Ryšiai šifruojami naudojant TLS.",
-  "legal.retentionParagraph": "Jūsų turinį saugome, kol ištrinate jį arba savo paskyrą. Ištrynus paskyrą, jūsų sąrašai, užduotys, juodraščiai, raktai ir ryšiai iš karto pašalinami iš veikiančios duomenų bazės. Užduotys, kurias pridėjote į kitų žmonių sąrašus, ten lieka be jūsų vardo. Jei naudojate tinklo kabliukus, 30 dienų saugome išsiųstų duomenų žurnalą, taip pat ir apie ištrintas užduotis. Ryšys su asistentu baigiasi po 90 dienų nenaudojimo.",
+  "legal.retentionParagraph": "Jūsų turinį saugome, kol ištrinate jį arba savo paskyrą. Ištrynus paskyrą, jūsų sąrašai, užduotys, juodraščiai, raktai ir ryšiai iš karto pašalinami iš veikiančios duomenų bazės. Užduotys, kurias pridėjote į kitų žmonių sąrašus, ten lieka be jūsų vardo. Jei naudojate „webhook“ adresus, 30 dienų saugome išsiųstų duomenų žurnalą, taip pat ir apie ištrintas užduotis. Pranešimai programėlėje lieka, kol ištrinate paskyrą, ir juose gali būti ištrintos užduoties pavadinimas. Ryšys su asistentu baigiasi po 90 dienų nenaudojimo.",
   "legal.taskData": "Užduočių duomenys",
   "legal.termAge": "Norėdami naudotis „OrangTask“, turite būti ne jaunesni kaip 16 metų.",
   "legal.termCredentials": "Už savo paskyros prisijungimo duomenų saugumą atsakote jūs.",

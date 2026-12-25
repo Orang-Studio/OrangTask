@@ -149,7 +149,7 @@
   "legal.pushTokens": "Push notification tokens",
   "legal.serviceAvailability": "Service Availability",
   "legal.storageParagraph": "All data is stored on servers located in the EU. Passwords are hashed with scrypt and never stored in plaintext. Connections are encrypted via TLS.",
-  "legal.retentionParagraph": "We keep your content until you delete it or your account. Deleting your account removes your lists, tasks, scratchpads, keys and connections from the live database right away. Tasks you added to lists of other people stay there without your name. If you use webhooks, we keep a log of what was sent for 30 days, also about deleted tasks. A connection to an assistant ends after 90 days without use.",
+  "legal.retentionParagraph": "We keep your content until you delete it or your account. Deleting your account removes your lists, tasks, scratchpads, keys and connections from the live database right away. Tasks you added to lists of other people stay there without your name. If you use webhooks, we keep a log of what was sent for 30 days, also about deleted tasks. Notifications in the app stay until you delete your account and can name a task you deleted. A connection to an assistant ends after 90 days without use.",
   "legal.taskData": "Task data",
   "legal.termAge": "You must be at least 16 years old to use OrangTask.",
   "legal.termCredentials": "You are responsible for keeping your account credentials secure.",
