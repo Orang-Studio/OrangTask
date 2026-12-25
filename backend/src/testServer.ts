@@ -20,7 +20,7 @@ export async function demo(lang = 'en', timezone = 'Europe/Vilnius') {
     })
     return { status: r.status, data: await r.json() as Json }
   }
-  return { user: data.user, api }
+  return { user: data.user, api, token: data.access_token as string }
 }
 
 export const redirect = 'https://claude.ai/api/mcp/auth_callback'
