@@ -5,7 +5,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.key
+import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.ui.Modifier
 import lt.oranges.orangtask.auth.LoginScreen
 import lt.oranges.orangtask.auth.PinScreen
@@ -18,6 +18,8 @@ fun AppNavHost(
     sessionState: SessionState,
     sessionViewModel: SessionViewModel,
 ) {
+    // nothing is drawn behind the lock screen, afterwards the same page comes back
+    val screens = rememberSaveableStateHolder()
     when (sessionState) {
         SessionState.Loading -> {
 
@@ -30,17 +32,16 @@ fun AppNavHost(
             onAuthenticated = { sessionViewModel.refresh() },
         )
 
-        SessionState.RequiresPin -> PinScreen(
-            onUnlocked = { sessionViewModel.refresh() },
-            onSignOut = { sessionViewModel.logout() },
-        )
-
-        is SessionState.Active -> key(sessionState.user?.id) {
-            MainScaffold(
-                user = sessionState.user,
-                onLogout = { sessionViewModel.logout() },
-                onUserChanged = { sessionViewModel.refresh() },
-            )
+        is SessionState.Active -> if (sessionViewModel.locked(sessionState.user)) {
+            PinScreen(onLeave = { sessionViewModel.logout() })
+        } else {
+            screens.SaveableStateProvider(sessionState.user?.id.orEmpty()) {
+                MainScaffold(
+                    user = sessionState.user,
+                    onLogout = { sessionViewModel.logout() },
+                    onUserChanged = { sessionViewModel.refresh() },
+                )
+            }
         }
     }
 }

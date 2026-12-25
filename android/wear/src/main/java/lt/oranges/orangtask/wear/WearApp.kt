@@ -46,7 +46,7 @@ fun WearApp(session: SessionState,
     val notificationError by notificationVm.error.collectAsStateWithLifecycle()
     val phase = when (session) {
         SessionState.Loading -> "loading"
-        SessionState.LoggedOut, SessionState.RequiresPin -> "pairing"
+        SessionState.LoggedOut -> "pairing"
         is SessionState.Active -> "active"
     }
     val accountId = (session as? SessionState.Active)?.user?.id

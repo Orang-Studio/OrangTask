@@ -2,10 +2,13 @@ package lt.oranges.orangtask
 
 import android.content.Intent
 import android.net.Uri
+import android.os.Build
 import android.os.Bundle
+import android.view.WindowManager
 import android.widget.Toast
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.platform.LocalView
@@ -20,6 +23,7 @@ import lt.oranges.orangtask.auth.CaptchaTokenStore
 import lt.oranges.orangtask.auth.SessionState
 import lt.oranges.orangtask.auth.SessionViewModel
 import lt.oranges.orangtask.core.i18n.AppStrings
+import lt.oranges.orangtask.core.network.TokenStore
 import lt.oranges.orangtask.navigation.AppNavHost
 import lt.oranges.orangtask.ui.components.isDarkTheme
 import lt.oranges.orangtask.ui.theme.OrangTaskTheme
@@ -34,6 +38,9 @@ class MainActivity : LocalizedActivity() {
 
     @Inject
     lateinit var themePrefs: ThemePrefs
+
+    @Inject
+    lateinit var tokenStore: TokenStore
 
     override fun onCreate(savedInstanceState: Bundle?) {
         val splash = installSplashScreen()
@@ -55,11 +62,30 @@ class MainActivity : LocalizedActivity() {
                     controller.isAppearanceLightNavigationBars = !dark
                 }
                 val state by sessionViewModel.state.collectAsStateWithLifecycle()
+                val hasPin = (state as? SessionState.Active)?.user?.pinEnabled == true
+                LaunchedEffect(hasPin) { hideFromRecents(hasPin) }
                 AppNavHost(sessionState = state, sessionViewModel = sessionViewModel)
             }
         }
 
         handleDeepLink(intent)
+    }
+
+    override fun onStart() {
+        tokenStore.appLock.appShown()
+        super.onStart()
+        sessionViewModel.onShown()
+    }
+
+    override fun onStop() {
+        super.onStop()
+        if (!isChangingConfigurations) tokenStore.appLock.appLeft()
+    }
+
+    private fun hideFromRecents(hide: Boolean) {
+        if (Build.VERSION.SDK_INT >= 33) setRecentsScreenshotEnabled(!hide)
+        // older phones only have this one, it blocks screenshots too
+        else window.setFlags(if (hide) WindowManager.LayoutParams.FLAG_SECURE else 0, WindowManager.LayoutParams.FLAG_SECURE)
     }
 
     override fun onNewIntent(intent: Intent) {

@@ -493,4 +493,16 @@
     <string name="color_purple">Purple</string>
     <string name="color_pink">Pink</string>
     <string name="color_gray">Gray</string>
+    <string name="lock_after_leaving">Lock after leaving the app</string>
+    <string name="right_away">Right away</string>
+    <string name="ten_minutes">10 minutes</string>
+    <string name="one_hour">1 hour</string>
+    <string name="minutes">minutes</string>
+    <string name="hours">hours</string>
+    <string name="days">days</string>
+    <string name="fingerprint_or_face">Fingerprint or face</string>
+    <string name="use_pin">Use PIN</string>
+    <string name="wrong_pin_wait">Wrong PIN. Try again in %1$s</string>
+    <string name="notifications_off_title">Notifications are off</string>
+    <string name="notifications_off_message">This reminder stays silent until you allow notifications.</string>
 </resources>

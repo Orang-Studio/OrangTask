@@ -519,4 +519,16 @@
     <string name="color_purple">Violetinė</string>
     <string name="color_pink">Rožinė</string>
     <string name="color_gray">Pilka</string>
+    <string name="lock_after_leaving">Užrakinti išėjus iš programos</string>
+    <string name="right_away">Iš karto</string>
+    <string name="ten_minutes">Po 10 min.</string>
+    <string name="one_hour">Po 1 val.</string>
+    <string name="minutes">min.</string>
+    <string name="hours">val.</string>
+    <string name="days">d.</string>
+    <string name="fingerprint_or_face">Pirštas arba veidas</string>
+    <string name="use_pin">Naudoti PIN</string>
+    <string name="wrong_pin_wait">Neteisingas PIN. Bandykite po %1$s</string>
+    <string name="notifications_off_title">Pranešimai išjungti</string>
+    <string name="notifications_off_message">Šis priminimas neskambės, kol neleisite pranešimų.</string>
 </resources>

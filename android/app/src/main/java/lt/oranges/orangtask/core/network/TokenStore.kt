@@ -10,6 +10,8 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import lt.oranges.orangtask.auth.AppLock
+import lt.oranges.orangtask.auth.Moment
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -23,6 +25,7 @@ class TokenStore @Inject constructor(@ApplicationContext context: Context) : Ses
         EncryptedSharedPreferences.PrefKeyEncryptionScheme.AES256_SIV,
         EncryptedSharedPreferences.PrefValueEncryptionScheme.AES256_GCM,
     )
+    val appLock = AppLock(prefs, Moment.clock(context))
     private val lock = Any()
     @Volatile private var tokens = SessionTokens(
         prefs.getString(KEY_ACCESS, null), prefs.getString(KEY_REFRESH, null), 0L,
@@ -38,23 +41,19 @@ class TokenStore @Inject constructor(@ApplicationContext context: Context) : Ses
     override val refreshToken: String? get() = tokens.refreshToken
     override fun snapshot(): SessionTokens = tokens
 
-    var pinVerifiedUntil: Long
-        get() = prefs.getLong(KEY_PIN_UNTIL, 0L)
-        set(value) = synchronized(lock) {
-            persist(prefs.edit().putLong(KEY_PIN_UNTIL, value))
-            changed()
-        }
-
     var cachedUserJson: String?
         get() = prefs.getString(KEY_USER, null)
         set(value) = synchronized(lock) { setCachedUser(value) }
 
     val hasSession: Boolean get() = !refreshToken.isNullOrBlank()
-    val pinUnlockValid: Boolean get() = System.currentTimeMillis() < pinVerifiedUntil
+    val pinUnlockValid: Boolean get() = appLock.openNow
 
-    fun markPinVerified(expectedRevision: Long? = null): Boolean = synchronized(lock) {
-        if (expectedRevision != null && tokens.revision != expectedRevision) return false
-        pinVerifiedUntil = System.currentTimeMillis() + PIN_TTL_MS
+    /** The hash is only given after the server accepted the PIN. */
+    fun markPinVerified(expectedRevision: Long, hash: String? = null, version: String? = null): Boolean = synchronized(lock) {
+        if (tokens.revision != expectedRevision) return false
+        if (hash != null) appLock.remember(hash, version)
+        appLock.unlock()
+        changed()
         true
     }
 
@@ -64,7 +63,10 @@ class TokenStore @Inject constructor(@ApplicationContext context: Context) : Ses
         val newLogin = nextRefresh != old.refreshToken
         val next = SessionTokens(access ?: old.accessToken, nextRefresh, old.revision + if (newLogin) 1 else 0)
         val editor = prefs.edit().putString(KEY_ACCESS, next.accessToken).putString(KEY_REFRESH, next.refreshToken)
-        if (newLogin) editor.remove(KEY_USER).remove(KEY_PIN_UNTIL)
+        if (newLogin) {
+            appLock.forget()
+            editor.remove(KEY_USER)
+        }
         persist(editor)
         tokens = next
         if (newLogin) changed()
@@ -73,8 +75,9 @@ class TokenStore @Inject constructor(@ApplicationContext context: Context) : Ses
     /** Stores the tokens and user in one durable write before announcing the login. */
     fun installSession(access: String, refresh: String, userJson: String?) = synchronized(lock) {
         require(access.isNotBlank() && refresh.isNotBlank())
+        appLock.forget()
         persist(prefs.edit().putString(KEY_ACCESS, access).putString(KEY_REFRESH, refresh)
-            .putString(KEY_USER, userJson).remove(KEY_PIN_UNTIL))
+            .putString(KEY_USER, userJson))
         tokens = SessionTokens(access, refresh, tokens.revision + 1)
         changed()
     }
@@ -120,7 +123,8 @@ class TokenStore @Inject constructor(@ApplicationContext context: Context) : Ses
     }
 
     private fun clearLocked(keepCachedUser: Boolean = false) {
-        val editor = prefs.edit().remove(KEY_ACCESS).remove(KEY_REFRESH).remove(KEY_PIN_UNTIL)
+        if (keepCachedUser) appLock.forget() else appLock.reset()
+        val editor = prefs.edit().remove(KEY_ACCESS).remove(KEY_REFRESH)
         if (!keepCachedUser) editor.remove(KEY_USER)
         persist(editor)
         tokens = SessionTokens(null, null, tokens.revision + 1)
@@ -136,8 +140,6 @@ class TokenStore @Inject constructor(@ApplicationContext context: Context) : Ses
     companion object {
         private const val KEY_ACCESS = "access_token"
         private const val KEY_REFRESH = "refresh_token"
-        private const val KEY_PIN_UNTIL = "pin_verified_until"
         private const val KEY_USER = "cached_user"
-        private const val PIN_TTL_MS = 7L * 24 * 60 * 60 * 1000
     }
 }

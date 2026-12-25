@@ -25,6 +25,7 @@ import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.verticalScroll
@@ -76,13 +77,19 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
 import androidx.core.content.FileProvider
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.hilt.navigation.compose.hiltViewModel
 import kotlinx.coroutines.delay
 import lt.oranges.orangtask.BuildConfig
 import lt.oranges.orangtask.R
+import lt.oranges.orangtask.auth.AppLock
+import lt.oranges.orangtask.auth.PinScreen
+import lt.oranges.orangtask.auth.canUseBiometrics
 import lt.oranges.orangtask.notifications.AppNotifications
+import lt.oranges.orangtask.notifications.HAS_PUSH
 import lt.oranges.orangtask.tasks.openExactAlarmSettings
 import lt.oranges.orangtask.core.network.UserDto
 import lt.oranges.orangtask.ui.components.Avatar
@@ -313,6 +320,9 @@ private fun ProfileSection(user: UserDto?, viewModel: SettingsViewModel, onUserC
     var pinInput by rememberSaveable { mutableStateOf("") }
     var showPinForm by rememberSaveable { mutableStateOf(false) }
 
+    val hasPin = viewModel.hasPin ?: user?.pinEnabled
+    var afterPin by remember { mutableStateOf<(() -> Unit)?>(null) }
+
     LaunchedEffect(Unit) { viewModel.loadPinStatus() }
     LaunchedEffect(viewModel.profileSaved) {
         if (viewModel.profileSaved) {
@@ -366,7 +376,7 @@ private fun ProfileSection(user: UserDto?, viewModel: SettingsViewModel, onUserC
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(tr(R.string.app_pin), fontSize = 14.sp, fontWeight = FontWeight.Medium)
-                if (viewModel.hasPin == true) {
+                if (hasPin == true) {
                     Text(
                         tr(R.string.enabled),
                         fontSize = 10.sp,
@@ -382,12 +392,15 @@ private fun ProfileSection(user: UserDto?, viewModel: SettingsViewModel, onUserC
                 fontSize = 13.sp,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
-            when (viewModel.hasPin) {
+            when (hasPin) {
                 null -> Text(tr(R.string.checking), fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                true -> BrandButton(text = tr(R.string.remove_pin), secondary = true, onClick = {
-                    haptics.tap()
-                    viewModel.removePin()
-                })
+                true -> {
+                    LockSettings(viewModel.lock) { afterPin = it }
+                    BrandButton(text = tr(R.string.remove_pin), secondary = true, onClick = {
+                        haptics.tap()
+                        afterPin = viewModel::removePin
+                    })
+                }
                 false -> if (showPinForm) {
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         OrangTextField(
@@ -416,6 +429,85 @@ private fun ProfileSection(user: UserDto?, viewModel: SettingsViewModel, onUserC
                     })
                 }
             }
+        }
+    }
+
+    afterPin?.let { action ->
+        Dialog(
+            onDismissRequest = { afterPin = null },
+            properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false),
+        ) {
+            PinScreen(
+                onLeave = { afterPin = null },
+                onUnlocked = { afterPin = null; action() },
+                confirming = true,
+            )
+        }
+    }
+}
+
+private const val MINUTE = 60_000L
+private const val HOUR = 60 * MINUTE
+
+@Composable
+private fun LockSettings(lock: AppLock, askPin: (() -> Unit) -> Unit) {
+    val haptics = rememberHaptics()
+    val context = LocalContext.current
+    val saved = lock.lockAfter
+    val units = listOf(24 * HOUR to tr(R.string.days), HOUR to tr(R.string.hours), MINUTE to tr(R.string.minutes))
+    var unit by rememberSaveable(saved) { mutableStateOf(units.firstOrNull { saved > 0 && saved % it.first == 0L }?.first ?: MINUTE) }
+    var amount by rememberSaveable(saved) { mutableStateOf(if (saved == 0L) "" else (saved / unit).toString()) }
+    val typed = amount.toLongOrNull()?.times(unit)
+
+    fun change(millis: Long) {
+        // whoever holds the open phone for a minute must not weaken the lock
+        if (millis > saved) askPin { lock.changeLockAfter(millis) } else lock.changeLockAfter(millis)
+    }
+
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(vertical = 8.dp)) {
+        FieldLabel(tr(R.string.lock_after_leaving))
+        ChoiceRow(
+            listOf(0L to tr(R.string.right_away), 10 * MINUTE to tr(R.string.ten_minutes), HOUR to tr(R.string.one_hour)),
+            saved,
+            ::change,
+        )
+        Row(
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            modifier = Modifier.padding(top = 4.dp),
+        ) {
+            OrangTextField(
+                value = amount,
+                onValueChange = { amount = it.filter(Char::isDigit).take(4) },
+                placeholder = "0",
+                centered = true,
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                modifier = Modifier.width(72.dp),
+            )
+            ChoiceRow(units.reversed(), unit) { unit = it }
+        }
+        if (typed != null && typed != saved) {
+            BrandButton(text = tr(R.string.set), onClick = {
+                haptics.tap()
+                change(typed)
+            })
+        }
+        if (remember { canUseBiometrics(context) }) Row(
+            verticalAlignment = Alignment.CenterVertically,
+            modifier = Modifier
+                .fillMaxWidth()
+                .toggleable(lock.biometrics, role = Role.Switch) {
+                    haptics.tap()
+                    lock.changeBiometrics(it)
+                }
+                .height(56.dp),
+        ) {
+            Text(tr(R.string.fingerprint_or_face), fontSize = 14.sp, fontWeight = FontWeight.Medium, modifier = Modifier.weight(1f))
+            Switch(
+                checked = lock.biometrics,
+                onCheckedChange = null,
+                colors = SwitchDefaults.colors(checkedTrackColor = Orange500),
+            )
         }
     }
 }
@@ -529,7 +621,8 @@ private fun NotificationPrefsSection(viewModel: SettingsViewModel) {
                     Text(tr(type.labelRes), fontSize = 14.sp, fontWeight = FontWeight.Medium)
                     Text(tr(type.descRes), fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
-                Switch(
+                // without push only the alarm on this phone is left
+                if (!HAS_PUSH && type.key != "task_reminder") Spacer(Modifier.width(52.dp)) else Switch(
                     checked = pref?.push == true,
                     onCheckedChange = {
                         haptics.tap()

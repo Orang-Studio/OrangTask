@@ -1,6 +1,6 @@
 import { useState, useRef, useEffect } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
-import { api } from '../lib/api'
+import { api, ApiError } from '../lib/api'
 import { t, type MessageKey } from '../lib/i18n'
 import { useAuthStore } from '../stores/auth'
 import { Logo } from '../components/Logo'
@@ -13,7 +13,7 @@ export function PinPage() {
   const haptics = useHaptics()
 
   const [pin, setPin] = useState('')
-  const [error, setError] = useState(false)
+  const [error, setError] = useState('')
   const [submitting, setSubmitting] = useState(false)
   const inputRef = useRef<HTMLInputElement>(null)
 
@@ -32,7 +32,7 @@ export function PinPage() {
   const onChange = (val: string) => {
     const digits = val.replace(/\D/g, '').slice(0, 6)
     setPin(digits)
-    setError(false)
+    setError('')
 
     if (digits.length === 6) verify(digits)
   }
@@ -46,9 +46,10 @@ export function PinPage() {
       setRequiresPin(false)
       await fetchMe()
       navigate(next)
-    } catch {
+    } catch (e) {
       haptics.error()
-      setError(true)
+      const wrong = e instanceof ApiError && e.status === 401
+      setError(wrong || !(e instanceof Error) ? t('pin.wrongPin' as MessageKey) : e.message)
       setPin('')
       inputRef.current?.focus()
     } finally {
@@ -166,7 +167,7 @@ export function PinPage() {
           }`}
         />
 
-        {error && <p className="text-sm text-red-500 mt-4">{t('pin.wrongPin' as MessageKey)}</p>}
+        {error && <p className="text-sm text-red-500 mt-4">{error}</p>}
 
         <button
           onClick={() => verify(pin)}

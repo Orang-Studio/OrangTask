@@ -9,6 +9,14 @@ import java.io.IOException
 
 private val errorJson = Json { ignoreUnknownKeys = true }
 
+private const val WRONG_PIN = "Wrong PIN"
+
+internal fun saysWrongPin(code: Int, body: String?): Boolean = code == 401 && body?.contains(WRONG_PIN) == true
+
+/** Any other error means the server did not check the PIN. */
+internal fun Throwable.isWrongPin(): Boolean = this is HttpException &&
+    saysWrongPin(code(), response()?.errorBody()?.source()?.peek()?.readUtf8())
+
 fun Throwable.userMessage(context: Context): String = when (this) {
     is HttpException -> {
         val serverError = runCatching {

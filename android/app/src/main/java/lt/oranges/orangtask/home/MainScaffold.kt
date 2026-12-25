@@ -173,7 +173,10 @@ fun MainScaffold(user: UserDto?, onLogout: () -> Unit, onUserChanged: () -> Unit
         taskDeleteViewModel.errors.collect { snackbar.showSnackbar(it) }
     }
     val notifPermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) {}
+    var askedNotifications by rememberSaveable { mutableStateOf(false) }
     LaunchedEffect(Unit) {
+        if (askedNotifications) return@LaunchedEffect
+        askedNotifications = true
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
             ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) !=
             PackageManager.PERMISSION_GRANTED

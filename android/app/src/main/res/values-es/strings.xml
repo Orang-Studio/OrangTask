@@ -506,4 +506,16 @@
     <string name="color_purple">Violeta</string>
     <string name="color_pink">Rosa</string>
     <string name="color_gray">Gris</string>
+    <string name="lock_after_leaving">Bloquear al salir de la aplicación</string>
+    <string name="right_away">Al instante</string>
+    <string name="ten_minutes">10 minutos</string>
+    <string name="one_hour">1 hora</string>
+    <string name="minutes">minutos</string>
+    <string name="hours">horas</string>
+    <string name="days">días</string>
+    <string name="fingerprint_or_face">Huella o rostro</string>
+    <string name="use_pin">Usar PIN</string>
+    <string name="wrong_pin_wait">PIN incorrecto. Inténtalo en %1$s</string>
+    <string name="notifications_off_title">Las notificaciones están desactivadas</string>
+    <string name="notifications_off_message">Este recordatorio no sonará hasta que permitas las notificaciones.</string>
 </resources>

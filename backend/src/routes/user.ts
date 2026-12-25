@@ -8,6 +8,7 @@ import { publishToUser } from '../ws/pubsub.js'
 import { firstError, textField, urlField } from '../lib/validate.js'
 import { BackupError, exportAccount, importAccount } from '../services/backup.js'
 import { validTimezone } from '../lib/timezone.js'
+import { pinVersion } from '../lib/pinVersion.js'
 import { getInboxId } from '../services/inbox.js'
 import type { AppEnv } from '../types.js'
 
@@ -97,7 +98,7 @@ app.post('/pin', async (c) => {
   const pin_hash = `${salt}:${hash}`
 
   await sql`UPDATE users SET pin_hash = ${pin_hash} WHERE id = ${userId}`
-  return c.json({ ok: true })
+  return c.json({ ok: true, pin_version: pinVersion(pin_hash) })
 })
 
 app.delete('/pin', async (c) => {

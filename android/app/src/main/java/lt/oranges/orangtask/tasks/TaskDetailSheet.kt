@@ -97,6 +97,7 @@ import lt.oranges.orangtask.ui.components.FieldLabel
 import lt.oranges.orangtask.ui.components.LIST_COLORS
 import lt.oranges.orangtask.ui.components.OrangTextField
 import lt.oranges.orangtask.settings.findActivity
+import lt.oranges.orangtask.notifications.AppNotifications
 import lt.oranges.orangtask.ui.components.PRIORITIES
 import lt.oranges.orangtask.ui.components.colorName
 import lt.oranges.orangtask.ui.components.isDarkTheme
@@ -139,6 +140,8 @@ fun TaskDetailSheet(
     val subtaskDrafts = remember(task.id) { mutableMapOf<String, String>() }
     var pickReminder by remember { mutableStateOf(false) }
     var askExactAlarms by remember { mutableStateOf(false) }
+    var tellSilent by remember { mutableStateOf(false) }
+    val context = LocalContext.current
     var showDatePicker by remember { mutableStateOf(false) }
     var showTimePicker by remember { mutableStateOf(false) }
     var pendingDayMillis by remember { mutableStateOf<Long?>(null) }
@@ -689,11 +692,13 @@ fun TaskDetailSheet(
             onPicked = {
                 viewModel.setReminder(task.id, it)
                 pickReminder = false
-                askExactAlarms = !viewModel.canRingExactly()
+                tellSilent = AppNotifications.shouldTellSilent(context)
+                askExactAlarms = !tellSilent && !viewModel.canRingExactly()
             },
         )
     }
     if (askExactAlarms) ExactAlarmDialog(onDismiss = { askExactAlarms = false })
+    if (tellSilent) SilentReminderDialog(onDismiss = { tellSilent = false })
 
     if (canEdit && showDatePicker) {
         val dateState = rememberDatePickerState(

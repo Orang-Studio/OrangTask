@@ -12,6 +12,8 @@ import lt.oranges.orangtask.core.network.TokenStore
 import javax.inject.Inject
 import javax.inject.Singleton
 
+const val HAS_PUSH = true
+
 @Singleton
 class PushRegistrar @Inject constructor(
     private val api: OrangApi,

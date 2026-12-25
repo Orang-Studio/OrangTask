@@ -41,6 +41,30 @@ suite('task colour', () => {
   })
 })
 
+suite('app PIN', () => {
+  test('its version changes with every new PIN', async () => {
+    const { api } = await demo()
+    const version = async () => (await api('/auth/me')).data.user.pin_version
+    expect(await version()).toBeNull()
+    const first = (await api('/user/pin', 'POST', { pin: '1234' })).data.pin_version
+    expect(first).toHaveLength(16)
+    expect(await version()).toBe(first)
+    expect((await api('/auth/pin/verify', 'POST', { pin: '1234' })).data.pin_version).toBe(first)
+    const second = (await api('/user/pin', 'POST', { pin: '1234' })).data.pin_version
+    expect(second).not.toBe(first)
+    await api('/user/pin', 'DELETE')
+    expect(await version()).toBeNull()
+  })
+
+  test('guessing stops after 30 tries for this account only', async () => {
+    const [a, b] = [await demo(), await demo()]
+    for (const { api } of [a, b]) await api('/user/pin', 'POST', { pin: '1234' })
+    for (let i = 0; i < 30; i++) expect((await a.api('/auth/pin/verify', 'POST', { pin: '0000' })).status).toBe(401)
+    expect((await a.api('/auth/pin/verify', 'POST', { pin: '1234' })).status).toBe(429)
+    expect((await b.api('/auth/pin/verify', 'POST', { pin: '1234' })).status).toBe(200)
+  })
+})
+
 suite('client keys', () => {
   test('a repeated create returns the first row', async () => {
     const [a, b] = [await demo(), await demo()]

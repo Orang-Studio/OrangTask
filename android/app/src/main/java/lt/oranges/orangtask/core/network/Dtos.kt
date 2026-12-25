@@ -13,6 +13,8 @@ data class UserDto(
     val name: String? = null,
     @SerialName("avatar_url") val avatarUrl: String? = null,
     @SerialName("pin_enabled") val pinEnabled: Boolean = false,
+    // changes with every new PIN, older servers dont send it
+    @SerialName("pin_version") val pinVersion: String? = null,
     val timezone: String? = null,
 )
 
@@ -37,6 +39,7 @@ data class MeResponse(
 data class OkResponse(
     val ok: Boolean = false,
     @SerialName("access_token") val accessToken: String? = null,
+    @SerialName("pin_version") val pinVersion: String? = null,
 )
 
 @Serializable
