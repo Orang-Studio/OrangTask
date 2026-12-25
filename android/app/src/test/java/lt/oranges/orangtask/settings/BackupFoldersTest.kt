@@ -20,4 +20,12 @@ class BackupFoldersTest {
             states.withFolder("rasa", "two", "Two", BackupEvery.DAILY, granted = false)["rasa"],
         )
     }
+
+    @Test fun aMissedBackupIsNoticed() {
+        val day = 86_400_000L
+        val daily = BackupState(BackupEvery.DAILY, "one", lastAt = 100)
+        assertEquals(listOf(false, true), listOf(99 + day, 100 + day).map(daily::missed))
+        assertEquals(listOf(false, true), listOf(2 * day, 8 * day).map(first::missed))
+        assertEquals(false, daily.copy(every = BackupEvery.OFF).missed(9 * day))
+    }
 }

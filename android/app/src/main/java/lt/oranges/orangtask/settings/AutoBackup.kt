@@ -53,6 +53,10 @@ data class BackupState(
     val files: List<String> = emptyList(),
 )
 
+/** The turn can pass while another account is signed in. */
+internal fun BackupState.missed(now: Long): Boolean = every != BackupEvery.OFF && folder != null &&
+    problem != BackupProblem.FOLDER && now - (lastAt ?: 0) >= TimeUnit.DAYS.toMillis(every.days)
+
 internal const val KEEP_BACKUPS = 10
 
 /** The folder choice of one account, the other accounts keep theirs. */
@@ -100,6 +104,11 @@ class AutoBackup @Inject constructor(
             runCatching { context.contentResolver.releasePersistableUriPermission(old.toUri(), access) }
         }
         schedule(userId, ExistingPeriodicWorkPolicy.CANCEL_AND_REENQUEUE)
+    }
+
+    fun catchUp() {
+        val userId = me() ?: return
+        if (mine(stored.value).missed(System.currentTimeMillis())) schedule(userId, ExistingPeriodicWorkPolicy.CANCEL_AND_REENQUEUE)
     }
 
     private fun schedule(userId: String, policy: ExistingPeriodicWorkPolicy) {

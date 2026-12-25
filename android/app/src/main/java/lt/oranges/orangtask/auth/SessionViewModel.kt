@@ -14,6 +14,7 @@ import lt.oranges.orangtask.core.network.TokenStore
 import lt.oranges.orangtask.core.network.UserDto
 import lt.oranges.orangtask.core.network.userMessage
 import lt.oranges.orangtask.notifications.PushRegistrar
+import lt.oranges.orangtask.settings.AutoBackup
 import javax.inject.Inject
 
 sealed interface SessionState {
@@ -27,6 +28,7 @@ class SessionViewModel @Inject constructor(
     private val repo: AuthRepository,
     private val tokenStore: TokenStore,
     private val pushRegistrar: PushRegistrar,
+    private val backup: AutoBackup,
     @ApplicationContext private val context: Context,
 ) : ViewModel() {
 
@@ -107,7 +109,10 @@ class SessionViewModel @Inject constructor(
             // The authenticator clears credentials only when the refresh token itself is rejected.
             fromCache()
         }
-        if (tokenStore.sessionRevision == revision) _state.value = next
+        if (tokenStore.sessionRevision != revision) return
+        val before = (_state.value as? SessionState.Active)?.user?.id
+        _state.value = next
+        if (next is SessionState.Active && next.user?.id != before) backup.catchUp()
     }
 
     private fun fromCache(): SessionState = recoverStoredSession(tokenStore.hasSession, repo.cachedUser())
