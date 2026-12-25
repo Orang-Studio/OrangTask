@@ -180,11 +180,11 @@ fun TaskDetailSheet(
     }
 
     // also covers the sheet leaving composition without going through dismiss
-    val latestCommit by rememberUpdatedState(::commitDrafts)
+    val latestCommit by rememberUpdatedState { commitDrafts() }
     DisposableEffect(task.id) { onDispose { latestCommit() } }
 
     fun dismiss() {
-        commitDrafts()
+        latestCommit()
         viewModel.closeTask()
     }
 
