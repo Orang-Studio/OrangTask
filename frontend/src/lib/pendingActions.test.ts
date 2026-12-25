@@ -13,5 +13,5 @@ it('shows a completed task as done where done tasks stay and hides it elsewhere'
   const actions = [{ type: 'complete' as const, task: tasks[2] }]
   expect(applyActions(tasks, actions).map((t) => t.status)).toEqual(['todo', 'todo', 'done'])
   expect(applyActions(tasks, actions, 'all')).toHaveLength(3)
-  expect(applyActions(tasks, actions, 'today').map((t) => t.id)).toEqual(['a', 'a1'])
+  for (const view of ['today', 'upcoming']) expect(applyActions(tasks, actions, view).map((t) => t.id)).toEqual(['a', 'a1'])
 })
