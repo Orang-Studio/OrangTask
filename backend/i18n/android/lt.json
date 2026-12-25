@@ -1,7 +1,7 @@
 {
   "code": "lt",
   "endonym": "Lietuvių",
-  "rev": "2538a8f288738d86ca7bb342949d811ba55e41e7",
+  "rev": "c80530fcdc4b46f58d767b9da4cea067015382d1",
   "strings": {
     "about_title": "Apie",
     "about_version": "„OrangTask“ versija %1$s",
@@ -53,6 +53,7 @@
     "continue_with_google": "Tęsti su „Google“",
     "copy_key": "Kopijuoti raktą",
     "copy_url": "Kopijuoti URL",
+    "could_not_complete_task": "Nepavyko atlikti užduoties",
     "could_not_delete_task": "Nepavyko ištrinti užduoties",
     "could_not_read_keep_zip": "Nepavyko perskaityti failo. Pasirinkite iš „Google Takeout“ gautą .zip failą (jo neišskleiskite).",
     "create": "Sukurti",
@@ -365,6 +366,7 @@
     "tag": "Žyma",
     "task_assigned_description": "Kai kas nors priskiria jums užduotį",
     "task_assigned_label": "Užduotis priskirta",
+    "task_completed": "Atlikta „%1$s“",
     "task_completed_description": "Kai bendradarbis atlieka bendrą užduotį",
     "task_completed_label": "Užduotis atlikta",
     "task_deleted": "Ištrinta „%1$s“",
