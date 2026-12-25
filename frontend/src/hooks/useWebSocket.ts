@@ -1,5 +1,6 @@
 import { useEffect, useRef, useCallback } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
+import { refreshQueue } from '../lib/refreshQueue'
 export function useWebSocket(enabled: boolean) {
   const queryClient = useQueryClient()
   const wsRef = useRef<WebSocket | null>(null)
@@ -7,6 +8,8 @@ export function useWebSocket(enabled: boolean) {
   const reconnectTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
   const pingTimer = useRef<ReturnType<typeof setInterval> | null>(null)
   const shouldConnect = useRef(enabled)
+  const connectedBefore = useRef(false)
+  const refresh = useRef(refreshQueue((key) => queryClient.invalidateQueries({ queryKey: [key] })))
   const connect = useCallback(() => {
     if (!shouldConnect.current) return
     if (wsRef.current?.readyState === WebSocket.OPEN) return
@@ -17,6 +20,9 @@ export function useWebSocket(enabled: boolean) {
 
     ws.onopen = () => {
       reconnectAttempts.current = 0
+      // catch up on what happened while the socket was away
+      if (connectedBefore.current) queryClient.invalidateQueries()
+      connectedBefore.current = true
       pingTimer.current = setInterval(() => {
         if (ws.readyState === WebSocket.OPEN) {
           ws.send(JSON.stringify({ type: 'ping' }))
@@ -31,20 +37,17 @@ export function useWebSocket(enabled: boolean) {
           case 'task.created':
           case 'task.updated':
           case 'task.deleted':
-            queryClient.invalidateQueries({ queryKey: ['tasks'] })
-            queryClient.invalidateQueries({ queryKey: ['lists'] })
-            break
           case 'list.updated':
           case 'list.deleted':
-            queryClient.invalidateQueries({ queryKey: ['lists'] })
+            refresh.current('tasks', 'lists')
             break
           case 'scratchpad.created':
           case 'scratchpad.updated':
           case 'scratchpad.deleted':
-            queryClient.invalidateQueries({ queryKey: ['scratchpads'] })
+            refresh.current('scratchpads')
             break
           case 'notification.new':
-            queryClient.invalidateQueries({ queryKey: ['notifications'] })
+            refresh.current('notifications')
             break
         }
       } catch {}
