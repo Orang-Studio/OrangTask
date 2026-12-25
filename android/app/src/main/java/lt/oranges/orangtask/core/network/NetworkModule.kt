@@ -7,12 +7,21 @@ import dagger.hilt.components.SingletonComponent
 import kotlinx.serialization.json.Json
 import lt.oranges.orangtask.BuildConfig
 import okhttp3.MediaType.Companion.toMediaType
+import okhttp3.Interceptor
 import okhttp3.OkHttpClient
+import okhttp3.Response
 import okhttp3.logging.HttpLoggingInterceptor
 import retrofit2.Retrofit
 import retrofit2.converter.kotlinx.serialization.asConverterFactory
 import java.util.concurrent.TimeUnit
 import javax.inject.Singleton
+
+/** The server answers a big import or export only when all of it is done. */
+internal fun waitForBigTransfers(chain: Interceptor.Chain): Response {
+    val path = chain.request().url.encodedPath
+    val big = "/user/import/" in path || path.endsWith("/user/export")
+    return (if (big) chain.withReadTimeout(5, TimeUnit.MINUTES) else chain).proceed(chain.request())
+}
 
 @Module
 @InstallIn(SingletonComponent::class)
@@ -34,6 +43,7 @@ object NetworkModule {
     ): OkHttpClient = OkHttpClient.Builder()
         .addInterceptor(authInterceptor)
         .authenticator(tokenAuthenticator)
+        .addInterceptor(::waitForBigTransfers)
         .connectTimeout(15, TimeUnit.SECONDS)
         .readTimeout(30, TimeUnit.SECONDS)
         .apply {

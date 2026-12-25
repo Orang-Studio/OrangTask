@@ -216,9 +216,7 @@ class SettingsViewModel @Inject constructor(
             jsonResult = null
             jsonError = null
             try {
-                val export = withContext(Dispatchers.IO) {
-                    runCatching { readExport(uri) }.getOrNull()?.takeIf(::isOrangTaskExport)
-                }
+                val export = withContext(Dispatchers.IO) { readExport(uri) }
                 if (export == null) {
                     jsonError = AppStrings.get(context, R.string.import_invalid)
                     return@launch
@@ -227,6 +225,8 @@ class SettingsViewModel @Inject constructor(
                 jsonResult = AppStrings.get(context, R.string.import_done, res.tasks, res.lists)
                 refreshAfterImport()
                 runCatching { scratchpadRepository.refreshScratchpads() }
+            } catch (_: ImportTooBig) {
+                jsonError = AppStrings.get(context, R.string.import_too_big)
             } catch (e: Exception) {
                 jsonError = e.userMessage(context)
             } finally {
@@ -237,9 +237,17 @@ class SettingsViewModel @Inject constructor(
 
     private fun readExport(uri: Uri): String? {
         val resolver = context.contentResolver
-        val size = resolver.openAssetFileDescriptor(uri, "r")?.use { it.length } ?: 0
-        if (size > MAX_IMPORT_BYTES) return null
-        return resolver.openInputStream(uri)?.use { it.readBytes().toString(Charsets.UTF_8).removePrefix("\uFEFF") }
+        return try {
+            val size = resolver.openAssetFileDescriptor(uri, "r")?.use { it.length } ?: 0
+            if (size > MAX_IMPORT_BYTES) throw ImportTooBig()
+            resolver.openInputStream(uri)?.use { readExport(it) }?.takeIf(::isOrangTaskExport)
+        } catch (e: ImportTooBig) {
+            throw e
+        } catch (_: OutOfMemoryError) {
+            throw ImportTooBig()
+        } catch (_: Exception) {
+            null
+        }
     }
 
     var exporting by mutableStateOf(false)

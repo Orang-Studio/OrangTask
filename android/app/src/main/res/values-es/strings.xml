@@ -485,6 +485,7 @@
     <string name="import_json">Importar JSON</string>
     <string name="import_done">Tareas importadas: %1$d, listas: %2$d</string>
     <string name="import_invalid">Este archivo no es una exportación de OrangTask</string>
+    <string name="import_too_big">Este archivo es demasiado grande para importarlo</string>
     <string name="auto_backup">Copias automáticas</string>
     <string name="auto_backup_description">Guarda la exportación JSON en la carpeta que elijas y conserva los últimos %1$d archivos.</string>
     <string name="auto_backup_off">No</string>

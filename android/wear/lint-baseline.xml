@@ -1285,6 +1285,9 @@
     <issue id="MissingTranslation" message="&quot;import_invalid&quot; is not translated in &quot;uk&quot; (Ukrainian)" errorLine1="    &lt;string name=&quot;import_invalid&quot;&gt;This file is not an OrangTask export&lt;/string&gt;" errorLine2="            ~~~~~~~~~~~~~~~~~~~~~">
         <location file="../app/src/main/res/values/strings.xml" line="466" column="13" />
     </issue>
+    <issue id="MissingTranslation" message="&quot;import_too_big&quot; is not translated in &quot;uk&quot; (Ukrainian)" errorLine1="    &lt;string name=&quot;import_too_big&quot;&gt;This file is too big to import&lt;/string&gt;" errorLine2="            ~~~~~~~~~~~~~~~~~~~~~">
+        <location file="../app/src/main/res/values/strings.xml" line="467" column="13" />
+    </issue>
     <issue id="MissingTranslation" message="&quot;auto_backup&quot; is not translated in &quot;uk&quot; (Ukrainian)" errorLine1="    &lt;string name=&quot;auto_backup&quot;&gt;Automatic backups&lt;/string&gt;" errorLine2="            ~~~~~~~~~~~~~~~~~~">
         <location file="../app/src/main/res/values/strings.xml" line="467" column="13" />
     </issue>

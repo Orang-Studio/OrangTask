@@ -1,7 +1,7 @@
 {
   "code": "en",
   "endonym": "English",
-  "rev": "6fc3dcd8b925fd202e9e17f575b53021ace39b90",
+  "rev": "b7c1b4a2ed479ef9e393ddd2d3098e061effc0db",
   "strings": {
     "about_title": "About",
     "about_version": "OrangTask version %1$s",
@@ -174,6 +174,7 @@
     "import_into_list": "Import into list",
     "import_invalid": "This file is not an OrangTask export",
     "import_json": "Import JSON",
+    "import_too_big": "This file is too big to import",
     "imported_into_list": "into \"%1$s\".",
     "importing": "Importing…",
     "inbox": "Inbox",
