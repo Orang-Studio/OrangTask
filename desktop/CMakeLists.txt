@@ -32,6 +32,7 @@ set(CORE_SOURCES
     src/core/I18n.cpp
     src/core/OfflineQueue.cpp
     src/core/QuickAddParser.cpp
+    src/core/QuickAddSpanish.cpp
     src/core/RealtimeClient.cpp
     src/core/Settings.cpp
     src/core/Store.cpp

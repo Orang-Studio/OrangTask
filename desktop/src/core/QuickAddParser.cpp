@@ -1,4 +1,5 @@
 #include "QuickAddParser.h"
+#include "QuickAddSpanish.h"
 #include "Format.h"
 
 #include <QHash>
@@ -261,6 +262,9 @@ ParsedQuickAdd QuickAddParser::parse(const QString &input, const QDateTime &now)
         break;
     }
 
+    if (out.priority == QLatin1String("none"))
+        out.priority = QuickAddSpanish::takePriority(title).value_or(out.priority);
+
     for (const auto &p : recurrencePatterns()) {
         const auto m = p.regex.match(title);
         if (!m.hasMatch())
@@ -269,6 +273,9 @@ ParsedQuickAdd QuickAddParser::parse(const QString &input, const QDateTime &now)
         title = title.remove(m.capturedStart(0), m.capturedLength(0)).trimmed();
         break;
     }
+
+    if (out.recurrenceRule.isEmpty())
+        out.recurrenceRule = QuickAddSpanish::takeRepeat(title).value_or(QString());
 
     std::optional<DateHit> best;
     for (const auto &rule : dateRules()) {
@@ -280,6 +287,14 @@ ParsedQuickAdd QuickAddParser::parse(const QString &input, const QDateTime &now)
             continue;
         if (!best || hit->start < best->start || (hit->start == best->start && hit->end > best->end))
             best = hit;
+    }
+
+    if (!best) {
+        if (const auto due = QuickAddSpanish::takeDate(title, now)) {
+            out.dueAt = *due;
+            out.title = title;
+            return out;
+        }
     }
 
     static const QRegularExpression afterDateTime(
