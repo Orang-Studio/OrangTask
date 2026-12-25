@@ -42,6 +42,9 @@ const HAS_ZONE = /(?:z|[+-]\d{2}:?\d{2})$/i
 // dates without an offset mean the users own clock
 export function parseInZone(value: string, tz: string): Date | null {
   const raw = value.trim()
+  const day = /^(\d{4})-(\d{2})-(\d{2})(?:$|[T ])/.exec(raw)
+  // Date turns february 30 into march 2
+  if (!day || new Date(Date.UTC(+day[1], +day[2] - 1, +day[3])).getUTCDate() !== +day[3]) return null
   if (/^\d{4}-\d{2}-\d{2}$/.test(raw)) return parseInZone(`${raw}T23:59:00`, tz)
   if (HAS_ZONE.test(raw)) {
     const d = new Date(raw)

@@ -21,14 +21,28 @@ const MAX_STEPS = 20_000
 
 const body = (rule: string) => rule.trim().replace(/^RRULE:/i, '').toUpperCase()
 
+// rrule reads interval on every step and stops at 0, else an impossible date blocks for 30 s
+function bounded(rule: string, dtstart: Date) {
+  const parsed = rrulestr(`RRULE:${rule}`, { dtstart })
+  const { interval } = parsed.options
+  let reads = 0
+  Object.defineProperty(parsed.options, 'interval', { get: () => (++reads > MAX_STEPS * 2 ? 0 : interval) })
+  return parsed
+}
+
 export function recurrenceError(rule: unknown): string | null {
   if (rule === undefined || rule === null || rule === '') return null
   if (typeof rule !== 'string') return 'recurrence_rule must be a string'
   try {
     rrulestr(`RRULE:${body(rule)}`, { dtstart: new Date() })
-    return /(^|;)FREQ=(DAILY|WEEKLY|MONTHLY|YEARLY)(;|$)/.test(body(rule))
-      ? null
-      : 'recurrence_rule needs FREQ=DAILY, WEEKLY, MONTHLY or YEARLY'
+    if (!/(^|;)FREQ=(DAILY|WEEKLY|MONTHLY|YEARLY)(;|$)/.test(body(rule))) {
+      return 'recurrence_rule needs FREQ=DAILY, WEEKLY, MONTHLY or YEARLY'
+    }
+    if (/(^|;)INTERVAL=0+(;|$)/.test(body(rule))) return 'recurrence_rule is not a valid RRULE'
+    let found = false
+    bounded(body(rule).split(';').filter((p) => !/^(UNTIL|INTERVAL)=/.test(p)).join(';'), new Date())
+      .all(() => { found = true; return false })
+    return found ? null : 'recurrence_rule never matches a date'
   } catch {
     return 'recurrence_rule is not a valid RRULE'
   }
@@ -54,9 +68,8 @@ export function rollForward(task: RecurringTask, tz: string, now = new Date()): 
   let next: Date | null = null
   let passed = 0
   try {
-    const parsed = rrulestr(`RRULE:${endless}`, { dtstart: anchor })
     const after = anchor > today ? anchor : today
-    parsed.all((date: Date) => {
+    bounded(endless, anchor).all((date: Date) => {
       if (date <= anchor) return true
       passed++
       if (date > after) {

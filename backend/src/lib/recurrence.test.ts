@@ -32,4 +32,17 @@ test('rejects rules it cannot run', () => {
   expect(recurrenceError('FREQ=YEARLY')).toBeNull()
   expect(recurrenceError('FREQ=SECONDLY')).not.toBeNull()
   expect(recurrenceError('banana')).not.toBeNull()
+  expect(recurrenceError('FREQ=DAILY;INTERVAL=0')).not.toBeNull()
+})
+
+test('impossible dates end fast instead of blocking the server', () => {
+  const started = performance.now()
+  for (const rule of ['FREQ=DAILY;BYMONTH=2;BYMONTHDAY=30', 'FREQ=YEARLY;BYMONTH=2;BYMONTHDAY=30']) {
+    expect(recurrenceError(rule)).toBe('recurrence_rule never matches a date')
+    expect(next('2027-01-31T10:00', rule, '2027-01-31T11:00')).toBeNull()
+  }
+  expect(recurrenceError('FREQ=DAILY;INTERVAL=7;BYDAY=MO')).toBeNull()
+  expect(recurrenceError('FREQ=YEARLY;BYMONTH=2;BYMONTHDAY=29')).toBeNull()
+  expect(performance.now() - started).toBeLessThan(5000)
+  expect(parseInZone('2027-02-30T09:00', TZ)).toBeNull()
 })
