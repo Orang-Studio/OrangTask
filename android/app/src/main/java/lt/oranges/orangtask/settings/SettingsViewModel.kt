@@ -20,6 +20,7 @@ import lt.oranges.orangtask.core.network.ChannelPref
 import lt.oranges.orangtask.core.network.UserDto
 import lt.oranges.orangtask.core.network.userMessage
 import lt.oranges.orangtask.lists.ListRepository
+import lt.oranges.orangtask.scratchpads.ScratchpadRepository
 import lt.oranges.orangtask.tasks.TaskRepository
 import lt.oranges.orangtask.ui.theme.ThemePrefs
 import java.io.File
@@ -31,6 +32,8 @@ class SettingsViewModel @Inject constructor(
     private val repo: SettingsRepository,
     private val listRepository: ListRepository,
     private val taskRepository: TaskRepository,
+    private val scratchpadRepository: ScratchpadRepository,
+    val backup: AutoBackup,
     @ApplicationContext private val context: Context,
 ) : ViewModel() {
 
@@ -184,15 +187,59 @@ class SettingsViewModel @Inject constructor(
                     }
                 }
 
-                runCatching { listRepository.refreshLists() }
-                runCatching { listRepository.refreshTags() }
-                runCatching { taskRepository.refreshAllTasks() }
+                refreshAfterImport()
             } catch (e: Exception) {
                 keepError = e.userMessage(context)
             } finally {
                 keepImporting = false
             }
         }
+    }
+
+    private suspend fun refreshAfterImport() {
+        runCatching { listRepository.refreshLists() }
+        runCatching { listRepository.refreshTags() }
+        runCatching { taskRepository.refreshAllTasks() }
+    }
+
+    var jsonImporting by mutableStateOf(false)
+        private set
+    var jsonResult by mutableStateOf<String?>(null)
+        private set
+    var jsonError by mutableStateOf<String?>(null)
+        private set
+
+    fun importJson(uri: Uri) {
+        if (jsonImporting) return
+        viewModelScope.launch {
+            jsonImporting = true
+            jsonResult = null
+            jsonError = null
+            try {
+                val export = withContext(Dispatchers.IO) {
+                    runCatching { readExport(uri) }.getOrNull()?.takeIf(::isOrangTaskExport)
+                }
+                if (export == null) {
+                    jsonError = AppStrings.get(context, R.string.import_invalid)
+                    return@launch
+                }
+                val res = repo.importData(export)
+                jsonResult = AppStrings.get(context, R.string.import_done, res.tasks, res.lists)
+                refreshAfterImport()
+                runCatching { scratchpadRepository.refreshScratchpads() }
+            } catch (e: Exception) {
+                jsonError = e.userMessage(context)
+            } finally {
+                jsonImporting = false
+            }
+        }
+    }
+
+    private fun readExport(uri: Uri): String? {
+        val resolver = context.contentResolver
+        val size = resolver.openAssetFileDescriptor(uri, "r")?.use { it.length } ?: 0
+        if (size > MAX_IMPORT_BYTES) return null
+        return resolver.openInputStream(uri)?.use { it.readBytes().toString(Charsets.UTF_8).removePrefix("\uFEFF") }
     }
 
     var exporting by mutableStateOf(false)
