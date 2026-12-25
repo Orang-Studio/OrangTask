@@ -5,7 +5,7 @@ import { authMiddleware } from '../middleware/auth.js'
 import { rateLimit } from '../middleware/rateLimit.js'
 import {
   ISSUER, MCP_RESOURCE, OAuthError, SCOPES, approveRequest, cleanClientName, denyRequest,
-  exchangeCode, loadClient, normalizeScope, randomToken, redirectAllowed, refreshTokens, registerClient,
+  exchangeCode, knownResource, loadClient, normalizeScope, randomToken, redirectAllowed, refreshTokens, registerClient,
   revokeToken, validRedirectUri,
 } from '../services/oauth.js'
 import type { AppEnv } from '../types.js'
@@ -31,7 +31,7 @@ const serverMetadata = (c: Context) =>
     token_endpoint: `${ISSUER}/oauth/token`,
     registration_endpoint: `${ISSUER}/oauth/register`,
     revocation_endpoint: `${ISSUER}/oauth/revoke`,
-    scopes_supported: SCOPES,
+    scopes_supported: [...SCOPES, 'offline_access'],
     response_types_supported: ['code'],
     response_modes_supported: ['query'],
     grant_types_supported: ['authorization_code', 'refresh_token'],
@@ -46,6 +46,10 @@ wellKnown.use('/oauth-*', open)
 wellKnown.get('/oauth-protected-resource', resourceMetadata)
 wellKnown.get('/oauth-protected-resource/mcp', resourceMetadata)
 wellKnown.get('/oauth-authorization-server', serverMetadata)
+
+// proves to openai that the domain is ours, the token comes from their portal
+wellKnown.get('/openai-apps-challenge', (c) =>
+  process.env.OPENAI_APPS_CHALLENGE ? c.text(process.env.OPENAI_APPS_CHALLENGE) : c.text('Not found', 404))
 
 const app = new Hono<AppEnv>()
 app.use('/token', open)
@@ -82,9 +86,7 @@ app.get('/authorize', rateLimit({ windowMs: 60000, max: 60, keyPrefix: 'oauth-au
   if (q.code_challenge_method !== 'S256' || !/^[A-Za-z0-9_-]{43}$/.test(q.code_challenge ?? '')) {
     return fail('invalid_request', 'PKCE with S256 is required')
   }
-  if (q.resource && q.resource.replace(/\/+$/, '') !== MCP_RESOURCE && q.resource.replace(/\/+$/, '') !== ISSUER) {
-    return fail('invalid_target', 'Unknown resource')
-  }
+  if (!knownResource(q.resource)) return fail('invalid_target', 'Unknown resource')
   if ((q.state ?? '').length > 4000) return fail('invalid_request', 'state is too long')
 
   const id = randomToken('')
@@ -153,7 +155,8 @@ oauthApi.get('/requests/:id', async (c) => {
 })
 
 oauthApi.post('/requests/:id/approve', async (c) => {
-  const url = await approveRequest(c.req.param('id'), c.get('userId'))
+  const { scopes } = await c.req.json().catch(() => ({})) as { scopes?: unknown }
+  const url = await approveRequest(c.req.param('id'), c.get('userId'), scopes)
   return url ? c.json({ url }) : c.json({ error: 'This request has expired, start again from the app' }, 404)
 })
 

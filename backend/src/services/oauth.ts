@@ -4,9 +4,11 @@ import sql from '../db/client.js'
 import redis from './redis.js'
 import { fetchPublic } from './safeFetch.js'
 
-export const SCOPES = ['tasks:read', 'tasks:write'] as const
+export const SCOPES = ['tasks:read', 'tasks:write', 'scratchpads:read', 'scratchpads:write'] as const
 export const ISSUER = (process.env.API_URL || process.env.APP_URL || 'http://localhost:3001').replace(/\/+$/, '')
 export const MCP_RESOURCE = `${ISSUER}/mcp`
+
+export const knownResource = (raw?: string) => !raw || [MCP_RESOURCE, ISSUER].includes(raw.replace(/\/+$/, ''))
 
 type Db = typeof sql | TransactionSql
 
@@ -139,13 +141,17 @@ export function callbackUrl(redirectUri: string, params: Record<string, string |
   return url.toString()
 }
 
-export async function approveRequest(requestId: string, userId: string): Promise<string | null> {
+// an older consent page never showed scratchpads, so it cant grant them
+const agreed = (scope: string, shown: unknown) =>
+  scope.split(' ').filter((s) => s.startsWith('tasks:') || (Array.isArray(shown) && shown.includes(s))).join(' ')
+
+export async function approveRequest(requestId: string, userId: string, shown?: unknown): Promise<string | null> {
   return await sql.begin(async (tx) => {
     const [req] = await tx`DELETE FROM oauth_requests WHERE id = ${requestId} AND expires_at > now() RETURNING *`
     if (!req) return null
     const [grant] = await tx`
       INSERT INTO oauth_grants (user_id, client_id, client_name, scope)
-      VALUES (${userId}, ${req.client_id}, ${req.client_name}, ${req.scope})
+      VALUES (${userId}, ${req.client_id}, ${req.client_name}, ${agreed(req.scope, shown)})
       RETURNING id
     `
     const code = randomToken('ota_')
@@ -180,6 +186,7 @@ export function pkceMatches(verifier: string, challenge: string): boolean {
 }
 
 export async function exchangeCode(input: Record<string, string>) {
+  if (!knownResource(input.resource)) throw new OAuthError('invalid_target', 'Unknown resource')
   const bad = () => new OAuthError('invalid_grant', 'The authorization code is invalid or expired')
   const [row] = await sql`
     SELECT oc.*, g.client_id, g.scope FROM oauth_codes oc JOIN oauth_grants g ON g.id = oc.grant_id
@@ -209,6 +216,7 @@ const successor = (kind: 'oto_' | 'otr_', refresh: string) =>
   kind + createHmac('sha256', ROTATION_KEY).update(`next:${kind}${refresh}`).digest('base64url')
 
 export async function refreshTokens(input: Record<string, string>) {
+  if (!knownResource(input.resource)) throw new OAuthError('invalid_target', 'Unknown resource')
   const old = input.refresh_token ?? ''
   const access = successor('oto_', old)
   const refresh = successor('otr_', old)
@@ -273,8 +281,9 @@ export async function cleanupOAuth() {
     DELETE FROM oauth_grants g WHERE created_at < now() - interval '1 day'
       AND NOT EXISTS (SELECT 1 FROM oauth_tokens t WHERE t.grant_id = g.id)
   `
+  // chatgpt keeps one registered client for months
   await sql`
-    DELETE FROM oauth_clients c WHERE created_at < now() - interval '1 day'
+    DELETE FROM oauth_clients c WHERE created_at < now() - interval '180 days'
       AND NOT EXISTS (SELECT 1 FROM oauth_grants g WHERE g.client_id = c.id)
   `
 }
