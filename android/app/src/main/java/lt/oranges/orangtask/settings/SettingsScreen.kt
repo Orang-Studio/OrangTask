@@ -69,17 +69,20 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.semantics.Role
 import lt.oranges.orangtask.core.i18n.tr
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import androidx.core.content.FileProvider
+import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.hilt.navigation.compose.hiltViewModel
 import kotlinx.coroutines.delay
@@ -218,6 +221,7 @@ fun SettingsScreen(
                 Column(
                     modifier = Modifier
                         .fillMaxSize()
+                        .imePadding()
                         .verticalScroll(rememberScrollState())
                         .padding(16.dp),
                 ) {
@@ -453,6 +457,7 @@ private const val HOUR = 60 * MINUTE
 private fun LockSettings(lock: AppLock, askPin: (() -> Unit) -> Unit) {
     val haptics = rememberHaptics()
     val context = LocalContext.current
+    val keyboard = LocalSoftwareKeyboardController.current
     val saved = lock.lockAfter
     val units = listOf(24 * HOUR to tr(R.string.days), HOUR to tr(R.string.hours), MINUTE to tr(R.string.minutes))
     var unit by rememberSaveable(saved) { mutableStateOf(units.firstOrNull { saved > 0 && saved % it.first == 0L }?.first ?: MINUTE) }
@@ -462,6 +467,12 @@ private fun LockSettings(lock: AppLock, askPin: (() -> Unit) -> Unit) {
     fun change(millis: Long) {
         // whoever holds the open phone for a minute must not weaken the lock
         if (millis > saved) askPin { lock.changeLockAfter(millis) } else lock.changeLockAfter(millis)
+    }
+
+    fun apply() {
+        haptics.tap()
+        keyboard?.hide()
+        if (typed != null && typed != saved) change(typed)
     }
 
     Column(verticalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(vertical = 8.dp)) {
@@ -481,16 +492,14 @@ private fun LockSettings(lock: AppLock, askPin: (() -> Unit) -> Unit) {
                 onValueChange = { amount = it.filter(Char::isDigit).take(4) },
                 placeholder = "0",
                 centered = true,
-                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number, imeAction = ImeAction.Done),
+                keyboardActions = KeyboardActions(onDone = { apply() }),
                 modifier = Modifier.width(72.dp),
             )
             ChoiceRow(units.reversed(), unit) { unit = it }
         }
         if (typed != null && typed != saved) {
-            BrandButton(text = tr(R.string.set), onClick = {
-                haptics.tap()
-                change(typed)
-            })
+            BrandButton(text = tr(R.string.set), onClick = ::apply)
         }
         if (remember { canUseBiometrics(context) }) Row(
             verticalAlignment = Alignment.CenterVertically,

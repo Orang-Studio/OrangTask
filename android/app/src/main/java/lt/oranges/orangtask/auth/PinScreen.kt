@@ -31,6 +31,7 @@ import androidx.compose.ui.platform.LocalContext
 import lt.oranges.orangtask.core.i18n.tr
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
@@ -65,6 +66,7 @@ fun PinScreen(
     val haptics = rememberHaptics()
 
     LaunchedEffect(Unit) {
+        viewModel.countDown()
         viewModel.unlocked.collect {
             haptics.success()
             onUnlocked()
@@ -186,12 +188,11 @@ fun PinScreen(
                     onValueChange = viewModel::onPinChange,
                     placeholder = tr(R.string.pin_placeholder),
                     centered = true,
-                    enabled = state.waitSeconds == 0L,
                     isError = state.error != null,
                     isPassword = true,
                     textStyle = pinTextStyle,
                     minHeight = 64.dp,
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword),
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword, imeAction = ImeAction.Done),
                     keyboardActions = KeyboardActions(onDone = { viewModel.verify() }),
                     modifier = Modifier.focusRequester(focus),
                 )

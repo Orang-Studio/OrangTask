@@ -4,6 +4,7 @@ import okhttp3.OkHttpClient
 import okhttp3.Protocol
 import okhttp3.Request
 import okhttp3.Response
+import okhttp3.ResponseBody.Companion.toResponseBody
 import okhttp3.mockwebserver.Dispatcher
 import okhttp3.mockwebserver.MockResponse
 import okhttp3.mockwebserver.MockWebServer
@@ -82,6 +83,19 @@ class TokenAuthenticatorTest {
         server.enqueue(MockResponse().setBody("{\"ok\":true}"))
         assertNull(authenticator.authenticate(null, unauthorized()))
         assertEquals("phone-independent-watch-refresh", tokens.refreshToken)
+    }
+
+    @Test fun aWrongPinIsNotAnExpiredLogin() {
+        assertNull(authenticator.authenticate(null, pinAnswer("{\"error\":\"Wrong PIN\"}")))
+        assertEquals(0, server.requestCount)
+        server.enqueue(MockResponse().setBody("{\"access_token\":\"renewed\"}"))
+        val retry = authenticator.authenticate(null, pinAnswer("{\"error\":\"Unauthorized\"}"))
+        assertEquals("Bearer renewed", retry?.header("Authorization"))
+    }
+
+    private fun pinAnswer(body: String): Response = unauthorized().run {
+        newBuilder().request(request.newBuilder().url(server.url("/api/auth/pin/verify")).build())
+            .body(body.toResponseBody(null)).build()
     }
 
     @Test fun oldRejectedRefreshCannotLogOutANewerPhoneHandoff() {

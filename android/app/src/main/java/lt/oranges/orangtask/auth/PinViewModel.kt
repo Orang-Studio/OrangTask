@@ -43,9 +43,8 @@ class PinViewModel @Inject constructor(
     private var waiting: Job? = null
     private var dialog: CancellationSignal? = null
 
-    init { countDown() }
-
-    private fun countDown() {
+    /** Wrong tries may also come from the question in the settings. */
+    fun countDown() {
         waiting?.cancel()
         waiting = viewModelScope.launch {
             do {
@@ -62,7 +61,7 @@ class PinViewModel @Inject constructor(
     }
 
     fun reset() {
-        _state.value = PinUiState()
+        _state.update { PinUiState(waitSeconds = it.waitSeconds) }
     }
 
     val canUseBiometrics: Boolean get() = repo.canUseBiometrics()
@@ -83,6 +82,8 @@ class PinViewModel @Inject constructor(
     }
 
     fun onPinChange(value: String) {
+        // a disabled field would lose the keyboard
+        if (_state.value.waitSeconds > 0) return
         val digits = value.filter(Char::isDigit).take(6)
         _state.update { it.copy(pin = digits, error = null) }
 
