@@ -464,6 +464,7 @@ export function UpcomingPage() {
                   <QuickAdd
                     ref={quickAddRef}
                     placeholder={t('calendar.addPlaceholder' as MessageKey)}
+                    repeatFrom={selectedDate}
                     onAdd={(data) => addTask(selectedDay, data)}
                   />
                 )}

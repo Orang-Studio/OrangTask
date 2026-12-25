@@ -1,0 +1,160 @@
+pagar alquiler mañana a las 9 | pagar alquiler | 2026-09-24 09:00 | none | -
+informe viernes prioridad alta | informe | 2026-09-25 23:59 | high | -
+Pagar luz HOY | Pagar luz | 2026-09-23 23:59 | none | -
+llamar a Ana pasado mañana | llamar a Ana | 2026-09-25 23:59 | none | -
+médico el miércoles 9:30 | médico | 2026-09-23 09:30 | none | -
+medico miercoles | medico | 2026-09-23 23:59 | none | -
+MÉDICO PRÓXIMO MIÉRCOLES | MÉDICO | 2026-09-30 23:59 | none | -
+compras sábado | compras | 2026-09-26 23:59 | none | -
+compras el sabado que viene | compras | 2026-09-26 23:59 | none | -
+entregar en 3 días | entregar | 2026-09-26 23:59 | none | -
+entregar en 3 dias | entregar | 2026-09-26 23:59 | none | -
+volver en una semana | volver | 2026-09-30 23:59 | none | -
+llamar en 2 horas | llamar | 2026-09-23 12:00 | none | -
+llamar en media hora | llamar | 2026-09-23 10:30 | none | -
+turno la semana que viene | turno | 2026-09-30 23:59 | none | -
+turno el mes que viene | turno | 2026-10-23 23:59 | none | -
+cena a las 9 de la noche | cena | 2026-09-23 21:00 | none | -
+cena mañana 9 de la noche | cena | 2026-09-24 21:00 | none | -
+cena esta noche a las 9 | cena | 2026-09-23 21:00 | none | -
+cena esta noche | cena | 2026-09-23 20:00 | none | -
+correr mañana a la mañana | correr | 2026-09-24 09:00 | none | -
+correr mañana por la mañana | correr | 2026-09-24 09:00 | none | -
+correr a la mañana | correr | 2026-09-24 09:00 | none | -
+correr a las 7 de la mañana | correr | 2026-09-24 07:00 | none | -
+siesta el lunes a la tarde | siesta | 2026-09-28 15:00 | none | -
+reunión a las 15:30 el viernes | reunión | 2026-09-25 15:30 | none | -
+reunión mañana 21hs | reunión | 2026-09-24 21:00 | none | -
+reunión mañana 5pm | reunión | 2026-09-24 17:00 | none | -
+almuerzo a la 1 y media de la tarde | almuerzo | 2026-09-23 13:30 | none | -
+tren a las 9 menos cuarto | tren | 2026-09-24 08:45 | none | -
+fiesta el 15 de enero | fiesta | 2027-01-15 23:59 | none | -
+fiesta el lunes 5 de octubre a las 20 | fiesta | 2026-10-05 20:00 | none | -
+renovar 1 de marzo de 2028 | renovar | 2028-03-01 23:59 | none | -
+antes del viernes enviar factura | enviar factura | 2026-09-25 23:59 | none | -
+mañana, llamar al banco | llamar al banco | 2026-09-24 23:59 | none | -
+regar cada día | regar | 2026-09-23 23:59 | none | FREQ=DAILY
+regar todos los días a las 9 | regar | 2026-09-24 09:00 | none | FREQ=DAILY
+regar cada mañana | regar | 2026-09-23 23:59 | none | FREQ=DAILY
+gimnasio todos los lunes | gimnasio | 2026-09-28 23:59 | none | FREQ=WEEKLY;BYDAY=MO
+gimnasio cada miércoles | gimnasio | 2026-09-23 23:59 | none | FREQ=WEEKLY;BYDAY=WE
+gimnasio los lunes y jueves | gimnasio | 2026-09-24 23:59 | none | FREQ=WEEKLY;BYDAY=MO,TH
+oficina de lunes a viernes | oficina | 2026-09-23 23:59 | none | FREQ=WEEKLY;BYDAY=MO,TU,WE,TH,FR
+pagar alquiler cada mes | pagar alquiler | 2026-09-23 23:59 | none | FREQ=MONTHLY
+seguro cada año | seguro | 2026-09-23 23:59 | none | FREQ=YEARLY
+urgente llamar a mamá | llamar a mamá | - | high | -
+ordenar prioridad media | ordenar | - | medium | -
+ordenar baja prioridad | ordenar | - | low | -
+Comprar pan | Comprar pan | - | none | -
+Llamar a Mar | Llamar a Mar | - | none | -
+Comprar 2 cosas | Comprar 2 cosas | - | none | -
+Viaje de 3 días | Viaje de 3 días | - | none | -
+Viaje a Santo Domingo | Viaje a Santo Domingo | - | none | -
+Tomarse la mañana libre | Tomarse la mañana libre | - | none | -
+Organizar viernes santo | Organizar viernes santo | - | none | -
+Leer el diario | Leer el diario | - | none | -
+Avenida Insurgentes 300 | Avenida Insurgentes 300 | - | none | -
+Mayo y ketchup | Mayo y ketchup | - | none | -
+Informe del jueves pasado | Informe del jueves pasado | - | none | -
+Preparar informe semanal | Preparar informe semanal | - | none | -
+Ir a la noche de los museos | Ir a la noche de los museos | - | none | -
+gym tomorrow 5pm | gym | 2026-09-24 17:00 | none | -
+call Domingo tomorrow 9am | call Domingo | 2026-09-24 09:00 | none | -
+dentist on monday at 9:30 | dentist | 2026-09-28 09:30 | none | -
+report friday 5pm !high | report | 2026-09-25 17:00 | high | -
+pay in 99999999999 days | pay in 99999999999 days | - | none | -
+buy sun cream | buy sun cream | - | none | -
+Sun hat for Ana | Sun hat for Ana | - | none | -
+lunch in the sun | lunch in the sun | - | none | -
+keep the plant in full sun | keep the plant in full sun | - | none | -
+protect skin from sun | protect skin from sun | - | none | -
+wear a sun hat | wear a sun hat | - | none | -
+sat nav update | sat nav update | - | none | -
+fix the sat nav | fix the sat nav | - | none | -
+the cat sat on the mat | the cat sat on the mat | - | none | -
+study for sat | study for sat | - | none | -
+wed photos to print | wed photos to print | - | none | -
+order wed cake | order wed cake | - | none | -
+mon cheri chocolates | mon cheri chocolates | - | none | -
+ask if I may leave | ask if I may leave | - | none | -
+May invoice | May invoice | - | none | -
+call May | call May | - | none | -
+march for climate | march for climate | - | none | -
+band march practice | band march practice | - | none | -
+call April | call April | - | none | -
+june report | june report | - | none | -
+get a second opinion | get a second opinion | - | none | -
+buy second hand bike | buy second hand bike | - | none | -
+wait a second | wait a second | - | none | -
+second coat of paint | second coat of paint | - | none | -
+mayor meeting | mayor meeting | - | none | -
+buy night cream | buy night cream | - | none | -
+good morning routine | good morning routine | - | none | -
+move dentist to wed | move dentist to wed | - | none | -
+sunscreen and satin | sunscreen and satin | - | none | -
+llamar a Mar | llamar a Mar | - | none | -
+comprar pan dom | comprar pan dom | - | none | -
+crema para el sun festival | crema para el sun festival | - | none | -
+ir al sat | ir al sat | - | none | -
+declarar en el sat | declarar en el sat | - | none | -
+marcha del domingo pasado | marcha del domingo pasado | - | none | -
+pagar mayo | pagar mayo | - | none | -
+pirkti pieną | pirkti pieną | - | none | -
+sek mano second hand | sek mano second hand | - | none | -
+nupirkti sat anteną | nupirkti sat anteną | - | none | -
+Marius mar kepurė | Marius mar kepurė | - | none | -
+sumokėti už wed nuotraukas | sumokėti už wed nuotraukas | - | none | -
+buy sun cream tomorrow | buy sun cream | 2026-09-24 23:59 | none | -
+buy sun cream sat 11am | buy sun cream | 2026-09-26 11:00 | none | -
+buy sun cream on sun | buy sun cream | 2026-09-27 23:59 | none | -
+gym sat | gym | 2026-09-26 23:59 | none | -
+call mom on sun | call mom | 2026-09-27 23:59 | none | -
+brunch sat 11am | brunch | 2026-09-26 11:00 | none | -
+report by wed 5pm | report | 2026-09-23 17:00 | none | -
+team call next mon | team call | 2026-09-28 23:59 | none | -
+standup wed | standup | 2026-09-23 23:59 | none | -
+standup next wed | standup | 2026-09-30 23:59 | none | -
+dentist mon at 9:30 | dentist | 2026-09-28 09:30 | none | -
+lunch sat with Ana | lunch with Ana | 2026-09-26 23:59 | none | -
+pay rent sat !high | pay rent | 2026-09-26 23:59 | high | -
+party sat 3 oct | party | 2026-10-03 23:59 | none | -
+party friday, oct 9 at 8pm | party | 2026-10-09 20:00 | none | -
+party oct 3 | party | 2026-10-03 23:59 | none | -
+party 5 may | party | 2027-05-05 23:59 | none | -
+trip by may 5 | trip | 2027-05-05 23:59 | none | -
+taxes jan 5 | taxes | 2027-01-05 23:59 | none | -
+renew mar 1, 2028 | renew | 2028-03-01 23:59 | none | -
+pay tax in march | pay tax | 2027-03-01 23:59 | none | -
+renew passport by may 2028 | renew passport | 2028-05-01 23:59 | none | -
+fri dentist | dentist | 2026-09-25 23:59 | none | -
+friday report | report | 2026-09-25 23:59 | none | -
+sunday roast recipe | roast recipe | 2026-09-27 23:59 | none | -
+report friday | report | 2026-09-25 23:59 | none | -
+movie tonight | movie | 2026-09-23 20:00 | none | -
+follow up in 3 days | follow up | 2026-09-26 23:59 | none | -
+pay rent next month | pay rent | 2026-10-23 23:59 | none | -
+call back in 2 hours | call back | 2026-09-23 12:00 | none | -
+lunch at noon | lunch | 2026-09-23 12:00 | none | -
+run 7am | run | 2026-09-24 07:00 | none | -
+Send invoice by fri 9am p1 | Send invoice | 2026-09-25 09:00 | high | -
+gym every monday | gym | 2026-09-28 23:59 | none | FREQ=WEEKLY;BYDAY=MO
+gym every wednesday | gym | 2026-09-23 23:59 | none | FREQ=WEEKLY;BYDAY=WE
+gym every wednesday 9am | gym | 2026-09-30 09:00 | none | FREQ=WEEKLY;BYDAY=WE
+gym every wednesday at 6pm | gym | 2026-09-23 18:00 | none | FREQ=WEEKLY;BYDAY=WE
+gym every monday at 9am | gym | 2026-09-28 09:00 | none | FREQ=WEEKLY;BYDAY=MO
+gym every mon | gym | 2026-09-28 23:59 | none | FREQ=WEEKLY;BYDAY=MO
+buy sun cream every sat | buy sun cream | 2026-09-26 23:59 | none | FREQ=WEEKLY;BYDAY=SA
+gym every monday and thursday 7pm | gym | 2026-09-24 19:00 | none | FREQ=WEEKLY;BYDAY=MO,TH
+standup weekdays 9am | standup | 2026-09-24 09:00 | none | FREQ=WEEKLY;BYDAY=MO,TU,WE,TH,FR
+water plants daily | water plants | 2026-09-23 23:59 | none | FREQ=DAILY
+water plants every day 9am | water plants | 2026-09-24 09:00 | none | FREQ=DAILY
+clean desk weekly | clean desk | 2026-09-23 23:59 | none | FREQ=WEEKLY
+clean desk every week friday | clean desk | 2026-09-25 23:59 | none | FREQ=WEEKLY
+pay rent every month | pay rent | 2026-09-23 23:59 | none | FREQ=MONTHLY
+pay rent last day of every month | pay rent | 2026-09-30 23:59 | none | FREQ=MONTHLY;BYMONTHDAY=-1
+pay rent every month on the last day | pay rent | 2026-09-30 23:59 | none | FREQ=MONTHLY;BYMONTHDAY=-1
+renew domain yearly | renew domain | 2026-09-23 23:59 | none | FREQ=YEARLY
+gimnasio todos los lunes a las 9 | gimnasio | 2026-09-28 09:00 | none | FREQ=WEEKLY;BYDAY=MO
+gimnasio cada miércoles a las 9 | gimnasio | 2026-09-30 09:00 | none | FREQ=WEEKLY;BYDAY=WE
+regar cada semana | regar | 2026-09-23 23:59 | none | FREQ=WEEKLY
+pagar alquiler el último día de cada mes | pagar alquiler | 2026-09-30 23:59 | none | FREQ=MONTHLY;BYMONTHDAY=-1

@@ -80,6 +80,7 @@ android {
     }
 }
 
+tasks.withType<Test>().configureEach { inputs.file("../../frontend/src/lib/quickAddExamples.txt") }
 tasks.matching { it.name.startsWith("processFoss") && it.name.endsWith("GoogleServices") }.configureEach { enabled = false }
 
 dependencies {

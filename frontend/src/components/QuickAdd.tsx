@@ -8,10 +8,11 @@ import { t, type MessageKey } from '../lib/i18n'
 interface Props {
   onAdd: (data: { title: string; due_date: string | null; priority: string; recurrence_rule: string | null }) => void
   placeholder?: string
+  repeatFrom?: Date
 }
 
 export const QuickAdd = forwardRef<HTMLInputElement, Props>(function QuickAdd(
-  { onAdd, placeholder = t('quickAdd.placeholder' as MessageKey) },
+  { onAdd, placeholder = t('quickAdd.placeholder' as MessageKey), repeatFrom },
   ref
 ) {
   const [value, setValue] = useState('')
@@ -26,16 +27,16 @@ export const QuickAdd = forwardRef<HTMLInputElement, Props>(function QuickAdd(
       return
     }
     debounceRef.current = setTimeout(() => {
-      setPreview(parseQuickAdd(value))
+      setPreview(parseQuickAdd(value, new Date(), repeatFrom))
     }, 200)
     return () => {
       if (debounceRef.current) clearTimeout(debounceRef.current)
     }
-  }, [value])
+  }, [value, repeatFrom?.getTime()])
 
   const submit = () => {
     if (!value.trim()) return
-    const parsed = parseQuickAdd(value)
+    const parsed = parseQuickAdd(value, new Date(), repeatFrom)
     if (!parsed.title.trim()) return
     haptics.tap()
     onAdd({
