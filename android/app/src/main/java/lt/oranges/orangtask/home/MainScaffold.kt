@@ -57,6 +57,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import lt.oranges.orangtask.core.i18n.tr
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.content.ContextCompat
@@ -173,7 +175,10 @@ fun MainScaffold(user: UserDto?, onLogout: () -> Unit, onUserChanged: () -> Unit
         taskDeleteViewModel.errors.collect { snackbar.showSnackbar(it) }
     }
     val notifPermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) {}
+    var askedNotifications by rememberSaveable { mutableStateOf(false) }
     LaunchedEffect(Unit) {
+        if (askedNotifications) return@LaunchedEffect
+        askedNotifications = true
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
             ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) !=
             PackageManager.PERMISSION_GRANTED
@@ -419,6 +424,14 @@ private fun TabSlot(
             ),
     ) {
         Icon(icon, contentDescription = label, tint = tint, modifier = Modifier.size(22.dp))
-        Text(label, fontSize = 10.sp, color = tint, modifier = Modifier.padding(top = 2.dp))
+        Text(
+            label,
+            color = tint,
+            maxLines = 1,
+            softWrap = false,
+            // five tabs share the width, so a large system font may only grow this as far as it fits
+            fontSize = with(LocalDensity.current) { minOf(10.sp.toDp(), (LocalConfiguration.current.screenWidthDp / 32f).dp).toSp() },
+            modifier = Modifier.padding(top = 2.dp),
+        )
     }
 }

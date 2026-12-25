@@ -25,7 +25,8 @@ class TokenAuthenticator internal constructor(
     override fun authenticate(route: Route?, response: Response): Request? {
         val path = response.request.url.encodedPath
         if (path.endsWith("/api/auth/refresh") || path.endsWith("/api/auth/login") ||
-            path.endsWith("/api/auth/register") || path.endsWith("/api/auth/pin/verify")
+            path.endsWith("/api/auth/register") ||
+            (path.endsWith("/api/auth/pin/verify") && saysWrongPin(response.code, response.peekBody(1000).string()))
         ) return null
         if (responseCount(response) >= 2) return null
 

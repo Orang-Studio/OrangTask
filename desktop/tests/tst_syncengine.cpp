@@ -104,6 +104,23 @@ private slots:
                  QStringLiteral("done"));
     }
 
+    void aRequestSentTwiceDoublesNothing()
+    {
+        Fixture f(dbPath());
+        f.store.upsert(Store::Tasks, {{QStringLiteral("id"), QStringLiteral("t-1")},
+                                      {QStringLiteral("list_id"), QStringLiteral("l1")},
+                                      {QStringLiteral("recurrence_rule"), QStringLiteral("FREQ=DAILY")},
+                                      {QStringLiteral("due_date"), QStringLiteral("2026-12-25T10:00:00.000+02:00")}}, false);
+        f.sync.setCompleted(QStringLiteral("t-1"), true);
+        const QString tmp = f.sync.createTask({{QStringLiteral("list_id"), QStringLiteral("l1")},
+                                               {QStringLiteral("title"), QStringLiteral("Once")}});
+        QTRY_COMPARE(f.server.requests.size(), 2);
+        QCOMPARE(QUrl::fromPercentEncoding(f.server.requests.at(0).path.toUtf8()),
+                 QStringLiteral("/api/tasks/t-1/complete?due=2026-12-25T10:00:00.000+02:00"));
+        QVERIFY(!f.server.requests.at(0).path.contains(QLatin1Char('+')));
+        QCOMPARE(f.server.requests.at(1).body.value(QStringLiteral("client_key")).toString(), tmp);
+    }
+
     void quickAddParsesTheTitle()
     {
         Fixture f(dbPath());

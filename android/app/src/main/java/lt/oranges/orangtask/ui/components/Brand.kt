@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
@@ -93,7 +94,7 @@ fun BrandButton(
         enabled = enabled,
         shape = RectangleShape,
         colors = colors,
-        modifier = modifier.height(44.dp),
+        modifier = modifier.heightIn(min = 44.dp),
     ) {
         if (iconPainter != null) {
             Icon(

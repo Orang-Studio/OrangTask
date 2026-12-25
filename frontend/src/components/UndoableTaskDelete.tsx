@@ -4,7 +4,7 @@ import { useQueryClient } from '@tanstack/react-query'
 import { RotateCcw, X } from 'lucide-react'
 import { canEditList } from '../lib/taskAccess'
 import { useAuthStore } from '../stores/auth'
-import { api, List, Task } from '../lib/api'
+import { api, completePath, List, Task } from '../lib/api'
 import { scheduleDelete } from '../lib/undoableDelete'
 import { applyActions, type PendingAction } from '../lib/pendingActions'
 import { useOfflineStore } from '../stores/offline'
@@ -50,7 +50,7 @@ export function UndoableTaskDeleteProvider({ children }: { children: React.React
   const send = useCallback(async (action: PendingAction) => {
     const { type, task } = action
     const deleting = type === 'delete'
-    const path = deleting ? `/tasks/${task.id}` : `/tasks/${task.id}/complete`
+    const path = deleting ? `/tasks/${task.id}` : completePath(task)
     const enqueue = () =>
       useOfflineStore.getState().enqueue({ type, path, method: deleting ? 'DELETE' : 'POST' })
     try {

@@ -120,7 +120,7 @@ export function TaskListView({
                           dragging={dragging}
                           reorderable={canReorder}
                           dragHandleProps={handleProps}
-                          onToggleComplete={(t) => completeTask.mutate({ id: t.id, complete: t.status !== 'done' })}
+                          onToggleComplete={(t) => completeTask.mutate({ task: t, complete: t.status !== 'done' })}
                           onDelete={(t) => {
                             haptics.error()
                             deleteTask.mutate(t)

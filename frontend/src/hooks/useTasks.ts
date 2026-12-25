@@ -1,5 +1,5 @@
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
-import { ApiError, api, fetchAllPages, Task } from '../lib/api'
+import { ApiError, api, completePath, fetchAllPages, Task } from '../lib/api'
 import type { RepeatScope } from '../stores/repeatScope'
 import { requireListEdit, requireTaskEdit } from '../lib/taskAccess'
 import { useOfflineStore } from '../stores/offline'
@@ -41,8 +41,10 @@ export function useCalendarTasks(from: Date, to: Date, enabled = true) {
 export function useCreateTask() {
   const qc = useQueryClient()
   return useMutation({
-    mutationFn: (body: Partial<Task>) => {
+    mutationFn: (body: Partial<Task> & { client_key?: string }) => {
       requireListEdit(qc, body.list_id)
+      // the queue below sends the same key, so a lost answer adds nothing twice
+      body.client_key ??= crypto.randomUUID()
       return api.post<{ task: Task }>('/tasks', body).then((d) => d.task)
     },
     onSuccess: () => {
@@ -90,9 +92,9 @@ export function useCompleteTask() {
   const qc = useQueryClient()
   const { undoComplete } = useUndoableTaskActions()
   const mutation = useMutation({
-    mutationFn: ({ id, complete }: { id: string; complete: boolean }) => {
+    mutationFn: ({ id, path }: { id: string; complete: boolean; path: string }) => {
       requireTaskEdit(qc, id)
-      return api.post<{ task: Task }>(`/tasks/${id}/${complete ? 'complete' : 'uncomplete'}`)
+      return api.post<{ task: Task }>(path)
     },
     onMutate: async ({ id, complete }) => {
       requireTaskEdit(qc, id)
@@ -112,7 +114,7 @@ export function useCompleteTask() {
       if (!navigator.onLine && !(_e instanceof ApiError && _e.status === 403)) {
         useOfflineStore.getState().enqueue({
           type: vars.complete ? 'complete' : 'uncomplete',
-          path: `/tasks/${vars.id}/${vars.complete ? 'complete' : 'uncomplete'}`,
+          path: vars.path,
           method: 'POST',
         })
       }
@@ -122,10 +124,10 @@ export function useCompleteTask() {
       qc.invalidateQueries({ queryKey: ['lists'] })
     },
   })
-  type Change = Parameters<typeof mutation.mutate>[0]
   return {
-    mutate: (change: Change) => {
-      if (!undoComplete(change.id)) mutation.mutate(change)
+    mutate: ({ task, complete }: { task: Task; complete: boolean }) => {
+      if (undoComplete(task.id)) return
+      mutation.mutate({ id: task.id, complete, path: complete ? completePath(task) : `/tasks/${task.id}/uncomplete` })
     },
   }
 }

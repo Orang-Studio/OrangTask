@@ -83,7 +83,7 @@ function SmartPage({ config }: { config: SmartConfig }) {
                   <TaskItem
                     task={task}
                     selected={selectedTask?.id === task.id}
-                    onToggleComplete={(t) => completeTask.mutate({ id: t.id, complete: t.status !== 'done' })}
+                    onToggleComplete={(t) => completeTask.mutate({ task: t, complete: t.status !== 'done' })}
                     onDelete={(t) => {
                       haptics.error()
                       deleteTask.mutate(t)

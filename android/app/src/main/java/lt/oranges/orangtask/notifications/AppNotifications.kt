@@ -28,6 +28,7 @@ object AppNotifications {
     private const val LOUD_CHANNEL_ID = "orangtask_alarm_reminders"
     private const val PREFS = "orangtask_alarms"
     private const val ALARM_VOLUME = "alarm_volume"
+    private const val TOLD_SILENT = "told_silent"
 
     const val ACTION_DONE = "lt.oranges.orangtask.action.MARK_DONE"
     const val ACTION_SNOOZE = "lt.oranges.orangtask.action.SNOOZE"
@@ -58,6 +59,19 @@ object AppNotifications {
 
     fun setAlarmVolume(context: Context, on: Boolean) =
         context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putBoolean(ALARM_VOLUME, on).apply()
+
+    /** True once, when a new reminder could not be shown. */
+    fun shouldTellSilent(context: Context): Boolean {
+        val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+        if (NotificationManagerCompat.from(context).areNotificationsEnabled() || prefs.getBoolean(TOLD_SILENT, false)) return false
+        prefs.edit().putBoolean(TOLD_SILENT, true).apply()
+        return true
+    }
+
+    fun openNotificationSettings(context: Context) {
+        val intent = Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, context.packageName)
+        runCatching { context.startActivity(intent) }
+    }
 
     fun openReminderSettings(context: Context) {
         val intent = Intent(Settings.ACTION_CHANNEL_NOTIFICATION_SETTINGS)
@@ -117,7 +131,12 @@ object AppNotifications {
             .setPriority(NotificationCompat.PRIORITY_HIGH)
             .setContentIntent(openIntent(context, taskId))
 
-        if (reminder) builder.setCategory(NotificationCompat.CATEGORY_REMINDER)
+        if (reminder) {
+            // new android versions play at alarm volume only in the alarm category
+            builder.setCategory(
+                if (channel == LOUD_CHANNEL_ID) NotificationCompat.CATEGORY_ALARM else NotificationCompat.CATEGORY_REMINDER,
+            )
+        }
 
         if (taskId != null && type in TASK_TYPES) {
             val actions =

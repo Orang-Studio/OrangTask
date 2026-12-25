@@ -38,6 +38,8 @@ app.onError((err, c) => {
   if (err instanceof HTTPException) return err.getResponse()
   // postgres could not read an id
   if ('code' in err && err.code === '22P02') return c.json({ error: 'Not found' }, 404)
+  // nor a zero byte in any text
+  if ('code' in err && err.code === '22021') return c.json({ error: 'Text cannot contain a zero byte' }, 400)
   console.error(err)
   return c.json({ error: 'Internal Server Error' }, 500)
 })

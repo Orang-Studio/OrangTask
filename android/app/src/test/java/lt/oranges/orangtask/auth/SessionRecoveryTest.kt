@@ -8,22 +8,14 @@ class SessionRecoveryTest {
     private val user = UserDto("user-1", "person@example.invalid", pinEnabled = true)
 
     @Test fun unreachableServerDoesNotDiscardStoredCredentialsWithoutACachedProfile() {
-        assertEquals(SessionState.Active(null), recoverStoredSession(true, null, false))
+        assertEquals(SessionState.Active(null), recoverStoredSession(true, null))
     }
 
     @Test fun cachedProfileRemainsUsableWhileTheServerIsUnreachable() {
-        assertEquals(SessionState.Active(user), recoverStoredSession(true, user, false))
-    }
-
-    @Test fun phonePinStillProtectsTheOfflinePhoneSession() {
-        assertEquals(SessionState.RequiresPin, recoverStoredSession(true, user, true))
+        assertEquals(SessionState.Active(user), recoverStoredSession(true, user))
     }
 
     @Test fun missingCredentialsRemainLoggedOutEvenWhenAProfileIsCached() {
-        assertEquals(SessionState.LoggedOut, recoverStoredSession(false, user, false))
-    }
-
-    @Test fun rejectedCredentialsCannotBeRestoredByACachedPinProtectedProfile() {
-        assertEquals(SessionState.LoggedOut, recoverStoredSession(false, user, true))
+        assertEquals(SessionState.LoggedOut, recoverStoredSession(false, user))
     }
 }

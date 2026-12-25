@@ -14,12 +14,12 @@ import lt.oranges.orangtask.core.network.TokenStore
 import lt.oranges.orangtask.core.network.UserDto
 import lt.oranges.orangtask.core.network.userMessage
 import lt.oranges.orangtask.notifications.PushRegistrar
+import lt.oranges.orangtask.settings.AutoBackup
 import javax.inject.Inject
 
 sealed interface SessionState {
     data object Loading : SessionState
     data object LoggedOut : SessionState
-    data object RequiresPin : SessionState
     data class Active(val user: UserDto?) : SessionState
 }
 
@@ -28,17 +28,26 @@ class SessionViewModel @Inject constructor(
     private val repo: AuthRepository,
     private val tokenStore: TokenStore,
     private val pushRegistrar: PushRegistrar,
+    private val backup: AutoBackup,
     @ApplicationContext private val context: Context,
 ) : ViewModel() {
 
     private val _state = MutableStateFlow<SessionState>(SessionState.Loading)
     val state: StateFlow<SessionState> = _state
     private var loadJob: Job? = null
+    private var backupChecked: String? = null
 
     init {
         viewModelScope.launch {
             tokenStore.sessionChanges.collect { refresh() }
         }
+    }
+
+    fun locked(user: UserDto?): Boolean = user != null && repo.requiresPinLocally(user)
+
+    /** Another device may have set, changed or removed the PIN meanwhile. */
+    fun onShown() {
+        if (_state.value is SessionState.Active) refresh()
     }
 
     fun refresh() {
@@ -83,16 +92,18 @@ class SessionViewModel @Inject constructor(
         val revision = tokenStore.sessionRevision
         if (!tokenStore.hasSession) {
             _state.value = SessionState.LoggedOut
+            backupChecked = null
             return
         }
+        // the lock screen needs no answer from the server
+        if (_state.value == SessionState.Loading && locked(repo.cachedUser())) _state.value = fromCache()
         val next = try {
             val me = repo.me()
-            if (repo.requiresPinLocally(me.user)) SessionState.RequiresPin
-            else {
+            if (!locked(me.user)) {
                 pushRegistrar.register()
                 viewModelScope.launch { runCatching { repo.syncTimezone(me.user) } }
-                SessionState.Active(me.user)
             }
+            SessionState.Active(me.user)
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
@@ -100,17 +111,15 @@ class SessionViewModel @Inject constructor(
             // The authenticator clears credentials only when the refresh token itself is rejected.
             fromCache()
         }
-        if (tokenStore.sessionRevision == revision) _state.value = next
+        if (tokenStore.sessionRevision != revision) return
+        _state.value = next
+        val user = (next as? SessionState.Active)?.user?.id
+        if (user != null && user != backupChecked) backup.catchUp()
+        backupChecked = user
     }
 
-    private fun fromCache(): SessionState {
-        val cached = repo.cachedUser()
-        return recoverStoredSession(tokenStore.hasSession, cached, cached?.let(repo::requiresPinLocally) == true)
-    }
+    private fun fromCache(): SessionState = recoverStoredSession(tokenStore.hasSession, repo.cachedUser())
 }
 
-internal fun recoverStoredSession(hasSession: Boolean, cached: UserDto?, requiresPin: Boolean): SessionState = when {
-    !hasSession -> SessionState.LoggedOut
-    requiresPin -> SessionState.RequiresPin
-    else -> SessionState.Active(cached)
-}
+internal fun recoverStoredSession(hasSession: Boolean, cached: UserDto?): SessionState =
+    if (hasSession) SessionState.Active(cached) else SessionState.LoggedOut

@@ -15,27 +15,10 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.transformLatest
-import kotlinx.serialization.json.Json
-import lt.oranges.orangtask.R
-import lt.oranges.orangtask.core.i18n.AppStrings
-import lt.oranges.orangtask.core.network.ApiErrorBody
+import lt.oranges.orangtask.core.network.userMessage
 import lt.oranges.orangtask.core.network.OrangApi
 import lt.oranges.orangtask.core.network.SearchResultDto
-import retrofit2.HttpException
-import java.io.IOException
 import javax.inject.Inject
-
-private val searchErrorJson = Json { ignoreUnknownKeys = true }
-
-private fun Throwable.localizedErrorMessage(context: Context): String = when (this) {
-    is HttpException -> runCatching {
-        response()?.errorBody()?.string()
-            ?.let { searchErrorJson.decodeFromString(ApiErrorBody.serializer(), it).error }
-            ?.takeIf { it.isNotBlank() }
-    }.getOrNull() ?: AppStrings.get(context, R.string.request_failed, code())
-    is IOException -> AppStrings.get(context, R.string.network_error)
-    else -> AppStrings.get(context, R.string.something_went_wrong)
-}
 
 sealed interface SearchUiState {
 
@@ -71,7 +54,7 @@ class SearchViewModel @Inject constructor(
             delay(250)
             emit(
                 runCatching<SearchUiState> { SearchUiState.Results(q, api.search(q).results) }
-                    .getOrElse { SearchUiState.Error(it.localizedErrorMessage(context)) }
+                    .getOrElse { SearchUiState.Error(it.userMessage(context)) }
             )
         }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), SearchUiState.Idle)

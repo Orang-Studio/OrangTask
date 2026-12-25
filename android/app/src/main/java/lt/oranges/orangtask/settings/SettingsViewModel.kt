@@ -17,6 +17,7 @@ import kotlinx.serialization.json.JsonObject
 import lt.oranges.orangtask.R
 import lt.oranges.orangtask.core.i18n.AppStrings
 import lt.oranges.orangtask.core.network.ChannelPref
+import lt.oranges.orangtask.core.network.TokenStore
 import lt.oranges.orangtask.core.network.UserDto
 import lt.oranges.orangtask.core.network.userMessage
 import lt.oranges.orangtask.lists.ListRepository
@@ -34,8 +35,11 @@ class SettingsViewModel @Inject constructor(
     private val taskRepository: TaskRepository,
     private val scratchpadRepository: ScratchpadRepository,
     val backup: AutoBackup,
+    tokenStore: TokenStore,
     @ApplicationContext private val context: Context,
 ) : ViewModel() {
+
+    val lock = tokenStore.appLock
 
     val errors = MutableSharedFlow<String>(extraBufferCapacity = 4)
 

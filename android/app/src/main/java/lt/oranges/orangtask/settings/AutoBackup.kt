@@ -13,6 +13,7 @@ import androidx.work.NetworkType
 import androidx.work.PeriodicWorkRequestBuilder
 import androidx.work.WorkManager
 import androidx.work.WorkerParameters
+import androidx.work.workDataOf
 import dagger.assisted.Assisted
 import dagger.assisted.AssistedInject
 import dagger.hilt.android.qualifiers.ApplicationContext
@@ -25,6 +26,7 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
 import lt.oranges.orangtask.auth.AuthRepository
 import retrofit2.HttpException
@@ -42,7 +44,6 @@ enum class BackupProblem { FOLDER, NETWORK, SERVER }
 
 @Serializable
 data class BackupState(
-    val userId: String? = null,
     val every: BackupEvery = BackupEvery.OFF,
     val folder: String? = null,
     val folderName: String = "",
@@ -52,7 +53,21 @@ data class BackupState(
     val files: List<String> = emptyList(),
 )
 
+/** The turn can pass while another account is signed in. */
+internal fun BackupState.missed(now: Long): Boolean = every != BackupEvery.OFF && folder != null &&
+    problem != BackupProblem.FOLDER && now - (lastAt ?: 0) >= TimeUnit.DAYS.toMillis(every.days)
+
 internal const val KEEP_BACKUPS = 10
+
+/** The folder choice of one account, the other accounts keep theirs. */
+internal fun Map<String, BackupState>.withFolder(
+    userId: String, folder: String, name: String, every: BackupEvery, granted: Boolean,
+): Map<String, BackupState> {
+    val same = get(userId)?.takeIf { it.folder == folder } ?: BackupState()
+    return this + (userId to same.copy(
+        every = every, folder = folder, folderName = name, problem = if (granted) null else BackupProblem.FOLDER,
+    ))
+}
 
 /** Saves the JSON export into a folder the user picked. */
 @Singleton
@@ -63,63 +78,62 @@ class AutoBackup @Inject constructor(
 ) {
     private val prefs = context.getSharedPreferences("orangtask_backup", Context.MODE_PRIVATE)
     private val stored = MutableStateFlow(
-        prefs.getString(STATE, null)?.let { runCatching { Json.decodeFromString<BackupState>(it) }.getOrNull() }
-            ?: BackupState(),
+        prefs.getString(STATES, null)?.let { runCatching { Json.decodeFromString<Map<String, BackupState>>(it) }.getOrNull() }
+            ?: emptyMap(),
     )
-    val state = stored.asStateFlow()
+    val states = stored.asStateFlow()
     private val running = Mutex()
 
-    /** Another account must not write into this folder. */
-    fun isMine(state: BackupState): Boolean = state.userId != null && state.userId == auth.cachedUser()?.id
+    private fun me(): String? = auth.cachedUser()?.id
+
+    fun mine(states: Map<String, BackupState>): BackupState = states[me()] ?: BackupState()
 
     fun setEvery(every: BackupEvery) {
-        if (!isMine(stored.value)) return
-        save { it.copy(every = every) }
-        schedule(ExistingPeriodicWorkPolicy.UPDATE)
+        val userId = me() ?: return
+        save(userId) { it.copy(every = every) }
+        schedule(userId, ExistingPeriodicWorkPolicy.UPDATE)
     }
 
     fun setFolder(tree: Uri, every: BackupEvery) {
-        val userId = auth.cachedUser()?.id ?: return
-        val old = stored.value
+        val userId = me() ?: return
+        val old = stored.value[userId]?.folder
         val access = Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION
         val granted = runCatching { context.contentResolver.takePersistableUriPermission(tree, access) }.isSuccess
-        val same = old.folder == tree.toString() && old.userId == userId
-        if (old.folder != null && old.folder != tree.toString()) {
-            runCatching { context.contentResolver.releasePersistableUriPermission(old.folder.toUri(), access) }
+        update { it.withFolder(userId, tree.toString(), nameOf(tree), every, granted) }
+        if (old != null && stored.value.values.none { it.folder == old }) {
+            runCatching { context.contentResolver.releasePersistableUriPermission(old.toUri(), access) }
         }
-        save {
-            BackupState(
-                userId, every, tree.toString(), nameOf(tree),
-                lastAt = if (same) it.lastAt else null,
-                problem = if (granted) null else BackupProblem.FOLDER,
-                files = if (same) it.files else emptyList(),
-            )
-        }
-        schedule(ExistingPeriodicWorkPolicy.CANCEL_AND_REENQUEUE)
+        schedule(userId, ExistingPeriodicWorkPolicy.CANCEL_AND_REENQUEUE)
     }
 
-    private fun schedule(policy: ExistingPeriodicWorkPolicy) {
+    fun catchUp() {
+        val userId = me() ?: return
+        if (mine(stored.value).missed(System.currentTimeMillis())) schedule(userId, ExistingPeriodicWorkPolicy.CANCEL_AND_REENQUEUE)
+    }
+
+    private fun schedule(userId: String, policy: ExistingPeriodicWorkPolicy) {
         val work = WorkManager.getInstance(context)
-        val every = stored.value.every
+        val every = stored.value[userId]?.every ?: BackupEvery.OFF
         if (every == BackupEvery.OFF) {
-            work.cancelUniqueWork(WORK)
+            work.cancelUniqueWork(WORK + userId)
             return
         }
         work.enqueueUniquePeriodicWork(
-            WORK, policy,
+            WORK + userId, policy,
             PeriodicWorkRequestBuilder<BackupWorker>(every.days, TimeUnit.DAYS)
+                .setInputData(workDataOf(BackupWorker.USER to userId))
                 .setConstraints(Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build())
                 .build(),
         )
     }
 
     /** False when trying again soon could help. */
-    suspend fun run(): Boolean = running.withLock { withContext(Dispatchers.IO) { backUp() } }
+    suspend fun run(userId: String): Boolean = running.withLock { withContext(Dispatchers.IO) { backUp(userId) } }
 
-    private suspend fun backUp(): Boolean {
-        val start = stored.value
+    private suspend fun backUp(userId: String): Boolean {
+        val start = stored.value[userId] ?: return true
         val folder = start.folder
-        if (start.every == BackupEvery.OFF || folder == null || !isMine(start)) return true
+        if (start.every == BackupEvery.OFF || folder == null || me() != userId) return true
         val export = File(context.cacheDir, "orangtask-backup.json")
         try {
             val problem = try {
@@ -133,20 +147,20 @@ class AutoBackup @Inject constructor(
                 BackupProblem.SERVER
             }
             // the folder or the account may have changed meanwhile
-            if (stored.value.folder != folder || !isMine(start)) return true
+            if (stored.value[userId]?.folder != folder || me() != userId) return true
             if (problem != null) {
-                save { it.copy(problem = problem) }
+                save(userId) { it.copy(problem = problem) }
                 return false
             }
             val made = runCatching { write(export, folder.toUri()) }.getOrNull()
             if (made == null) {
-                save { it.copy(problem = BackupProblem.FOLDER) }
+                save(userId) { it.copy(problem = BackupProblem.FOLDER) }
                 return true
             }
             val files = start.files + made.toString()
             val extra = files.dropLast(KEEP_BACKUPS)
             extra.forEach { runCatching { DocumentsContract.deleteDocument(context.contentResolver, it.toUri()) } }
-            save { if (it.folder != folder) it else it.copy(lastAt = System.currentTimeMillis(), problem = null, files = files - extra.toSet()) }
+            save(userId) { if (it.folder != folder) it else it.copy(lastAt = System.currentTimeMillis(), problem = null, files = files - extra.toSet()) }
             return true
         } finally {
             export.delete()
@@ -176,14 +190,17 @@ class AutoBackup @Inject constructor(
             ?.use { if (it.moveToFirst()) it.getString(0) else null }
     }.getOrNull().orEmpty()
 
-    private fun save(change: (BackupState) -> BackupState) {
+    private fun save(userId: String, change: (BackupState) -> BackupState) =
+        update { it + (userId to change(it[userId] ?: BackupState())) }
+
+    private fun update(change: (Map<String, BackupState>) -> Map<String, BackupState>) {
         stored.update(change)
-        prefs.edit().putString(STATE, Json.encodeToString(BackupState.serializer(), stored.value)).apply()
+        prefs.edit().putString(STATES, Json.encodeToString(stored.value)).apply()
     }
 
     private companion object {
-        const val STATE = "state"
-        const val WORK = "backup"
+        const val STATES = "states"
+        const val WORK = "backup-"
     }
 }
 
@@ -193,6 +210,12 @@ class BackupWorker @AssistedInject constructor(
     @Assisted parameters: WorkerParameters,
     private val backup: AutoBackup,
 ) : CoroutineWorker(context, parameters) {
-    override suspend fun doWork(): Result =
-        if (backup.run() || runAttemptCount >= 5) Result.success() else Result.retry()
+    override suspend fun doWork(): Result {
+        val userId = inputData.getString(USER) ?: return Result.success()
+        return if (backup.run(userId) || runAttemptCount >= 5) Result.success() else Result.retry()
+    }
+
+    companion object {
+        const val USER = "user"
+    }
 }

@@ -20,6 +20,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
 import lt.oranges.orangtask.R
+import lt.oranges.orangtask.notifications.AppNotifications
 import lt.oranges.orangtask.core.i18n.tr
 import java.time.Instant
 import java.time.LocalDate
@@ -76,16 +77,24 @@ fun openExactAlarmSettings(context: Context) {
 }
 
 @Composable
-internal fun ExactAlarmDialog(onDismiss: () -> Unit) {
+internal fun ExactAlarmDialog(onDismiss: () -> Unit) =
+    PermissionDialog(R.string.exact_alarm_title, R.string.exact_alarm_message, onDismiss, ::openExactAlarmSettings)
+
+@Composable
+internal fun SilentReminderDialog(onDismiss: () -> Unit) =
+    PermissionDialog(R.string.notifications_off_title, R.string.notifications_off_message, onDismiss, AppNotifications::openNotificationSettings)
+
+@Composable
+private fun PermissionDialog(title: Int, message: Int, onDismiss: () -> Unit, open: (Context) -> Unit) {
     val context = LocalContext.current
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text(tr(R.string.exact_alarm_title)) },
-        text = { Text(tr(R.string.exact_alarm_message)) },
+        title = { Text(tr(title)) },
+        text = { Text(tr(message)) },
         confirmButton = {
             TextButton(onClick = {
                 onDismiss()
-                openExactAlarmSettings(context)
+                open(context)
             }) { Text(tr(R.string.open_settings)) }
         },
         dismissButton = { TextButton(onClick = onDismiss) { Text(tr(R.string.not_now)) } },

@@ -36,6 +36,12 @@ suite('ids', () => {
     expect((await api('/lists/eea24838', 'PATCH', { name: 'x' })).status).toBe(404)
     expect((await api('/tasks?listId=eea24838')).status).toBe(404)
   })
+
+  test('a zero byte is refused', async () => {
+    const { api } = await demo()
+    expect((await api('/tasks/%00/complete', 'POST')).status).toBe(400)
+    expect((await api('/tasks', 'POST', { title: 'a\u0000b' })).status).toBe(400)
+  })
 })
 
 suite('task colour', () => {
@@ -48,6 +54,44 @@ suite('task colour', () => {
     expect(await edit({ color: null })).toBeNull()
     expect((await api('/tasks', 'POST', { title: 'plain' })).data.task.color).toBeNull()
     expect((await api(`/tasks/${data.task.id}`, 'PATCH', { color: 'x'.repeat(40) })).status).toBe(400)
+  })
+})
+
+suite('app PIN', () => {
+  test('its version changes with every new PIN', async () => {
+    const { api } = await demo()
+    const version = async () => (await api('/auth/me')).data.user.pin_version
+    expect(await version()).toBeNull()
+    const first = (await api('/user/pin', 'POST', { pin: '1234' })).data.pin_version
+    expect(first).toHaveLength(16)
+    expect(await version()).toBe(first)
+    expect((await api('/auth/pin/verify', 'POST', { pin: '1234' })).data.pin_version).toBe(first)
+    const second = (await api('/user/pin', 'POST', { pin: '1234' })).data.pin_version
+    expect(second).not.toBe(first)
+    await api('/user/pin', 'DELETE')
+    expect(await version()).toBeNull()
+  })
+
+  test('a browser opened with the old PIN locks when the PIN changes', async () => {
+    const { api, token } = await demo()
+    await api('/user/pin', 'POST', { pin: '1234' })
+    const web = (path: string, cookie = '', body?: Json) => fetch(`${BASE}/api${path}`, {
+      method: body ? 'POST' : 'GET', body: body && JSON.stringify(body),
+      headers: { 'Content-Type': 'application/json', Cookie: `session=${token}; ${cookie}` },
+    })
+    const cookie = (await web('/auth/pin/verify', '', { pin: '1234' })).headers.get('set-cookie')!.split(';')[0]
+    const locked = async () => ((await (await web('/auth/me', cookie)).json()) as Json).requires_pin
+    expect(await locked()).toBe(false)
+    await api('/user/pin', 'POST', { pin: '5678' })
+    expect(await locked()).toBe(true)
+  })
+
+  test('guessing stops after 30 tries for this account only', async () => {
+    const [a, b] = [await demo(), await demo()]
+    for (const { api } of [a, b]) await api('/user/pin', 'POST', { pin: '1234' })
+    for (let i = 0; i < 30; i++) expect((await a.api('/auth/pin/verify', 'POST', { pin: '0000' })).status).toBe(401)
+    expect((await a.api('/auth/pin/verify', 'POST', { pin: '1234' })).status).toBe(429)
+    expect((await b.api('/auth/pin/verify', 'POST', { pin: '1234' })).status).toBe(200)
   })
 })
 
@@ -103,6 +147,21 @@ suite('recurrence', () => {
     const patched = await api(`/tasks/${data.task.id}`, 'PATCH', { status: 'done' })
     expect(patched.data.task.due_date).toBe('2101-03-14T07:00:00.000Z')
     expect((await api(`/tasks/${data.task.id}`, 'PATCH', { recurrence_rule: 'nope' })).status).toBe(400)
+  })
+})
+
+suite('completing twice', () => {
+  test('a request sent again does not skip a date', async () => {
+    const { api } = await demo()
+    const day = (n: number) => new Date(Date.UTC(2030, 0, n, 9)).toISOString()
+    const { data } = await api('/tasks', 'POST', { title: 'pills', recurrence_rule: 'FREQ=DAILY', due_date: day(1) })
+    const complete = async (due: string) => (await api(`/tasks/${data.task.id}/complete?due=${encodeURIComponent(due)}`, 'POST')).data
+    expect((await complete(day(1))).task.due_date).toBe(day(2))
+    const again = await complete(day(1))
+    expect([again.rolled, again.task.due_date]).toEqual([false, day(2)])
+    expect((await complete(day(2))).task.due_date).toBe(day(3))
+    // older apps send no date
+    expect((await api(`/tasks/${data.task.id}/complete`, 'POST')).data.task.due_date).toBe(day(4))
   })
 })
 
@@ -320,6 +379,14 @@ suite('incoming webhook', () => {
   })
 })
 
+describe.skipIf(!process.env.TEST_DATABASE_URL)('speed', () => {
+  test('finding subtasks never reads the whole table', async () => {
+    const db = new Bun.SQL(process.env.TEST_DATABASE_URL!)
+    expect(await db`SELECT 1 FROM pg_indexes WHERE tablename = 'tasks' AND indexdef LIKE '%(parent_id)'`).toHaveLength(1)
+    await db.end()
+  })
+})
+
 suite('api keys', () => {
   test('the example in settings works', async () => {
     const { api } = await demo()
@@ -328,5 +395,16 @@ suite('api keys', () => {
     expect(res.status).toBe(200)
     expect((await res.json() as Json).tasks.length).toBeGreaterThan(0)
     expect((await api('/tasks?smart=nope')).status).toBe(400)
+  })
+
+  test('a repeat without a date starts on the clock of the user', async () => {
+    const { api } = await demo('en', 'Pacific/Honolulu')
+    const { data } = await api('/api-keys', 'POST', { name: 'script' })
+    const res = await fetch(`${BASE}/api/tasks`, {
+      method: 'POST', headers: { Authorization: `Bearer ${data.key.raw_key}`, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ title: 'water', recurrence_rule: 'FREQ=DAILY' }),
+    })
+    // 23:59 in Honolulu
+    expect((await res.json() as Json).task.due_date.slice(11, 16)).toBe('09:59')
   })
 })

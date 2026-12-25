@@ -6,6 +6,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.key
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.graphicsLayer
@@ -97,6 +98,7 @@ import lt.oranges.orangtask.ui.components.FieldLabel
 import lt.oranges.orangtask.ui.components.LIST_COLORS
 import lt.oranges.orangtask.ui.components.OrangTextField
 import lt.oranges.orangtask.settings.findActivity
+import lt.oranges.orangtask.notifications.AppNotifications
 import lt.oranges.orangtask.ui.components.PRIORITIES
 import lt.oranges.orangtask.ui.components.colorName
 import lt.oranges.orangtask.ui.components.isDarkTheme
@@ -130,8 +132,10 @@ fun TaskDetailSheet(
     val muted = MaterialTheme.colorScheme.onSurfaceVariant
 
     // a cancelled question puts the saved text back
-    var title by rememberSaveable(task.id, viewModel.cancelledEdits) { mutableStateOf(task.title) }
-    var notes by rememberSaveable(task.id, viewModel.cancelledEdits) { mutableStateOf(task.notes ?: "") }
+    val typedTitle = rememberTypedText(task.title, task.id, viewModel.cancelledEdits)
+    val typedNotes = rememberTypedText(task.notes ?: "", task.id, viewModel.cancelledEdits)
+    var title by typedTitle::text
+    var notes by typedNotes::text
     var newSubtask by rememberSaveable(task.id) { mutableStateOf("") }
     var newTagName by rememberSaveable(task.id) { mutableStateOf("") }
     var showTagPicker by rememberSaveable(task.id) { mutableStateOf(false) }
@@ -139,6 +143,8 @@ fun TaskDetailSheet(
     val subtaskDrafts = remember(task.id) { mutableMapOf<String, String>() }
     var pickReminder by remember { mutableStateOf(false) }
     var askExactAlarms by remember { mutableStateOf(false) }
+    var tellSilent by remember { mutableStateOf(false) }
+    val context = LocalContext.current
     var showDatePicker by remember { mutableStateOf(false) }
     var showTimePicker by remember { mutableStateOf(false) }
     var pendingDayMillis by remember { mutableStateOf<Long?>(null) }
@@ -692,11 +698,13 @@ fun TaskDetailSheet(
             onPicked = {
                 viewModel.setReminder(task.id, it)
                 pickReminder = false
-                askExactAlarms = !viewModel.canRingExactly()
+                tellSilent = AppNotifications.shouldTellSilent(context)
+                askExactAlarms = !tellSilent && !viewModel.canRingExactly()
             },
         )
     }
     if (askExactAlarms) ExactAlarmDialog(onDismiss = { askExactAlarms = false })
+    if (tellSilent) SilentReminderDialog(onDismiss = { tellSilent = false })
 
     if (canEdit && showDatePicker) {
         val dateState = rememberDatePickerState(
@@ -807,7 +815,8 @@ internal fun SubtaskRow(
 ) {
     val haptics = rememberHaptics()
     val muted = MaterialTheme.colorScheme.onSurfaceVariant
-    var draft by rememberSaveable(subtask.id) { mutableStateOf(subtask.title) }
+    var draft by rememberTypedText(subtask.title, subtask.id)::text
+    SideEffect { onDraftChanged(draft) }
 
     fun commit() {
         if (draft.trim() != subtask.title && draft.isNotBlank()) onRename(draft)
@@ -832,10 +841,7 @@ internal fun SubtaskRow(
                 BasicTextField(
                     enabled = canEdit,
                     value = draft,
-                    onValueChange = {
-                        draft = it
-                        onDraftChanged(it)
-                    },
+                    onValueChange = { draft = it },
                     singleLine = false,
                     textStyle = MaterialTheme.typography.bodyMedium.copy(
                         fontSize = 14.sp,

@@ -7,6 +7,7 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.serialization.json.Json
 import lt.oranges.orangtask.BuildConfig
 import lt.oranges.orangtask.R
@@ -29,7 +30,9 @@ import lt.oranges.orangtask.core.network.SessionCacheGuard
 import lt.oranges.orangtask.core.network.TimezoneRequest
 import lt.oranges.orangtask.core.network.TokenStore
 import lt.oranges.orangtask.core.network.UserDto
+import lt.oranges.orangtask.core.network.isWrongPin
 import lt.oranges.orangtask.core.sync.OfflineQueue
+import java.io.IOException
 import java.time.ZoneId
 import java.util.Locale
 import javax.inject.Inject
@@ -118,17 +121,53 @@ class AuthRepository @Inject constructor(
         val revision = tokenStore.sessionRevision
         val me = api.me()
         tokenStore.cacheUserIfCurrent(revision, json.encodeToString(UserDto.serializer(), me.user))
+        if (tokenStore.sessionRevision == revision) tokenStore.appLock.follow(me.user.pinEnabled, me.user.pinVersion)
         return me
     }
 
     fun requiresPinLocally(user: UserDto): Boolean =
-        !BuildConfig.IS_WEAR_APP && user.pinEnabled && !tokenStore.pinUnlockValid
+        !BuildConfig.IS_WEAR_APP && user.pinEnabled && !tokenStore.appLock.open
 
-    suspend fun verifyPin(pin: String) {
+    /** The server decides, the hash on this phone only when it cannot be asked. */
+    suspend fun verifyPin(pin: String): Boolean {
+        val lock = tokenStore.appLock
+        if (lock.waitLeft() > 0) return false
         val revision = tokenStore.sessionRevision
-        api.pinVerify(PinRequest(pin))
-        check(tokenStore.markPinVerified(revision)) { "Session changed during PIN verification" }
+        var hash: String? = null
+        var version: String? = null
+        val right = try {
+            // somebody on a bad line should not wait half a minute
+            val answer = withTimeoutOrNull(if (lock.knowsPin) 5_000L else 45_000L) { api.pinVerify(PinRequest(pin)) }
+                ?: throw IOException("No answer")
+            version = answer.pinVersion
+            if (!lock.knows(version)) hash = withContext(Dispatchers.Default) { hashPin(pin) }
+            true
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            val known = withContext(Dispatchers.Default) { lock.matches(pin) }
+            if (e.isWrongPin()) {
+                if (known == true) lock.forget()
+                false
+            } else known ?: throw e
+        }
+        if (right) {
+            withContext(Dispatchers.Default) { trustFingers() }
+            check(tokenStore.markPinVerified(revision, hash, version)) { "Session changed during PIN verification" }
+        } else lock.wrongTry()
+        return right
     }
+
+    /** Only for somebody who already typed the PIN on this phone. */
+    fun canUseBiometrics(): Boolean =
+        tokenStore.appLock.let { it.biometrics && it.knowsPin } && canUseBiometrics(context) && fingersAreTrusted()
+
+    val sessionRevision: Long get() = tokenStore.sessionRevision
+
+    // the PIN may have changed elsewhere while the dialog was open
+    fun unlockWithBiometrics(revision: Long): Boolean = canUseBiometrics() && tokenStore.markPinVerified(revision)
+
+    fun pinWaitLeft(): Long = tokenStore.appLock.waitLeft()
 
     suspend fun requestPinReset() {
         api.pinForgot()

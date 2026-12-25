@@ -11,6 +11,7 @@ import { nativePlatform, type NativePlatform } from '../lib/platform.js'
 import { createSessionTokens, InvalidSessionError, validCompanionDeviceId } from '../services/sessionTokens.js'
 import { createDemoUser } from '../services/demo.js'
 import { defaultTimezone, validTimezone } from '../lib/timezone.js'
+import { pinVersion } from '../lib/pinVersion.js'
 import type { AppEnv } from '../types.js'
 
 const app = new Hono<AppEnv>()
@@ -124,13 +125,13 @@ function setAuthCookies(c: Parameters<typeof setCookie>[0], accessToken: string,
 const PIN_TTL_MS = 7 * 24 * 60 * 60 * 1000
 const pinSecret = () => process.env.SESSION_SECRET || 'change-me'
 
-function signPinToken(uid: string): string {
-  const payload = Buffer.from(JSON.stringify({ uid, exp: Date.now() + PIN_TTL_MS })).toString('base64url')
+function signPinToken(uid: string, version: string): string {
+  const payload = Buffer.from(JSON.stringify({ uid, version, exp: Date.now() + PIN_TTL_MS })).toString('base64url')
   const mac = createHmac('sha256', pinSecret()).update(payload).digest('base64url')
   return `${payload}.${mac}`
 }
 
-function pinTokenValid(token: string | undefined, uid: string): boolean {
+function pinTokenValid(token: string | undefined, uid: string, version: string): boolean {
   if (!token || !token.includes('.')) return false
   const [payload, mac] = token.split('.')
   const expected = createHmac('sha256', pinSecret()).update(payload).digest('base64url')
@@ -139,14 +140,14 @@ function pinTokenValid(token: string | undefined, uid: string): boolean {
   if (a.length !== b.length || !timingSafeEqual(a, b)) return false
   try {
     const d = JSON.parse(Buffer.from(payload, 'base64url').toString())
-    return d.uid === uid && typeof d.exp === 'number' && d.exp > Date.now()
+    return d.uid === uid && d.version === version && typeof d.exp === 'number' && d.exp > Date.now()
   } catch {
     return false
   }
 }
 
-function setPinCookie(c: Parameters<typeof setCookie>[0], uid: string) {
-  setCookie(c, 'pin_ok', signPinToken(uid), {
+function setPinCookie(c: Parameters<typeof setCookie>[0], uid: string, version: string) {
+  setCookie(c, 'pin_ok', signPinToken(uid, version), {
     httpOnly: true,
     secure: process.env.NODE_ENV === 'production',
     sameSite: 'Lax',
@@ -734,7 +735,10 @@ app.post('/reset-password', rateLimit({ windowMs: 60000, max: 10, keyPrefix: 'pw
   return c.json({ ok: true })
 })
 
-app.post('/pin/verify', authMiddleware, async (c) => {
+// a wrong PIN from the website counts twice, it asks again after a 401
+const pinTries = rateLimit({ windowMs: 60 * 60 * 1000, max: 30, keyPrefix: 'pinverify', key: (c) => c.get('userId') })
+
+app.post('/pin/verify', authMiddleware, pinTries, async (c) => {
   const userId = c.get('userId')
   const { pin } = await c.req.json()
 
@@ -749,8 +753,9 @@ app.post('/pin/verify', authMiddleware, async (c) => {
     return c.json({ error: 'Wrong PIN' }, 401)
   }
 
-  setPinCookie(c, userId)
-  return c.json({ ok: true })
+  const version = pinVersion(user.pin_hash)
+  setPinCookie(c, userId, version)
+  return c.json({ ok: true, pin_version: version })
 })
 
 app.post('/pin/forgot', authMiddleware, rateLimit({ windowMs: 60000, max: 3, keyPrefix: 'pinreset' }), async (c) => {
@@ -797,7 +802,6 @@ app.post('/pin/reset', authMiddleware, rateLimit({ windowMs: 60000, max: 10, key
 
   await sql`UPDATE users SET pin_hash = null WHERE id = ${userId}`
   await sql`UPDATE password_resets SET used = true WHERE id = ${reset.id}`
-  setPinCookie(c, userId)
   return c.json({ ok: true })
 })
 
@@ -817,10 +821,11 @@ app.post('/logout', async (c) => {
 
 app.get('/me', authMiddleware, async (c) => {
   const user = c.get('user')
-  const [row] = await sql`SELECT pin_hash IS NOT NULL AS pin_enabled FROM users WHERE id = ${user.id}`
-  const pinEnabled = !!row?.pin_enabled
-  const requires_pin = pinEnabled && !pinTokenValid(getCookie(c, 'pin_ok'), user.id)
-  return c.json({ user: { ...user, pin_enabled: pinEnabled }, requires_pin })
+  const [row] = await sql`SELECT pin_hash FROM users WHERE id = ${user.id}`
+  const pinEnabled = !!row?.pin_hash
+  const pin_version = pinEnabled ? pinVersion(row.pin_hash) : null
+  const requires_pin = !!pin_version && !pinTokenValid(getCookie(c, 'pin_ok'), user.id, pin_version)
+  return c.json({ user: { ...user, pin_enabled: pinEnabled, pin_version }, requires_pin })
 })
 
 export default app

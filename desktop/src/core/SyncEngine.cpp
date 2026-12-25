@@ -10,6 +10,7 @@
 
 #include <QJsonArray>
 #include <QRegularExpression>
+#include <QUrl>
 #include <QUuid>
 #include <memory>
 
@@ -167,7 +168,11 @@ void SyncEngine::flushDeferred()
 void SyncEngine::enqueue(const QByteArray &method, const QString &path, const QJsonObject &body,
                          const QString &tempId)
 {
-    m_queue->enqueue(method, path, body, tempId);
+    QJsonObject sent = body;
+    // sent again after a lost answer it adds nothing twice
+    if (!tempId.isEmpty())
+        sent.insert(QStringLiteral("client_key"), tempId);
+    m_queue->enqueue(method, path, sent, tempId);
 }
 
 QSet<QString> SyncEngine::pendingTaskIds() const
@@ -593,8 +598,11 @@ void SyncEngine::setCompleted(const QString &id, bool done)
     row.insert(QStringLiteral("completed_at"),
                done ? QJsonValue(Format::toIso(QDateTime::currentDateTimeUtc())) : QJsonValue(QJsonValue::Null));
     m_store->upsert(Store::Tasks, row, false);
+    // the date keeps a repeat from moving twice when an answer got lost
+    const QString due = done && !S::str(row, "recurrence_rule").isEmpty() ? S::str(row, "due_date") : QString();
     enqueue("POST", QStringLiteral("/api/tasks/%1/%2").arg(id, done ? QStringLiteral("complete")
-                                                                   : QStringLiteral("uncomplete")));
+                                                                   : QStringLiteral("uncomplete"))
+            + (due.isEmpty() ? QString() : QStringLiteral("?due=") + QString::fromLatin1(QUrl::toPercentEncoding(due))));
 }
 
 void SyncEngine::toggleCompleted(const QString &id)

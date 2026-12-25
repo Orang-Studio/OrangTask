@@ -136,6 +136,8 @@ data class CreateTaskRequest(
     @SerialName("parent_id") val parentId: String? = null,
     @SerialName("assigned_to") val assignedTo: String? = null,
     @SerialName("recurrence_rule") val recurrenceRule: String? = null,
+    // sent again after a lost answer it adds nothing twice
+    @SerialName("client_key") val clientKey: String? = null,
 )
 
 @Serializable

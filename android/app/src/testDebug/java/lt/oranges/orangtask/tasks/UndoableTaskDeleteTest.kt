@@ -26,6 +26,7 @@ import okhttp3.mockwebserver.Dispatcher
 import okhttp3.mockwebserver.MockResponse
 import okhttp3.mockwebserver.MockWebServer
 import okhttp3.mockwebserver.RecordedRequest
+import okhttp3.mockwebserver.SocketPolicy
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
@@ -169,6 +170,22 @@ class UndoableTaskDeleteTest {
         runBlocking { repository.setTitle("a", "b", "this") }
         assertEquals(before, runBlocking { db.listDao().getById("l") }!!.taskCount)
         assertEquals("#ef4444", stored("copy")!!.color)
+    }
+
+    @Test fun aLostAnswerDoublesNothing() = runBlocking {
+        val key = Regex("\"client_key\":\"[^\"]+\"")
+        server.enqueue(MockResponse().setSocketPolicy(SocketPolicy.DISCONNECT_AFTER_REQUEST))
+        repository.createTask("l", "new")
+        val sent = key.find(server.takeRequest().body.readUtf8())!!.value
+        assertEquals(sent, key.find(queued()!!.body!!)!!.value)
+
+        db.pendingOpDao().delete(queued()!!.id)
+        db.taskDao().upsert(task("r").copy(recurrenceRule = "FREQ=DAILY", dueDate = "2026-12-25T08:00:00.000Z"))
+        server.enqueue(MockResponse().setSocketPolicy(SocketPolicy.DISCONNECT_AFTER_REQUEST))
+        repository.setCompleted("r", true)
+        val path = "/api/tasks/r/complete?due=2026-12-25T08%3A00%3A00.000Z"
+        assertEquals(path.replace("%3A", ":"), server.takeRequest().path!!.replace("%3A", ":"))
+        assertEquals(path, "/" + queued()!!.path)
     }
 
     @Test fun waitingActionsShowInLists() {
