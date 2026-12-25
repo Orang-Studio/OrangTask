@@ -126,7 +126,7 @@
   "legal.dataStorage": "Duomenų saugojimas ir saugumas",
   "legal.discordCommunity": "Discord bendruomenė",
   "legal.emailDelivery": "El. laiškų siuntimas",
-  "legal.emailDeliveryItem": "{emailDelivery}: operaciniai el. laiškai siunčiami per trečiosios šalies SMTP teikėją.",
+  "legal.emailDeliveryItem": "{emailDelivery}: laiškai apie jūsų paskyrą, pavyzdžiui, prisijungimo kodai, siunčiami per „Resend“. Jei įjungiate pranešimus el. paštu, jie siunčiami taip pat ir juose gali būti užduočių pavadinimų.",
   "legal.fcm": "Firebase Cloud Messaging",
   "legal.fcmItem": "{fcm}: Android programėlė gauna tiesioginių pranešimų žetoną iš „Google“, kad pristatytų pranešimus, kuriuos pasirinkote gauti.",
   "legal.assistants": "Jūsų prijungti asistentai",

@@ -126,7 +126,7 @@
   "legal.dataStorage": "Data storage & security",
   "legal.discordCommunity": "Discord community",
   "legal.emailDelivery": "Email delivery",
-  "legal.emailDeliveryItem": "{emailDelivery}: transactional emails are sent via a third-party SMTP provider.",
+  "legal.emailDeliveryItem": "{emailDelivery}: emails about your account, such as sign-in codes, are sent through Resend. If you turn on email notifications, they go the same way and can include task titles.",
   "legal.fcm": "Firebase Cloud Messaging",
   "legal.fcmItem": "{fcm}: the Android app gets a push token from Google to deliver notifications you opted in to.",
   "legal.assistants": "Assistants you connect",
