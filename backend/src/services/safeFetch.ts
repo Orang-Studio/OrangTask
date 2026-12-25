@@ -29,23 +29,16 @@ function isPublicIPv4(ip: string): boolean {
 }
 
 function isPublicIPv6(ip: string): boolean {
-  const lower = ip.toLowerCase()
-
-  const mapped = lower.match(/^::ffff:(\d+\.\d+\.\d+\.\d+)$/)
-  if (mapped) return isPublicIPv4(mapped[1])
-
-  const groups = expandIPv6(lower)
+  const groups = expandIPv6(ip.toLowerCase())
   if (!groups) return false
-  const [first] = groups
+  const [first, second] = groups
 
-  return !(
-    groups.every((g) => g === 0) ||
-    (groups.slice(0, 7).every((g) => g === 0) && groups[7] === 1) ||
-    (first & 0xfe00) === 0xfc00 ||
-    (first & 0xffc0) === 0xfe80 ||
-    (first & 0xffc0) === 0xfec0 ||
-    (first & 0xff00) === 0xff00 ||
-    (first === 0x2001 && groups[1] === 0x0db8)
+  // global addresses only, outside of these an ipv6 can wrap a private ipv4
+  return (
+    (first & 0xe000) === 0x2000 &&
+    first !== 0x2002 &&
+    !(first === 0x2001 && (second < 0x0200 || second === 0x0db8)) &&
+    !(first === 0x3fff && second < 0x1000)
   )
 }
 
