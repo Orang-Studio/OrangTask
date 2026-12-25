@@ -46,6 +46,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.platform.LocalContext
@@ -174,6 +175,7 @@ fun RecurrenceField(
     rule: String?,
     anchor: LocalDate,
     onChange: (String?) -> Unit,
+    enabled: Boolean,
 ) {
     val dark = isDarkTheme()
     val muted = MaterialTheme.colorScheme.onSurfaceVariant
@@ -190,7 +192,8 @@ fun RecurrenceField(
             color = if (hasRule) MaterialTheme.colorScheme.onSurface else muted,
             modifier = Modifier
                 .border(1.dp, if (dark) Ink600 else Color(0xFFD1D5DB))
-                .clickable { showPicker = true }
+                .alpha(if (enabled) 1f else 0.4f)
+                .clickable(enabled = enabled) { showPicker = true }
                 .padding(horizontal = 12.dp, vertical = 8.dp),
         )
         if (hasRule) {
@@ -200,7 +203,8 @@ fun RecurrenceField(
                 tint = muted,
                 modifier = Modifier
                     .size(18.dp)
-                    .clickable { onChange(null) },
+                    .alpha(if (enabled) 1f else 0.4f)
+                    .clickable(enabled = enabled) { onChange(null) },
             )
         }
     }
