@@ -58,6 +58,8 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.res.pluralStringResource
 import lt.oranges.orangtask.core.i18n.tr
 import androidx.compose.ui.text.font.FontWeight
@@ -312,6 +314,8 @@ private fun TaskLazyList(
     val lists by viewModel.lists.collectAsStateWithLifecycle()
     val inboxId = lists.firstOrNull { it.isInbox }?.id
     val haptics = rememberHaptics()
+    val focusManager = LocalFocusManager.current
+    val keyboard = LocalSoftwareKeyboardController.current
     val listState = rememberLazyListState()
     // order shown while a drag runs and until Room emits the saved order
     var localOrder by remember { mutableStateOf<List<TaskEntity>?>(null) }
@@ -355,7 +359,11 @@ private fun TaskLazyList(
                 } else {
                     Modifier.animateItem()
                 }).then(
-                    if (reorderable) Modifier.reorderOnHold(reorder, task.id, onStart = { haptics.longPress() })
+                    if (reorderable) Modifier.reorderOnHold(reorder, task.id, onStart = {
+                        haptics.longPress()
+                        keyboard?.hide()
+                        focusManager.clearFocus()
+                    })
                     else Modifier,
                 ),
             ) {
