@@ -374,6 +374,14 @@ export function buildServer(user: AppUser, scopes: string[]) {
     return fromWall(new Date(Date.UTC(wall.getUTCFullYear(), wall.getUTCMonth(), wall.getUTCDate() + 1)), zone)
   }
 
+  // a repeated call must not skip a date of a repeating task
+  const guardRepeat = async (task: Json) => {
+    if (!task.recurrence_rule || task.status === 'done') return
+    if ((task.due_date && task.due_date >= endOfToday()) || !(await withinBudget(`finished:${task.id}`, 1, 1, 120))) {
+      throw new ToolError('Not changed. This repeating task is not due yet or was completed a moment ago. Use complete_task to finish it early.')
+    }
+  }
+
   // the preview id only fits the same items in the same state
   const stamp = async (ids: string[], listId: string | undefined, expires: number) => {
     const rows = listId ? [] : await readTasks(sql`t.id = ANY(${sql.array(ids)}::uuid[])`, sql`t.id`)
@@ -541,7 +549,7 @@ export function buildServer(user: AppUser, scopes: string[]) {
       notes: NOTES.nullable().optional().describe('replaces all notes'),
       append_notes: NOTES.min(1).optional().describe('added on a new line under the old notes'),
       priority: PRIORITY.optional(),
-      status: z.enum(STATUSES).optional().describe('done finishes it, a repeating task then moves to its next date'),
+      status: z.enum(STATUSES).optional().describe('done finishes it, a repeating task that is due moves to its next date'),
       due_date: z.string().nullable().optional().describe(DUE),
       start_date: z.string().nullable().optional(),
       remind_at: z.string().nullable().optional().describe(REMIND),
@@ -556,6 +564,7 @@ export function buildServer(user: AppUser, scopes: string[]) {
       if (append_notes && body.notes !== undefined) throw new ToolError('Send notes or append_notes, not both')
       const task = await readTask(id)
       await spend(body.recurrence_rule || (body.status === 'done' && task.recurrence_rule) ? REPEAT_COST : 1)
+      if (body.status === 'done' && body.recurrence_rule !== null) await guardRepeat(task)
       const present = !!append_notes && endsWithLines(task.notes ?? '', append_notes)
       if (append_notes && !present) body.notes = task.notes ? `${task.notes}\n${append_notes}` : append_notes
       if (Object.keys(body).length) await call(user, `/tasks/${id}`, 'PATCH', body)
@@ -647,13 +656,10 @@ export function buildServer(user: AppUser, scopes: string[]) {
     `Use this when the user finished several tasks, at most ${MAX_BULK}. Repeating tasks move to their next date. ` +
     'Repeating tasks due after today are left alone, so a repeated call is safe. In shared lists the owner is notified.',
     { task_ids: IDS }, bulkOut, async ({ task_ids }) => {
-      const tomorrow = endOfToday()
       return eachTask(task_ids, async (task) => {
         if (task.status === 'done') return {}
-        if (task.recurrence_rule && task.due_date && task.due_date >= tomorrow) {
-          throw new ToolError('Not changed. This repeating task is not due yet, maybe it was completed already. Use complete_task to finish it early.')
-        }
         if (task.recurrence_rule) await spend(REPEAT_COST)
+        await guardRepeat(task)
         await call(user, `/tasks/${task.id}/complete`, 'POST')
         return {}
       })

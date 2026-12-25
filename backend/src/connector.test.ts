@@ -465,6 +465,19 @@ suite('connector tools', () => {
     expect((await use('delete_tasks', { task_ids: [task], preview_id: one })).error).toBe(true)
   })
 
+  test('done sent twice finishes a repeating task once', async () => {
+    const { use } = await assistant(ALL)
+    const make = async (due_date: string) => (await use('create_task', { title: 'r', due_date, recurrence_rule: 'FREQ=DAILY' })).value.task.id
+    for (const id of [await make('2020-01-01T23:59'), await make('2020-01-01T00:00')]) {
+      const first = (await use('update_task', { id, status: 'done' })).value.task
+      const second = await use('update_task', { id, status: 'done' })
+      expect(second.error).toBe(true)
+      expect(second.value).toContain('Not changed')
+      expect((await use('get_task', { id })).value.task.due_date).toBe(first.due_date)
+      expect((await use('complete_tasks', { task_ids: [id] })).value.failed).toBe(1)
+    }
+  })
+
   test('limits hold', async () => {
     const { use } = await assistant(ALL)
     const ids = Array.from({ length: 51 }, newId)
