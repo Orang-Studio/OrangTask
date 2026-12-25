@@ -6,10 +6,10 @@ New
 * Choose when the PIN lock asks again, open with fingerprint or face
 * JSON import and automatic backups to a folder
 * Reminders at alarm volume
-* Quick add in Spanish
+* Six more languages, quick add in Spanish
 
 Fixed
 
 * Swipes need a clear sideways move and can be undone
 * Offline changes are sent only once
-* Turning the phone keeps the typed text
+* Turning the phone keeps your text

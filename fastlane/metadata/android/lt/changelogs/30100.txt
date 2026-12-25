@@ -6,9 +6,10 @@ Nauja
 * PIN užrakto laikas, atrakinimas piršto atspaudu ar veidu
 * JSON importas ir automatinės kopijos į aplanką
 * Priminimai žadintuvo garsumu
+* Dar šešios kalbos
 
 Pataisyta
 
 * Braukti reikia aiškiai į šoną, veiksmą galima atšaukti
 * Pakeitimai be interneto siunčiami tik kartą
-* Pasukus telefoną tekstas lieka
+* Pasukus tekstas lieka
