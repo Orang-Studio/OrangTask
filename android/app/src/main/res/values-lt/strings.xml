@@ -160,7 +160,7 @@
     <string name="list_shared_description">Kai kas nors bendrina su jumis sąrašą</string>
     <string name="list_shared_label">Sąrašas bendrinamas</string>
     <string name="lists">Sąrašai</string>
-    <string name="language_english">Anglų</string>
+    <string name="language_english">English</string>
     <string name="language_hint">Vertimai atnaujinami automatiškai, kai paskelbiamos naujos versijos.</string>
     <string name="language_lithuanian">Lietuvių</string>
     <string name="language_subtitle">Pasirinkite „OrangTask“ naudojamą kalbą</string>
@@ -242,7 +242,7 @@
     <string name="priority_low">Žemas</string>
     <string name="priority_medium">Vidutinis</string>
     <string name="priority_none">Nėra</string>
-    <string name="push">Tiesioginiai pranešimai</string>
+    <string name="push">Telefone</string>
     <string name="quick_add_placeholder">Pridėti užduotį… (pabandykite „report friday 5pm !high“)</string>
     <string name="reading_zip">Skaitomas ZIP failas…</string>
     <string name="recurring">Pasikartojanti</string>

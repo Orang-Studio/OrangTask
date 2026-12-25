@@ -23,6 +23,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
@@ -276,7 +277,7 @@ private fun SettingsIndex(user: UserDto?, onOpen: (String) -> Unit, onLogout: ()
                     modifier = Modifier
                         .fillMaxWidth()
                         .clickable { if (info === PRIVACY) uriHandler.openUri(PRIVACY_URL) else onOpen(info.key) }
-                        .height(52.dp),
+                        .heightIn(min = 52.dp),
                 ) {
                     Icon(
                         info.icon,
@@ -485,6 +486,7 @@ private fun AppearanceSection(viewModel: SettingsViewModel) {
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun NotificationPrefsSection(viewModel: SettingsViewModel) {
     val haptics = rememberHaptics()
@@ -505,10 +507,12 @@ private fun NotificationPrefsSection(viewModel: SettingsViewModel) {
             return@Column
         }
 
-        Row(modifier = Modifier.fillMaxWidth().padding(bottom = 2.dp)) {
-            FieldLabel(tr(R.string.notify_me_about), modifier = Modifier.weight(1f))
-            FieldLabel(tr(R.string.push), modifier = Modifier.padding(end = 26.dp))
-            FieldLabel(tr(R.string.email))
+        FlowRow(horizontalArrangement = Arrangement.SpaceBetween, modifier = Modifier.fillMaxWidth().padding(bottom = 2.dp)) {
+            FieldLabel(tr(R.string.notify_me_about), modifier = Modifier.padding(end = 8.dp))
+            Row {
+                FieldLabel(tr(R.string.push), modifier = Modifier.padding(end = 26.dp))
+                FieldLabel(tr(R.string.email))
+            }
         }
         HorizontalDivider(color = if (dark) Ink700 else Color(0xFFE5E7EB))
 
@@ -571,7 +575,7 @@ private fun ReminderSoundBlock() {
             modifier = Modifier
                 .fillMaxWidth()
                 .toggleable(alarmVolume, role = Role.Switch, onValueChange = ::setAlarmVolume)
-                .height(56.dp),
+                .heightIn(min = 56.dp),
         ) {
             Text(tr(R.string.alarm_volume), fontSize = 14.sp, fontWeight = FontWeight.Medium, modifier = Modifier.weight(1f))
             Switch(
@@ -588,7 +592,7 @@ private fun ReminderSoundBlock() {
                     haptics.tap()
                     AppNotifications.openReminderSettings(context)
                 }
-                .height(52.dp),
+                .heightIn(min = 52.dp),
         ) {
             Text(tr(R.string.sound_and_vibration), fontSize = 14.sp, fontWeight = FontWeight.Medium, modifier = Modifier.weight(1f))
             Icon(
