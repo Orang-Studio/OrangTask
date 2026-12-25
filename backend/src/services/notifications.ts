@@ -40,40 +40,42 @@ export async function createNotification(
   return notif
 }
 
-export async function startDueSoonJob() {
-  const check = async () => {
-    try {
-      const tasks = await sql`
-        SELECT t.*, u.timezone, u.email, u.id as user_id_field
-        FROM tasks t
-        JOIN users u ON u.id = ANY(t.assignee_ids) OR u.id = t.created_by
-        WHERE t.due_date BETWEEN now() AND now() + interval '1 hour 5 minutes'
-          AND t.status != 'done'
-          AND t.remind_at IS NULL
-          AND NOT EXISTS (
-            SELECT 1 FROM notifications n
-            WHERE n.user_id = u.id
-              AND n.type = 'task_due_soon'
-              AND (n.metadata->>'task_id')::text = t.id::text
-              AND n.created_at > now() - interval '2 hours'
-          )
-      `
+export async function sendDueSoon() {
+  const tasks = await sql`
+    SELECT t.*, u.timezone, u.email, u.id as user_id_field
+    FROM tasks t
+    JOIN lists l ON l.id = t.list_id
+    CROSS JOIN LATERAL (SELECT l.owner_id as id UNION SELECT user_id FROM list_members WHERE list_id = l.id) m
+    JOIN users u ON u.id = m.id
+    WHERE t.due_date BETWEEN now() AND now() + interval '1 hour 5 minutes'
+      AND t.status != 'done'
+      AND t.remind_at IS NULL
+      AND (u.id = ANY(t.assignee_ids) OR u.id = t.created_by OR (u.id = l.owner_id AND NOT EXISTS (
+        SELECT 1 FROM list_members o
+        WHERE o.list_id = l.id AND (o.user_id = ANY(t.assignee_ids) OR o.user_id = t.created_by)
+      )))
+      AND NOT EXISTS (
+        SELECT 1 FROM notifications n
+        WHERE n.user_id = u.id
+          AND n.type = 'task_due_soon'
+          AND (n.metadata->>'task_id')::text = t.id::text
+          AND n.created_at > now() - interval '2 hours'
+      )
+  `
 
-      for (const task of tasks) {
-
-        await createNotification(
-          task.user_id_field,
-          'task_due_soon',
-          `Task due soon: ${task.title}`,
-          `Due at ${formatInZone(task.due_date, task.timezone || defaultTimezone()).slice(11, 16)}`,
-          { task_id: task.id }
-        )
-      }
-    } catch (err) {
-      console.error('Due-soon job error:', err)
-    }
+  for (const task of tasks) {
+    await createNotification(
+      task.user_id_field,
+      'task_due_soon',
+      `Task due soon: ${task.title}`,
+      `Due at ${formatInZone(task.due_date, task.timezone || defaultTimezone()).slice(11, 16)}`,
+      { task_id: task.id }
+    )
   }
+}
 
+export async function startDueSoonJob() {
+  const check = () => sendDueSoon().catch((err) => console.error('Due-soon job error:', err))
   await check()
   setInterval(check, 5 * 60 * 1000)
 }

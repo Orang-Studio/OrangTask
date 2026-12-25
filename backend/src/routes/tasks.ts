@@ -582,27 +582,29 @@ app.post('/:id/move', async (c) => {
     WHERE a IN (SELECT owner_id FROM lists WHERE id = ${list_id} UNION SELECT user_id FROM list_members WHERE list_id = ${list_id})
     ORDER BY n
   )`
-  const moved = await sql`
+  const rows = await sql`
     WITH RECURSIVE tree AS (
-      SELECT id FROM tasks WHERE id = ${id}
+      SELECT id, assignee_ids as had FROM tasks WHERE id = ${id}
       UNION
-      SELECT t.id FROM tasks t JOIN tree ON t.parent_id = tree.id
+      SELECT t.id, t.assignee_ids FROM tasks t JOIN tree ON t.parent_id = tree.id
     )
     UPDATE tasks SET list_id = ${list_id}, updated_at = now(),
-      parent_id = CASE WHEN id = ${id} THEN NULL ELSE parent_id END,
-      position = CASE WHEN id = ${id}
+      parent_id = CASE WHEN tasks.id = ${id} THEN NULL ELSE parent_id END,
+      position = CASE WHEN tasks.id = ${id}
         THEN (SELECT COALESCE(MAX(p.position), -1) + 1 FROM tasks p WHERE p.list_id = ${list_id} AND p.parent_id IS NULL)
         ELSE position END,
       assignee_ids = ${kept}, assigned_to = (${kept})[1]
-    WHERE id IN (SELECT id FROM tree)
-    RETURNING *
+    FROM tree WHERE tasks.id = tree.id
+    RETURNING tasks.*, tree.had
   `
+  const moved = rows.map(({ had, ...t }): Record<string, any> => t)
   const updated = moved.find((t) => t.id === id)!
 
   await broadcastManyToListMembers(task.list_id, moved.map((t) => ({ type: 'task.deleted', data: { id: t.id } }))).catch(() => {})
   const parentsFirst = [updated, ...moved.filter((t) => t.id !== id)]
   broadcastManyToListMembers(list_id, parentsFirst.map((data) => ({ type: 'task.created', data }))).catch(() => {})
   fireWebhooks(userId, 'task.updated', updated).catch(() => {})
+  moved.forEach((t, i) => syncReminder(t, { ...t, list_id: task.list_id, assignee_ids: rows[i].had }))
   return c.json({ task: updated })
 })
 

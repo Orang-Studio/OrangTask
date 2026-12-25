@@ -3,6 +3,7 @@ import sql from '../db/client.js'
 import { authMiddleware } from '../middleware/auth.js'
 import { assignListIcon, suggestListIcon } from '../services/listIcon.js'
 import { createNotification } from '../services/notifications.js'
+import { syncReminder } from '../services/reminders.js'
 import { fireWebhooks } from '../services/webhooks.js'
 import { broadcastToListMembers, publishToUser } from '../ws/pubsub.js'
 import { MAX, MEMBER_ROLES, enumField, firstError, pageParams, textField } from '../lib/validate.js'
@@ -347,12 +348,17 @@ app.delete('/:id/members/:userId', async (c) => {
     await sql`DELETE FROM list_members WHERE list_id = ${id} AND user_id = ${memberId}`
   }
 
+  const ringing = await sql`
+    SELECT * FROM tasks WHERE list_id = ${id} AND remind_at > now() AND status <> 'done'
+      AND (${memberId} = ANY(assignee_ids) OR created_by = ${memberId})
+  `
   // a former member cant keep tasks in a list they can no longer see
   await sql`
     UPDATE tasks SET assignee_ids = array_remove(assignee_ids, ${memberId}::uuid),
       assigned_to = (array_remove(assignee_ids, ${memberId}::uuid))[1]
     WHERE list_id = ${id} AND ${memberId} = ANY(assignee_ids)
   `
+  for (const t of ringing) syncReminder(t, undefined, [memberId])
   return c.json({ ok: true })
 })
 
