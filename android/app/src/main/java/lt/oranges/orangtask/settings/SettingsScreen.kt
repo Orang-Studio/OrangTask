@@ -690,8 +690,8 @@ private fun JsonImportBlock(viewModel: SettingsViewModel) {
 
 @Composable
 private fun BackupBlock(backup: AutoBackup) {
-    val stored by backup.state.collectAsState()
-    val state = remember(stored) { if (backup.isMine(stored)) stored else BackupState() }
+    val stored by backup.states.collectAsState()
+    val state = remember(stored) { backup.mine(stored) }
     var picking by rememberSaveable { mutableStateOf(BackupEvery.DAILY) }
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocumentTree()) { uri ->
         if (uri != null) backup.setFolder(uri, picking)
