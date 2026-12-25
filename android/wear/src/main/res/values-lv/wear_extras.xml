@@ -12,7 +12,7 @@
     <string name="wear_touch_vibration">Pieskāriena vibrācija</string>
     <string name="wear_watch_theme">Tumšas krāsas saglabā pulksteņa tekstu skaidru un taupa ekrāna enerģiju.</string>
     <string name="wear_phone_settings">Vairāk iestatījumu</string>
-    <string name="wear_phone_settings_hint">Pārvaldiet integrācijas, tīmekļa āķus, API atslēgas, importu, eksportu un konta dzēšanu lietotnē OrangTask tālrunī vai vietnē task.oranges.lt.</string>
+    <string name="wear_phone_settings_hint">Pārvaldiet integrācijas, webhookus, API atslēgas, importu, eksportu un konta dzēšanu lietotnē OrangTask tālrunī vai vietnē task.oranges.lt.</string>
     <string name="wear_settings_on_phone">Atvērt iestatījumus tālrunī</string>
     <string name="wear_opening_phone">Atver tālrunī...</string>
     <string name="wear_phone_opened">Nosūtīts uz tālruni.</string>

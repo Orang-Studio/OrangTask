@@ -95,7 +95,6 @@
     <string name="export_orangtask_data">Eksportuj dane OrangTask</string>
     <string name="export_your_data">Eksportuj dane</string>
     <string name="exporting">Eksportuję...</string>
-    <string name="fcm_default_channel">orangtask_reminders</string>
     <string name="forgot_password">Nie pamiętasz hasła?</string>
     <string name="forgot_pin">Nie pamiętasz PIN-u?</string>
     <string name="format_bold">Pogrubienie</string>
@@ -161,9 +160,8 @@
     <string name="list_shared_description">Gdy ktoś udostępni ci listę</string>
     <string name="list_shared_label">Udostępniono listę</string>
     <string name="lists">Listy</string>
-    <string name="language_english">Angielski</string>
     <string name="language_hint">Tłumaczenia aktualizują się automatycznie wraz z nowymi wersjami.</string>
-    <string name="language_lithuanian">Litewski</string>
+    <string name="language_name">Polski</string>
     <string name="language_subtitle">Wybierz język używany w OrangTask</string>
     <string name="language_system">Domyślny systemowy</string>
     <string name="language_title">Język</string>
@@ -285,6 +283,8 @@
     <string name="repeat_ordinal_last">Ostatni</string>
     <string name="repeat_ordinal_second">Drugi</string>
     <string name="repeat_ordinal_third">Trzeci</string>
+    <string name="repeat_ordinals_feminine">Pierwsza|Druga|Trzecia|Czwarta|Ostatnia</string>
+    <string name="repeat_ordinals_neuter">Pierwsze|Drugie|Trzecie|Czwarte|Ostatnie</string>
     <string name="repeat_remove">Nie powtarzaj</string>
     <string name="repeat_summary_every">Co %1$d %2$s</string>
     <string name="repeat_summary_until">do %1$s</string>
@@ -487,7 +487,6 @@
     <string name="exact_alarm_message">Android wymaga twojej zgody, aby dzwonić co do minuty, gdy telefon jest zablokowany. Włącz „Alarmy i przypomnienia” dla OrangTask.</string>
     <string name="open_settings">Otwórz ustawienia</string>
     <string name="not_now">Nie teraz</string>
-    <string name="language_spanish">Hiszpański</string>
     <string name="list_view">Lista</string>
     <string name="calendar_view">Kalendarz</string>
     <string name="no_color">Brak koloru</string>

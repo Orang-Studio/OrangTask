@@ -15,7 +15,7 @@ OrangTask to menedżer zadań. Ta aplikacja to natywny klient Android dla serwer
 * Osobiste klucze API i webhooki do własnych skryptów
 * Opcjonalna blokada kodem PIN
 * Jasny i ciemny motyw
-* Język angielski, litewski i hiszpański
+* Języki: polski, angielski, chiński uproszczony, hiszpański, litewski, łotewski, rosyjski, ukraiński i włoski
 
 <b>Serwer i konto</b>
 

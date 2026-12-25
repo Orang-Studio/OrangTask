@@ -95,7 +95,6 @@
     <string name="export_orangtask_data">Esporta dati OrangTask</string>
     <string name="export_your_data">Esporta i tuoi dati</string>
     <string name="exporting">Esportazione...</string>
-    <string name="fcm_default_channel">orangtask_reminders</string>
     <string name="forgot_password">Password dimenticata?</string>
     <string name="forgot_pin">PIN dimenticato?</string>
     <string name="format_bold">Grassetto</string>
@@ -153,9 +152,8 @@
     <string name="list_shared_description">Quando qualcuno condivide una lista con te</string>
     <string name="list_shared_label">Lista condivisa</string>
     <string name="lists">Liste</string>
-    <string name="language_english">Inglese</string>
     <string name="language_hint">Le traduzioni si aggiornano automaticamente quando vengono pubblicate nuove versioni.</string>
-    <string name="language_lithuanian">Lituano</string>
+    <string name="language_name">Italiano</string>
     <string name="language_subtitle">Scegli la lingua usata da OrangTask</string>
     <string name="language_system">Predefinita di sistema</string>
     <string name="language_title">Lingua</string>
@@ -273,6 +271,8 @@
     <string name="repeat_ordinal_last">Ultimo</string>
     <string name="repeat_ordinal_second">Secondo</string>
     <string name="repeat_ordinal_third">Terzo</string>
+    <string name="repeat_ordinals_feminine">Prima|Seconda|Terza|Quarta|Ultima</string>
+    <string name="repeat_ordinals_neuter">Primo|Secondo|Terzo|Quarto|Ultimo</string>
     <string name="repeat_remove">Non ripetere</string>
     <string name="repeat_summary_every">Ogni %1$d %2$s</string>
     <string name="repeat_summary_until">fino al %1$s</string>
@@ -461,7 +461,6 @@
     <string name="exact_alarm_message">Android ha bisogno della tua autorizzazione per suonare al minuto esatto mentre il telefono è bloccato. Attiva «Sveglie e promemoria» per OrangTask.</string>
     <string name="open_settings">Apri impostazioni</string>
     <string name="not_now">Non ora</string>
-    <string name="language_spanish">Spagnolo</string>
     <string name="list_view">Lista</string>
     <string name="calendar_view">Calendario</string>
     <string name="no_color">Nessun colore</string>

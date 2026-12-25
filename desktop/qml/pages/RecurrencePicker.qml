@@ -163,7 +163,11 @@ RowLayout {
         return out
     }
 
-    function ordinalLabel(n) {
+    // first monday but prima domenica, the last letter of the weekday tells its gender
+    function ordinalLabel(n, weekday) {
+        const name = weekdayName(weekday, Locale.LongFormat)
+        const forms = /[aая]$/.test(name) ? "repeat.ordinalsFeminine" : /[ео]$/.test(name) ? "repeat.ordinalsNeuter" : ""
+        if (forms) return Tr.t(forms).split("|")[n === -1 ? 4 : n - 1]
         const keys = { "1": "repeat.ordinalFirst", "2": "repeat.ordinalSecond", "3": "repeat.ordinalThird",
                        "4": "repeat.ordinalFourth", "-1": "repeat.ordinalLast" }
         return Tr.t(keys[String(n)] || keys["1"])
@@ -181,7 +185,7 @@ RowLayout {
 
     function monthlyLabel(r) {
         if (r.monthlyMode === "dayOfMonth") return monthDayLabel(r.monthDay)
-        return Tr.t("repeat.monthlyNth", { ordinal: ordinalLabel(r.weekOrdinal),
+        return Tr.t("repeat.monthlyNth", { ordinal: ordinalLabel(r.weekOrdinal, r.monthWeekday),
                                            weekday: weekdayName(r.monthWeekday, Locale.LongFormat) })
     }
 
@@ -211,7 +215,7 @@ RowLayout {
             parts.push(r.count + " " + Tr.tc("repeat.occurrences", r.count))
         } else if (r.until !== null) {
             const d = new Date(r.until + "T00:00:00")
-            parts.push(Tr.t("repeat.summaryUntil", { date: d.toLocaleDateString(locale, "d MMM yyyy") }))
+            parts.push(Tr.t("repeat.summaryUntil", { date: d.toLocaleDateString(locale, Format.datePattern()) }))
         }
         return parts.join(" · ")
     }
@@ -466,7 +470,7 @@ RowLayout {
                         onClicked: dialog.update({ monthlyMode: "dayOfMonth" })
                     }
                     ChoiceChip {
-                        text: Tr.t("repeat.monthlyNth", { ordinal: root.ordinalLabel(dialog.draft.weekOrdinal),
+                        text: Tr.t("repeat.monthlyNth", { ordinal: root.ordinalLabel(dialog.draft.weekOrdinal, dialog.draft.monthWeekday),
                                                           weekday: root.weekdayName(dialog.draft.monthWeekday, Locale.LongFormat) })
                         selected: dialog.draft.monthlyMode === "dayOfWeek"
                         onClicked: dialog.update({ monthlyMode: "dayOfWeek" })
@@ -497,7 +501,7 @@ RowLayout {
                         id: ordinalSelect
                         Layout.preferredWidth: 130
                         Accessible.name: Tr.t("repeat.onDays")
-                        model: { I18n.revision; return [1, 2, 3, 4, -1].map((n) => ({ value: n, text: root.ordinalLabel(n) })) }
+                        model: { I18n.revision; return [1, 2, 3, 4, -1].map((n) => ({ value: n, text: root.ordinalLabel(n, dialog.draft.monthWeekday) })) }
                         Component.onCompleted: selectValue(dialog.draft.weekOrdinal)
                         onActivated: dialog.update({ weekOrdinal: currentValue })
                     }
@@ -546,7 +550,7 @@ RowLayout {
                             Text {
                                 Layout.fillWidth: true
                                 text: dialog.draft.until
-                                      ? new Date(dialog.draft.until + "T00:00:00").toLocaleDateString(root.locale, "d MMM yyyy")
+                                      ? new Date(dialog.draft.until + "T00:00:00").toLocaleDateString(root.locale, Format.datePattern())
                                       : "—"
                                 font.family: Theme.fontFamily
                                 font.pixelSize: Theme.fontSm

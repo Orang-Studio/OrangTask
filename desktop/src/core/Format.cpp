@@ -51,13 +51,21 @@ QString Format::dueLabel(const QString &iso)
     else if (diff > 1 && diff < 7)
         day = loc.dayName(dt.date().dayOfWeek(), QLocale::ShortFormat);
     else
-        day = loc.monthName(dt.date().month(), QLocale::ShortFormat) + QLatin1Char(' ')
-            + QString::number(dt.date().day());
+        day = loc.toString(dt.date(), loc.language() == QLocale::Chinese   ? QStringLiteral("M月d日")
+                                      : loc.language() == QLocale::English ? QStringLiteral("MMM d")
+                                                                           : QStringLiteral("d MMM"));
 
     const QTime t = dt.time();
     if (t.hour() == 0 && t.minute() == 0)
         return day;
     return day + QStringLiteral(", ") + loc.toString(t, QLocale::ShortFormat);
+}
+
+QString Format::datePattern(bool weekday)
+{
+    if (uiLocale().language() == QLocale::Chinese)
+        return weekday ? QStringLiteral("yyyy年M月d日 ddd") : QStringLiteral("yyyy年M月d日");
+    return weekday ? QStringLiteral("ddd, d MMM yyyy") : QStringLiteral("d MMM yyyy");
 }
 
 bool Format::isOverdue(const QString &iso)

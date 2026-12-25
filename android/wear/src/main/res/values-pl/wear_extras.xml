@@ -16,7 +16,7 @@
     <string name="wear_settings_on_phone">Otwórz ustawienia w telefonie</string>
     <string name="wear_opening_phone">Otwieram na telefonie...</string>
     <string name="wear_phone_opened">Wysłano na telefon.</string>
-    <string name="wear_phone_open_failed">Nie udało się otworzyć telefonu. Sprawdź połączenie lub wejdź na task.oranges.lt/settings.</string>
+    <string name="wear_phone_open_failed">Nie udało się otworzyć aplikacji na telefonie. Sprawdź połączenie lub wejdź na task.oranges.lt/settings.</string>
     <string name="wear_sign_out_confirmation">Wylogować się z OrangTask na tym zegarku?</string>
     <string name="wear_pin_validation">Wpisz PIN składający się z 4 do 6 cyfr.</string>
     <string name="wear_remove_pin_confirmation">Usunąć PIN aplikacji z twojego konta?</string>

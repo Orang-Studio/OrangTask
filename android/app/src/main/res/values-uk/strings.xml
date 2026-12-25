@@ -95,7 +95,6 @@
     <string name="export_orangtask_data">Експорт даних OrangTask</string>
     <string name="export_your_data">Експорт ваших даних</string>
     <string name="exporting">Експорт...</string>
-    <string name="fcm_default_channel">orangtask_reminders</string>
     <string name="forgot_password">Забули пароль?</string>
     <string name="forgot_pin">Забули PIN-код?</string>
     <string name="format_bold">Жирний</string>
@@ -161,9 +160,8 @@
     <string name="list_shared_description">Коли хтось ділиться з вами списком</string>
     <string name="list_shared_label">Список відкрито для спільного доступу</string>
     <string name="lists">Списки</string>
-    <string name="language_english">Англійська</string>
     <string name="language_hint">Переклади оновлюються автоматично з виходом нових версій.</string>
-    <string name="language_lithuanian">Литовська</string>
+    <string name="language_name">Українська</string>
     <string name="language_subtitle">Оберіть мову, яку використовує OrangTask</string>
     <string name="language_system">Як у системі</string>
     <string name="language_title">Мова</string>
@@ -285,6 +283,8 @@
     <string name="repeat_ordinal_last">Останній</string>
     <string name="repeat_ordinal_second">Другий</string>
     <string name="repeat_ordinal_third">Третій</string>
+    <string name="repeat_ordinals_feminine">Перша|Друга|Третя|Четверта|Остання</string>
+    <string name="repeat_ordinals_neuter">Перше|Друге|Третє|Четверте|Останнє</string>
     <string name="repeat_remove">Не повторювати</string>
     <string name="repeat_summary_every">Кожні %1$d %2$s</string>
     <string name="repeat_summary_until">до %1$s</string>
@@ -487,7 +487,6 @@
     <string name="exact_alarm_message">Android потрібен ваш дозвіл, щоб нагадувати точно в зазначену хвилину, коли телефон заблоковано. Увімкніть «Будильники й нагадування» для OrangTask.</string>
     <string name="open_settings">Відкрити налаштування</string>
     <string name="not_now">Не зараз</string>
-    <string name="language_spanish">Іспанська</string>
     <string name="list_view">Список</string>
     <string name="calendar_view">Календар</string>
     <string name="no_color">Без кольору</string>

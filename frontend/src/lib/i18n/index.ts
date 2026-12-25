@@ -6,43 +6,44 @@ import en from './en.json'
 export type Catalog = typeof en
 export type MessageKey = keyof Catalog
 
-export type Language = 'en' | 'lt' | 'es'
-export type LanguagePref = 'system' | Language
+// every json file in this folder is a language, only the shown one is loaded
+export type Language = string
+const files = import.meta.glob<Catalog>(['./*.json', '!./en.json'], { import: 'default' })
+const catalogs: Record<Language, Catalog | undefined> = { en }
+const isLanguage = (code: string) => code === 'en' || `./${code}.json` in files
 
-const files = import.meta.glob<Record<string, unknown>>('./*.json', { eager: true })
-
-// eager JSON globs resolve to module namespaces not the plain object so the catalog lives under default unwrap it or every lookup misses and falls back to English
-const CATALOGS = Object.fromEntries(
-  Object.entries(files).map(([path, mod]) => [
-    path.replace('./', '').replace('.json', ''),
-    ((mod as { default?: Catalog }).default ?? mod) as Catalog,
-  ]),
-) as Partial<Record<Language, Catalog>>
-
-export const LANGUAGES = Object.keys(CATALOGS) as Language[]
+export async function loadLanguage(lang: Language) {
+  if (catalogs[lang]) return
+  try {
+    catalogs[lang] = await files[`./${lang}.json`]()
+  } catch {
+    // offline before the first load, english stays
+  }
+}
 
 let current: Language = 'en'
 let catalog: Catalog = en
 
-export function resolveLanguage(pref: LanguagePref): Language {
-  if (pref !== 'system') return CATALOGS[pref] ? pref : 'en'
+export function resolveLanguage(pref: Language): Language {
+  if (pref !== 'system') return isLanguage(pref) ? pref : 'en'
   const langs = navigator.languages ?? [navigator.language ?? 'en']
   for (const raw of langs) {
-    const code = raw.split('-')[0].toLowerCase() as Language
-    if (CATALOGS[code]) return code
+    const code = raw.split('-')[0].toLowerCase()
+    if (isLanguage(code)) return code
   }
   return 'en'
 }
 
 export function applyLanguage(lang: Language) {
   current = lang
-  catalog = CATALOGS[lang] ?? en
-  document.documentElement.lang = lang
+  catalog = catalogs[lang] ?? en
+  // browsers pick chinese letter shapes and formats by the region
+  document.documentElement.lang = lang === 'zh' ? 'zh-CN' : lang
 }
 
 interface LangState {
-  pref: LanguagePref
-  setPref: (p: LanguagePref) => void
+  pref: Language
+  setPref: (p: Language) => void
 }
 
 export const useLangStore = create<LangState>()(
@@ -57,23 +58,30 @@ export const useLangStore = create<LangState>()(
 
 export function getEndonym(lang: Language): string {
   try {
-    return new Intl.DisplayNames([lang], { type: 'language' }).of(lang) ?? lang
+    const name = new Intl.DisplayNames([lang], { type: 'language' }).of(lang === 'zh' ? 'zh-Hans' : lang) ?? lang
+    return name.charAt(0).toLocaleUpperCase(lang) + name.slice(1)
   } catch {
     return lang
   }
 }
 
-export function setLanguage(pref: LanguagePref) {
+export const LANGUAGES = ['en', ...Object.keys(files).map((path) => path.slice(2, -5))]
+  .sort((a, b) => getEndonym(a).localeCompare(getEndonym(b), 'en'))
+
+export async function setLanguage(pref: Language) {
+  await loadLanguage(resolveLanguage(pref))
   useLangStore.getState().setPref(pref)
   applyLanguage(resolveLanguage(pref))
 }
 
-export function initLanguage() {
-  applyLanguage(resolveLanguage(useLangStore.getState().pref))
-  window.addEventListener('languagechange', () => {
-    const pref = useLangStore.getState().pref
-    if (pref === 'system') applyLanguage(resolveLanguage(pref))
-  })
+export async function initLanguage() {
+  const show = async () => {
+    const lang = resolveLanguage(useLangStore.getState().pref)
+    await loadLanguage(lang)
+    applyLanguage(lang)
+  }
+  window.addEventListener('languagechange', show)
+  await show()
 }
 
 export function t(key: MessageKey, vars?: Record<string, string | number>): string {

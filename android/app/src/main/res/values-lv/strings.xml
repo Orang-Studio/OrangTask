@@ -5,7 +5,7 @@
     <string name="add_notes_placeholder">Pievienot piezīmes...</string>
     <string name="add_subtask_placeholder">Pievienot apakšuzdevumu...</string>
     <string name="add_task">Pievienot uzdevumu</string>
-    <string name="add_webhook">Pievienot tīmekļa āķi</string>
+    <string name="add_webhook">Pievienot webhooku</string>
     <string name="all_tasks">Visi uzdevumi</string>
     <string name="all_tasks_empty_description">Izveidojiet sarakstu un sāciet pievienot uzdevumus.</string>
     <string name="already_have_account_sign_in">Jau ir konts? Pieteikties</string>
@@ -14,7 +14,7 @@
     <string name="api_key_last_used">%1$s..., pēdējoreiz izmantota %2$s</string>
     <string name="api_key_name_placeholder">piem., n8n integrācija</string>
     <string name="api_key_never_used">%1$s..., nekad nav izmantota</string>
-    <string name="api_keys_description">Izveidojiet personīgo API atslēgu, lai tieši izsauktu visu OrangTask API (lasītu un rakstītu sarakstus, uzdevumus, birkas) no skriptiem vai rīkiem, kuriem vajag vairāk par zemāk esošo vienvirziena ienākošo tīmekļa āķi. Atslēgām nav derīguma termiņa kā pieteikšanās sesijai, un jebkuru no tām varat atsaukt, kad tā vairs nav vajadzīga.</string>
+    <string name="api_keys_description">Izveidojiet personīgo API atslēgu, lai tieši izsauktu visu OrangTask API (lasītu un rakstītu sarakstus, uzdevumus, birkas) no skriptiem vai rīkiem, kuriem vajag vairāk par zemāk esošo vienvirziena ienākošo webhooku. Atslēgām nav derīguma termiņa kā pieteikšanās sesijai, un jebkuru no tām varat atsaukt, kad tā vairs nav vajadzīga.</string>
     <string name="api_keys_heading">API ATSLĒGAS</string>
     <string name="app_name">OrangTask</string>
     <string name="app_pin">Lietotnes PIN</string>
@@ -72,7 +72,7 @@
     <string name="delete_note_confirmation">Dzēst „%1$s”?</string>
     <string name="delete_subtask">Dzēst apakšuzdevumu</string>
     <string name="delete_task">Dzēst uzdevumu</string>
-    <string name="delete_webhook">Dzēst tīmekļa āķi</string>
+    <string name="delete_webhook">Dzēst webhooku</string>
     <string name="delete_webhook_confirmation">Dzēst „%1$s”?</string>
     <string name="deleting">Dzēš...</string>
     <string name="delivery_log">Piegāžu žurnāls</string>
@@ -90,12 +90,11 @@
     <string name="enter_your_pin">IEVADIET SAVU PIN</string>
     <string name="events">Notikumi</string>
     <string name="expand">Izvērst</string>
-    <string name="export_data_description">Lejupielādējiet visus savus sarakstus, uzdevumus, birkas un tīmekļa āķus JSON formātā.</string>
+    <string name="export_data_description">Lejupielādējiet visus savus sarakstus, uzdevumus, birkas un webhookus JSON formātā.</string>
     <string name="export_json">Eksportēt JSON</string>
     <string name="export_orangtask_data">Eksportēt OrangTask datus</string>
     <string name="export_your_data">Eksportēt savus datus</string>
     <string name="exporting">Eksportē...</string>
-    <string name="fcm_default_channel">orangtask_reminders</string>
     <string name="forgot_password">Aizmirsāt paroli?</string>
     <string name="forgot_pin">Aizmirsāt PIN?</string>
     <string name="format_bold">Treknraksts</string>
@@ -137,7 +136,7 @@
     <string name="incoming">Ienākošais</string>
     <string name="incoming_url">Ienākošais URL</string>
     <string name="incoming_webhook_description">Tiks ģenerēts ienākošais URL. Nosūtiet uz to JSON uzdevumu ar POST, lai izveidotu uzdevumus no ārējiem rīkiem.</string>
-    <string name="incoming_webhook_payload_label">Ienākošā tīmekļa āķa datu piemērs</string>
+    <string name="incoming_webhook_payload_label">Ienākošā webhooka datu piemērs</string>
     <string name="invite">Uzaicināt</string>
     <string name="invite_by_email">Uzaicināt pa e-pastu</string>
     <string name="just_you_invite_collaborate">Pagaidām tikai jūs. Uzaiciniet kādu sadarboties.</string>
@@ -157,9 +156,8 @@
     <string name="list_shared_description">Kad kāds kopīgo ar jums sarakstu</string>
     <string name="list_shared_label">Saraksts kopīgots</string>
     <string name="lists">Saraksti</string>
-    <string name="language_english">Angļu</string>
     <string name="language_hint">Tulkojumi tiek atjaunināti automātiski, kad tiek izlaistas jaunas versijas.</string>
-    <string name="language_lithuanian">Lietuviešu</string>
+    <string name="language_name">Latviešu</string>
     <string name="language_subtitle">Izvēlieties lietotnē OrangTask izmantoto valodu</string>
     <string name="language_system">Sistēmas noklusējums</string>
     <string name="language_title">Valoda</string>
@@ -279,6 +277,8 @@
     <string name="repeat_ordinal_last">Pēdējā</string>
     <string name="repeat_ordinal_second">Otrā</string>
     <string name="repeat_ordinal_third">Trešā</string>
+    <string name="repeat_ordinals_feminine">Pirmā|Otrā|Trešā|Ceturtā|Pēdējā</string>
+    <string name="repeat_ordinals_neuter">Pirmais|Otrais|Trešais|Ceturtais|Pēdējais</string>
     <string name="repeat_remove">Neatkārtot</string>
     <string name="repeat_summary_every">Ik pēc %1$d %2$s</string>
     <string name="repeat_summary_until">līdz %1$s</string>
@@ -354,7 +354,7 @@
     <string name="settings_integrations">Integrācijas</string>
     <string name="settings_notifications">Paziņojumi</string>
     <string name="settings_profile">Profils</string>
-    <string name="settings_webhooks">Tīmekļa āķi</string>
+    <string name="settings_webhooks">Webhooki</string>
     <string name="share">Kopīgot</string>
     <string name="share_list_title">KOPĪGOT „%1$s”</string>
     <string name="sign_in">Pieteikties</string>
@@ -417,15 +417,15 @@
     <string name="verifying">Pārbauda...</string>
     <string name="views">Skati</string>
     <string name="webhook_delivery_error_code">ERR</string>
-    <string name="webhook_name_placeholder">Tīmekļa āķa nosaukums</string>
+    <string name="webhook_name_placeholder">Webhooka nosaukums</string>
     <string name="webhook_test_error">Kļūda: %1$s</string>
     <string name="webhook_test_success">%1$d OK</string>
     <string name="webhook_url_placeholder">https://example.com/webhook</string>
     <string name="webhooks_description">Sūtiet uzdevumu notikumus ārējiem pakalpojumiem vai izveidojiet uzdevumus no ienākošajiem pieprasījumiem.</string>
     <string name="week_start">Pirmā nedēļas diena</string>
     <string name="week_start_auto">Automātiski</string>
-    <string name="webhooks_integrations_description">OrangTask darbojas ar jebkuru rīku, kas var sūtīt vai saņemt HTTP pieprasījumus. Izveidojiet tīmekļa āķi sadaļā Tīmekļa āķi un savienojiet to ar n8n, Zapier vai GitHub Actions curl soli.</string>
-    <string name="webhooks_integrations_heading">TĪMEKĻA ĀĶI UN INTEGRĀCIJAS</string>
+    <string name="webhooks_integrations_description">OrangTask darbojas ar jebkuru rīku, kas var sūtīt vai saņemt HTTP pieprasījumus. Izveidojiet webhooku sadaļā Webhooki un savienojiet to ar n8n, Zapier vai GitHub Actions curl soli.</string>
+    <string name="webhooks_integrations_heading">WEBHOOKI UN INTEGRĀCIJAS</string>
     <string name="wrong_pin_try_again">Nepareizs PIN, mēģiniet vēlreiz</string>
     <string name="your_email">jūsu e-pasts</string>
     <string name="about_title">Par lietotni</string>
@@ -474,7 +474,6 @@
     <string name="exact_alarm_message">Android ir nepieciešama jūsu atļauja, lai zvanītu precīzā minūtē, kad tālrunis ir bloķēts. Ieslēdziet lietotnei OrangTask atļauju „Signāli un atgādinājumi”.</string>
     <string name="open_settings">Atvērt iestatījumus</string>
     <string name="not_now">Ne tagad</string>
-    <string name="language_spanish">Spāņu</string>
     <string name="list_view">Saraksts</string>
     <string name="calendar_view">Kalendārs</string>
     <string name="no_color">Bez krāsas</string>
@@ -535,7 +534,7 @@
     <string name="error_just_changed">Šis uzdevums tikko mainījās, mēģiniet vēlreiz</string>
     <string name="error_task_parent">Uzdevumu nevar pārvietot zem tā paša</string>
     <string name="error_sign_in_again">Piesakieties vēlreiz</string>
-    <string name="error_webhook_url">Šo tīmekļa āķa adresi nevar izmantot</string>
+    <string name="error_webhook_url">Šo webhooka adresi nevar izmantot</string>
     <string name="error_too_long">Šis teksts ir pārāk garš</string>
     <string name="error_too_many_notes">Vienā reizē var importēt ne vairāk kā 5000 piezīmju</string>
     <string name="error_pin_length">PIN jābūt no 4 līdz 6 cipariem</string>

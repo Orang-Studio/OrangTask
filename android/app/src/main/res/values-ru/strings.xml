@@ -95,7 +95,6 @@
     <string name="export_orangtask_data">Экспорт данных OrangTask</string>
     <string name="export_your_data">Экспорт данных</string>
     <string name="exporting">Экспорт...</string>
-    <string name="fcm_default_channel">orangtask_reminders</string>
     <string name="forgot_password">Забыли пароль?</string>
     <string name="forgot_pin">Забыли PIN-код?</string>
     <string name="format_bold">Полужирный</string>
@@ -161,9 +160,8 @@
     <string name="list_shared_description">Когда кто-то делится с вами списком</string>
     <string name="list_shared_label">Открыт доступ к списку</string>
     <string name="lists">Списки</string>
-    <string name="language_english">Английский</string>
     <string name="language_hint">Переводы обновляются автоматически при выходе новых версий.</string>
-    <string name="language_lithuanian">Литовский</string>
+    <string name="language_name">Русский</string>
     <string name="language_subtitle">Выберите язык для OrangTask</string>
     <string name="language_system">Как в системе</string>
     <string name="language_title">Язык</string>
@@ -285,6 +283,8 @@
     <string name="repeat_ordinal_last">Последний</string>
     <string name="repeat_ordinal_second">Второй</string>
     <string name="repeat_ordinal_third">Третий</string>
+    <string name="repeat_ordinals_feminine">Первая|Вторая|Третья|Четвёртая|Последняя</string>
+    <string name="repeat_ordinals_neuter">Первое|Второе|Третье|Четвёртое|Последнее</string>
     <string name="repeat_remove">Не повторять</string>
     <string name="repeat_summary_every">Раз в %1$d %2$s</string>
     <string name="repeat_summary_until">до %1$s</string>
@@ -487,7 +487,6 @@
     <string name="exact_alarm_message">Android требуется разрешение, чтобы звонить ровно в заданную минуту, пока телефон заблокирован. Включите «Будильники и напоминания» для OrangTask.</string>
     <string name="open_settings">Открыть настройки</string>
     <string name="not_now">Не сейчас</string>
-    <string name="language_spanish">Испанский</string>
     <string name="list_view">Список</string>
     <string name="calendar_view">Календарь</string>
     <string name="no_color">Без цвета</string>

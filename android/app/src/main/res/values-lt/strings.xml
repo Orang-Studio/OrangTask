@@ -95,7 +95,6 @@
     <string name="export_orangtask_data">Eksportuoti „OrangTask“ duomenis</string>
     <string name="export_your_data">Eksportuoti savo duomenis</string>
     <string name="exporting">Eksportuojama…</string>
-    <string name="fcm_default_channel">orangtask_priminimai</string>
     <string name="forgot_password">Pamiršote slaptažodį?</string>
     <string name="forgot_pin">Pamiršote PIN?</string>
     <string name="format_bold">Paryškinti</string>
@@ -161,9 +160,8 @@
     <string name="list_shared_description">Kai kas nors bendrina su jumis sąrašą</string>
     <string name="list_shared_label">Sąrašas bendrinamas</string>
     <string name="lists">Sąrašai</string>
-    <string name="language_english">English</string>
     <string name="language_hint">Vertimai atnaujinami automatiškai, kai paskelbiamos naujos versijos.</string>
-    <string name="language_lithuanian">Lietuvių</string>
+    <string name="language_name">Lietuvių</string>
     <string name="language_subtitle">Pasirinkite „OrangTask“ naudojamą kalbą</string>
     <string name="language_system">Sistemos numatytoji</string>
     <string name="language_title">Kalba</string>
@@ -285,6 +283,8 @@
     <string name="repeat_ordinal_last">Paskutinis</string>
     <string name="repeat_ordinal_second">Antras</string>
     <string name="repeat_ordinal_third">Trečias</string>
+    <string name="repeat_ordinals_feminine">Pirma|Antra|Trečia|Ketvirta|Paskutinė</string>
+    <string name="repeat_ordinals_neuter">Pirmas|Antras|Trečias|Ketvirtas|Paskutinis</string>
     <string name="repeat_remove">Nekartoti</string>
     <string name="repeat_summary_every">Kas %1$d %2$s</string>
     <string name="repeat_summary_until">iki %1$s</string>
@@ -487,7 +487,6 @@
     <string name="exact_alarm_message">Kad primintų tikslią minutę, kai telefonas užrakintas, „Android“ reikia jūsų leidimo. Įjunkite „Signalai ir priminimai“ programai OrangTask.</string>
     <string name="open_settings">Atverti nustatymus</string>
     <string name="not_now">Ne dabar</string>
-    <string name="language_spanish">Español</string>
     <string name="list_view">Sąrašas</string>
     <string name="calendar_view">Kalendorius</string>
     <string name="no_color">Be spalvos</string>

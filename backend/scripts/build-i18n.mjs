@@ -84,16 +84,6 @@ export function parseStringsXml(xml, source = 'strings.xml') {
   return Object.fromEntries(Object.entries(strings).sort(([a], [b]) => a < b ? -1 : a > b ? 1 : 0))
 }
 
-function endonym(code) {
-  try {
-    const name = new Intl.DisplayNames([code], { type: 'language' }).of(code) ?? code
-    const characters = [...name]
-    return (characters.shift()?.toLocaleUpperCase(code) ?? '') + characters.join('')
-  } catch {
-    return code
-  }
-}
-
 function revision(strings) {
   return createHash('sha1').update(JSON.stringify(Object.entries(strings))).digest('hex')
 }
@@ -109,7 +99,7 @@ function build() {
   for (const { directory, code } of directories) {
     const source = path.join(resourceDir, directory, 'strings.xml')
     const strings = parseStringsXml(readFileSync(source, 'utf8'), path.relative(repoDir, source))
-    const catalog = { code, endonym: endonym(code), rev: revision(strings), strings }
+    const catalog = { code, endonym: strings.language_name ?? code, rev: revision(strings), strings }
     const destination = path.join(outputDir, `${code}.json`)
     writeFileSync(destination, `${JSON.stringify(catalog, null, 2)}\n`)
     console.log(`${path.relative(repoDir, source)} -> ${path.relative(repoDir, destination)} (${Object.keys(strings).length} strings)`)

@@ -12,10 +12,10 @@ OrangTask ir uzdevumu pārvaldnieks. Šī lietotne ir Android klients OrangTask 
 * Blociņi piezīmēm, kas nav uzdevumi
 * Sākuma ekrāna logrīks ar nokavētajiem un šodienas uzdevumiem
 * Imports no Google Keep Takeout faila, ko nolasa tālrunī, un visu datu eksports kā JSON
-* Personīgās API atslēgas un tīmekļa āķi jūsu skriptiem
+* Personīgās API atslēgas un webhooki jūsu skriptiem
 * Neobligāta PIN bloķēšana
 * Gaišā un tumšā tēma
-* Angļu, lietuviešu un spāņu valoda
+* Latviešu, angļu, itāļu, krievu, ķīniešu (vienkāršotā), lietuviešu, poļu, spāņu un ukraiņu valoda
 
 <b>Serveris un konts</b>
 

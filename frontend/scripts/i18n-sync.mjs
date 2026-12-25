@@ -7,20 +7,20 @@ const repoDir = path.resolve(frontendDir, '..')
 const webLocaleDir = path.join(frontendDir, 'src/lib/i18n')
 const androidResourceDir = path.join(repoDir, 'android/app/src/main/res')
 const baseUrl = (process.env.WEBLATE_URL ?? 'https://oranges.lt/translate').replace(/\/$/, '')
-const locales = (process.env.WEBLATE_LOCALES ?? 'lt')
-  .split(',')
-  .map((locale) => locale.trim().toLowerCase())
-  .filter(Boolean)
+const locales = process.env.WEBLATE_LOCALES?.split(',').map((locale) => locale.trim().toLowerCase()).filter(Boolean)
+  ?? readdirSync(webLocaleDir).filter((file) => file.endsWith('.json')).map((file) => path.basename(file, '.json'))
 function checkJsonCatalogues() {
   const english = JSON.parse(readFileSync(path.join(webLocaleDir, 'en.json'), 'utf8'))
   const englishKeys = new Set(Object.keys(english))
+  // every language counts with its own forms
+  const known = (key) => englishKeys.has(key) || englishKeys.has(key.replace(/_(zero|few|many)$/, '_other'))
   const files = readdirSync(webLocaleDir).filter((file) => file.endsWith('.json'))
   for (const file of files) {
     const locale = JSON.parse(readFileSync(path.join(webLocaleDir, file), 'utf8'))
     if (locale === null || Array.isArray(locale) || typeof locale !== 'object') {
       throw new Error(`${file}: expected a flat JSON object`)
     }
-    const stale = Object.keys(locale).filter((key) => !englishKeys.has(key))
+    const stale = Object.keys(locale).filter((key) => !known(key))
     if (stale.length > 0) {
       throw new Error(`${file}: stale keys: ${stale.join(', ')}`)
     }

@@ -9,7 +9,7 @@ import { useQueryClient } from '@tanstack/react-query'
 import { unzipSync } from 'fflate'
 import { useAuthStore } from '../stores/auth'
 import { useTheme } from '../hooks/useTheme'
-import { useLangStore, LANGUAGES, setLanguage, getEndonym, t, tCount, tNodes, type Language, type MessageKey } from '../lib/i18n'
+import { useLangStore, LANGUAGES, setLanguage, getEndonym, t, tCount, tNodes, type MessageKey } from '../lib/i18n'
 import { weekdayName } from '../lib/recurrence'
 import { useWeekStartStore, type WeekStart } from '../stores/weekStart'
 import { WebhookManager } from '../components/WebhookManager'
@@ -131,7 +131,7 @@ function SectionTitle({ title }: { title: string }) {
 function LanguageSelect() {
   const pref = useLangStore((s) => s.pref)
   const haptics = useHaptics()
-  const options: ('system' | Language)[] = ['system', ...LANGUAGES]
+  const options = ['system', ...LANGUAGES]
 
   return (
     <div>
@@ -143,7 +143,7 @@ function LanguageSelect() {
         <select
           id="language-select"
           value={pref}
-          onChange={(e) => { haptics.tap(); setLanguage(e.target.value as 'system' | Language) }}
+          onChange={(e) => { haptics.tap(); setLanguage(e.target.value) }}
           className="input-field w-full !pl-9 appearance-none cursor-pointer"
         >
           {options.map((option) => (

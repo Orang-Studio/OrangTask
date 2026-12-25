@@ -15,7 +15,7 @@ OrangTask è un gestore di attività. Questa app è il client Android nativo per
 * Chiavi API personali e webhook per i tuoi script
 * Blocco opzionale con PIN
 * Tema chiaro e scuro
-* Inglese, lituano e spagnolo
+* Italiano, cinese semplificato, inglese, lettone, lituano, polacco, russo, spagnolo e ucraino
 
 <b>Server e account</b>
 

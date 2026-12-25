@@ -106,6 +106,16 @@ private fun ordinalLabel(ordinal: Int): Int = when (ordinal) {
     else -> R.string.repeat_ordinal_last
 }
 
+// first monday but prima domenica, the last letter of the weekday tells its gender
+internal fun ordinalLabel(context: Context, ordinal: Int, weekday: DayOfWeek, locale: Locale): String {
+    val forms = when (weekday.getDisplayName(TextStyle.FULL, locale).last()) {
+        'a', 'а', 'я' -> R.string.repeat_ordinals_feminine
+        'е', 'о' -> R.string.repeat_ordinals_neuter
+        else -> return AppStrings.get(context, ordinalLabel(ordinal))
+    }
+    return AppStrings.get(context, forms).split("|")[if (ordinal == LAST_WEEK_ORDINAL) 4 else ordinal - 1]
+}
+
 private fun monthDayLabel(context: Context, day: Int): String =
     if (day == LAST_MONTH_DAY) AppStrings.get(context, R.string.repeat_monthly_last_day)
     else AppStrings.get(context, R.string.repeat_monthly_day_option, day)
@@ -145,7 +155,7 @@ fun describeRecurrence(context: Context, rule: String?): String {
             MonthlyMode.DAY_OF_WEEK -> AppStrings.get(
                 context,
                 R.string.repeat_monthly_nth,
-                AppStrings.get(context, ordinalLabel(recurrence.weekOrdinal)),
+                ordinalLabel(context, recurrence.weekOrdinal, recurrence.monthWeekday, locale),
                 recurrence.monthWeekday.getDisplayName(TextStyle.FULL, locale),
             )
         }
@@ -451,7 +461,7 @@ private fun MonthlySelector(draft: Recurrence, locale: Locale, onChange: (Recurr
                     Text(
                         tr(
                             R.string.repeat_monthly_nth,
-                            tr(ordinalLabel(draft.weekOrdinal)),
+                            ordinalLabel(context, draft.weekOrdinal, draft.monthWeekday, locale),
                             draft.monthWeekday.getDisplayName(TextStyle.SHORT, locale),
                         ),
                         fontSize = 13.sp,
@@ -470,8 +480,8 @@ private fun MonthlySelector(draft: Recurrence, locale: Locale, onChange: (Recurr
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 val ordinals = listOf(1, 2, 3, 4, LAST_WEEK_ORDINAL)
                 PickerDropdown(
-                    label = tr(ordinalLabel(draft.weekOrdinal)),
-                    options = ordinals.map { it to AppStrings.get(LocalContext.current, ordinalLabel(it)) },
+                    label = ordinalLabel(context, draft.weekOrdinal, draft.monthWeekday, locale),
+                    options = ordinals.map { it to ordinalLabel(context, it, draft.monthWeekday, locale) },
                     onSelect = { onChange(draft.copy(weekOrdinal = it)) },
                     modifier = Modifier.weight(1f),
                 )

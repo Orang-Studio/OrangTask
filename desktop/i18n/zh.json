@@ -1,4 +1,5 @@
 {
+  "desktop.language": "简体中文",
   "desktop.auth.captcha": "请在浏览器中完成人机验证",
   "desktop.auth.captchaDone": "人机验证已完成",
   "desktop.auth.codeResent": "新验证码已发送",

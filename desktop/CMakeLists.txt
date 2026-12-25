@@ -54,14 +54,16 @@ if(Qt6Keychain_FOUND)
     target_compile_definitions(orangtask_core PUBLIC HAVE_KEYCHAIN)
 endif()
 
+file(GLOB WEB_I18N_FILES CONFIGURE_DEPENDS "${WEB_I18N_DIR}/*.json")
+file(GLOB DESKTOP_I18N_FILES CONFIGURE_DEPENDS RELATIVE "${CMAKE_CURRENT_SOURCE_DIR}" i18n/*.json)
 qt_add_resources(orangtask_core "i18n"
     PREFIX "/i18n"
     BASE "${WEB_I18N_DIR}"
-    FILES "${WEB_I18N_DIR}/en.json" "${WEB_I18N_DIR}/lt.json" "${WEB_I18N_DIR}/es.json")
+    FILES ${WEB_I18N_FILES})
 qt_add_resources(orangtask_core "i18n_desktop"
     PREFIX "/i18n/desktop"
     BASE i18n
-    FILES i18n/en.json i18n/lt.json i18n/es.json)
+    FILES ${DESKTOP_I18N_FILES})
 
 qt_add_executable(orangtask
     src/main.cpp

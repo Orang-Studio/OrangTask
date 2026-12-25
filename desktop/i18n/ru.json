@@ -1,4 +1,5 @@
 {
+  "desktop.language": "Русский",
   "desktop.auth.captcha": "Пройдите проверку капчи в браузере",
   "desktop.auth.captchaDone": "Капча пройдена",
   "desktop.auth.codeResent": "Новый код уже в пути",

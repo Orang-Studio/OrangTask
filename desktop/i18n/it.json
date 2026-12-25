@@ -1,4 +1,5 @@
 {
+  "desktop.language": "Italiano",
   "desktop.auth.captcha": "Completa il captcha nel browser",
   "desktop.auth.captchaDone": "Captcha completato",
   "desktop.auth.codeResent": "Un nuovo codice è in arrivo",

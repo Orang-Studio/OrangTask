@@ -29,7 +29,7 @@ Lists, smart views, sharing, natural language quick-add, offline queue and push<
 - Exact reminders that ring and vibrate on Android at the minute you set, also while locked
 - Claude and ChatGPT connectors to list, create, edit, complete and delete tasks
 - One-click demo account on every sign-in screen, deleted after 7 days
-- English, Lithuanian and Spanish
+- English, Chinese (Simplified), Italian, Latvian, Lithuanian, Polish, Russian, Spanish and Ukrainian
 - Real-time sync over WebSocket, offline queue that flushes on reconnect
 - Web push and native Android push (FCM)
 - Command palette, keyboard shortcuts, light and dark themes
