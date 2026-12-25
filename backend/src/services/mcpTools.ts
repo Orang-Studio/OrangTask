@@ -25,6 +25,8 @@ internal.route('/scratchpads', scratchpadsRoutes)
 const PAGE = 50
 const MAX_BULK = 50
 const MAX_BULK_DELETE = 25
+// finding the next date of a repeat is slow
+const REPEAT_COST = 10
 const PREVIEW_MS = 10 * 60_000
 const DAY = 86_400_000
 
@@ -198,21 +200,24 @@ export function buildServer(user: AppUser, scopes: string[]) {
     return out.length ? { warnings: out } : {}
   }
 
-  const nextDates = (t: Json) => {
-    if (!t.recurrence_rule || !t.due_date || t.status === 'done') return {}
+  const afford = (cost: number) => withinBudget(`mcp-items:${user.id}`, cost, 1000, 60)
+  const spend = async (cost: number) => {
+    if (!(await afford(cost))) throw new ToolError('Too much in one minute, wait a minute and try again.')
+  }
+
+  const nextDates = async (t: Json) => {
+    if (!t.recurrence_rule || !t.due_date || t.status === 'done' || !(await afford(REPEAT_COST))) return {}
     const out: string[] = []
     let at: Json | null = t
-    while (out.length < 3 && (at = rollForward(at as never, zone, new Date(at.due_date)))?.due_date) out.push(show(at.due_date)!)
+    // rare dates take long to find so those show fewer
+    const from = performance.now()
+    while (out.length < 3 && performance.now() - from < 20 && (at = rollForward(at as never, zone, new Date(at.due_date)))?.due_date) out.push(show(at.due_date)!)
     return { next_dates: out }
   }
 
-  const result = async (id: string, sent?: Json, extra: Json = {}) => {
+  const result = async (id: string, sent?: Json, extra: Json = {}, dated = true) => {
     const task = await readTask(id)
-    return { task: slim(task, true), ...nextDates(task), ...notesOn(task, sent), ...extra }
-  }
-
-  const spend = async (cost: number) => {
-    if (!(await withinBudget(`mcp-items:${user.id}`, cost, 1000, 60))) throw new ToolError('Too many changes in one minute, wait a minute and try again.')
+    return { task: slim(task, true), ...(dated && await nextDates(task)), ...notesOn(task, sent), ...extra }
   }
 
   const reason = (err: unknown) => {
@@ -301,7 +306,7 @@ export function buildServer(user: AppUser, scopes: string[]) {
     timezone: ZONE,
   }
 
-  const addTask = async ({ tags, subtasks = [], client_key, ...args }: Json) => {
+  const addTask = async ({ tags, subtasks = [], client_key, ...args }: Json, dated = true) => {
     const body = dates(args)
     const { task, existing } = await call(user, '/tasks', 'POST', { ...body, client_key })
     await setTags(task, tags)
@@ -310,7 +315,7 @@ export function buildServer(user: AppUser, scopes: string[]) {
         title, parent_id: task.id, list_id: task.list_id, client_key: client_key && `${client_key}/sub${i}`,
       })
     }
-    const out = await result(task.id, body, existing ? { already_existed: true } : {})
+    const out = await result(task.id, body, existing ? { already_existed: true } : {}, dated)
     if (existing) return out
     const [twin] = await readTasks(sql`t.list_id = ${task.list_id} AND t.id <> ${task.id} AND t.status <> 'done' AND lower(t.title) = lower(${task.title})`, sql`t.id`, 1)
     if (twin) out.warnings = [...(out.warnings ?? []), 'This list already had an open task with the same title, check that it is not a duplicate.']
@@ -452,7 +457,7 @@ export function buildServer(user: AppUser, scopes: string[]) {
     'Use this when the user wants one new task, reminder or subtask. Search first if it may already exist. Returns the saved task.',
     { ...newTask, parent_id: ID.optional().describe('makes it a subtask of this task in the same list'), client_key: KEY },
     savedOut, async (args) => {
-      await spend(1 + (args.subtasks?.length ?? 0))
+      await spend(1 + (args.subtasks?.length ?? 0) + (args.recurrence_rule ? REPEAT_COST : 0))
       const body = { ...args } as Json
       if (body.parent_id && !body.list_id) body.list_id = (await readTask(body.parent_id)).list_id
       return addTask(body)
@@ -462,10 +467,11 @@ export function buildServer(user: AppUser, scopes: string[]) {
     `Use this when the user gives several new tasks at once, at most ${MAX_BULK}. Each one gets its own result, so retry only the failed ones or send everything again with the same client_key.`,
     { tasks: z.array(z.object(newTask)).min(1).max(MAX_BULK), client_key: KEY }, bulkOut, async ({ tasks, client_key }) => {
       const extra = tasks.reduce((n, t) => n + (t.subtasks?.length ?? 0), 0)
+      const repeats = tasks.filter((t) => t.recurrence_rule).length
       if (extra > 100) throw new ToolError('At most 100 subtasks in one call')
-      await spend(extra)
+      await spend(extra + repeats * REPEAT_COST)
       return each(tasks, async (t, i) => {
-        const { next_dates, ...saved } = await addTask({ ...t, client_key: client_key && `${client_key}/${i}` })
+        const saved = await addTask({ ...t, client_key: client_key && `${client_key}/${i}` }, false)
         return { ...saved, id: saved.task.id }
       }, (t) => ({ title: t.title }))
     })
@@ -492,7 +498,7 @@ export function buildServer(user: AppUser, scopes: string[]) {
       const body = dates(fields)
       if (!Object.keys(body).length && !append_notes && !add_tags && !remove_tags) throw new ToolError('Send at least one field to change')
       if (append_notes && body.notes !== undefined) throw new ToolError('Send notes or append_notes, not both')
-      await spend(1)
+      await spend(body.recurrence_rule ? REPEAT_COST : 1)
       const task = await readTask(id)
       if (append_notes && !(task.notes ?? '').endsWith(append_notes)) body.notes = task.notes ? `${task.notes}\n${append_notes}` : append_notes
       if (Object.keys(body).length) await call(user, `/tasks/${id}`, 'PATCH', body)
@@ -574,6 +580,7 @@ export function buildServer(user: AppUser, scopes: string[]) {
           warnings: [stale ? 'Nothing changed, the due date is not the one you sent. It was probably completed already.' : 'Nothing changed, it was already completed.'],
         })
       }
+      if (task.recurrence_rule) await spend(REPEAT_COST)
       const { rolled } = await call(user, `/tasks/${id}/complete`, 'POST')
       return result(id, undefined, { moved_to_next_occurrence: rolled })
     })
@@ -588,6 +595,7 @@ export function buildServer(user: AppUser, scopes: string[]) {
         if (task.recurrence_rule && task.due_date && task.due_date >= tomorrow) {
           throw new ToolError('Not changed. This repeating task is not due yet, maybe it was completed already. Use complete_task to finish it early.')
         }
+        if (task.recurrence_rule) await spend(REPEAT_COST)
         await call(user, `/tasks/${task.id}/complete`, 'POST')
         return {}
       })

@@ -17,6 +17,7 @@ import {
 } from '../lib/validate.js'
 import { clientKeyError, idFromKey } from '../lib/clientKey.js'
 import { recurrenceError } from '../lib/recurrence.js'
+import { defaultTimezone } from '../lib/timezone.js'
 import { getInboxId } from '../services/inbox.js'
 import { finishTask, userTimezone } from '../services/taskCompletion.js'
 import { syncReminder } from '../services/reminders.js'
@@ -252,13 +253,12 @@ app.post('/', async (c) => {
     textField(recurrence_rule, 'recurrence_rule', MAX.recurrenceRule),
     enumField(priority, 'priority', PRIORITIES),
     dateField(due_date, 'due_date'),
-    recurrenceError(recurrence_rule),
     dateField(start_date, 'start_date'),
     dateField(remind_at, 'remind_at'),
     uuidField(body.list_id, 'list_id'),
     uuidField(parent_id, 'parent_id'),
     clientKeyError(body.client_key),
-  )
+  ) ?? recurrenceError(recurrence_rule, { due_date, start_date, remind_at }, c.get('user').timezone || defaultTimezone())
   if (invalid) return c.json({ error: invalid }, 400)
 
   let list_id: string = body.list_id
@@ -395,7 +395,6 @@ app.patch('/:id', async (c) => {
 
     enumField(body.status, 'status', STATUSES),
     dateField(body.due_date, 'due_date'),
-    recurrenceError(body.recurrence_rule),
     dateField(body.start_date, 'start_date'),
     dateField(body.remind_at, 'remind_at'),
     uuidField(body.parent_id, 'parent_id'),
@@ -451,6 +450,11 @@ app.patch('/:id', async (c) => {
   const finishing = body.status === 'done' && task.status !== 'done'
   if (finishing) delete body.status
   for (const key of ['due_date', 'start_date', 'remind_at']) if (body[key] === '') body[key] = null
+
+  if (body.recurrence_rule && body.recurrence_rule !== task.recurrence_rule) {
+    const bad = recurrenceError(body.recurrence_rule, { ...task, ...body }, c.get('user').timezone || defaultTimezone())
+    if (bad) return c.json({ error: bad }, 400)
+  }
 
   const allowed = ['title', 'notes', 'priority', 'status', 'due_date', 'start_date', 'remind_at', 'assigned_to', 'assignee_ids', 'position', 'parent_id', 'recurrence_rule']
 

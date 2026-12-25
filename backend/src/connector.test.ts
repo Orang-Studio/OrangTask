@@ -341,7 +341,30 @@ suite('connector tools', () => {
     const ids = Array.from({ length: 51 }, newId)
     expect((await use('complete_tasks', { task_ids: ids }).catch(() => ({ error: true }))).error).toBe(true)
     const calls = await Promise.all(Array.from({ length: 21 }, () => use('complete_tasks', { task_ids: ids.slice(0, 50) })))
-    expect(calls.filter((c) => c.error).map((c) => c.value)).toEqual([expect.stringContaining('Too many changes')])
+    expect(calls.filter((c) => c.error).map((c) => c.value)).toEqual([expect.stringContaining('Too much in one minute')])
+  })
+
+  test('impossible repeats do not hold up others', async () => {
+    const { use } = await assistant(ALL)
+    let worst = 0
+    let busy = true
+    const watch = (async () => {
+      while (busy) {
+        const from = performance.now()
+        await fetch(`${BASE}/health`)
+        worst = Math.max(worst, performance.now() - from)
+      }
+    })()
+    const bad = { title: 'x', recurrence_rule: 'FREQ=DAILY;BYMONTH=2;BYMONTHDAY=30' }
+    const { value } = await use('create_tasks', { tasks: Array.from({ length: 20 }, () => bad) })
+    busy = false
+    await watch
+    expect(value.failed).toBe(20)
+    expect(worst).toBeLessThan(700)
+    const leap = { title: 'y', due_date: '2027-02-01T09:00', recurrence_rule: 'FREQ=YEARLY;INTERVAL=4;BYMONTH=2;BYMONTHDAY=29' }
+    expect((await use('create_task', leap)).error).toBe(true)
+    const calls = await Promise.all(Array.from({ length: 5 }, () => use('create_tasks', { tasks: Array.from({ length: 20 }, () => bad) })))
+    expect(calls.some((c) => c.error && c.value.includes('in one minute'))).toBe(true)
   })
 
   test('moving, lists, tags and scratchpads', async () => {

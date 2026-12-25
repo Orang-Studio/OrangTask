@@ -17,7 +17,10 @@ export interface RolledDates {
   recurrence_rule: string
 }
 
-const MAX_STEPS = 20_000
+// enough to reach the next 29 February in each frequency
+const MAX_STEPS: Record<string, number> = { DAILY: 1500, WEEKLY: 500, MONTHLY: 500, YEARLY: 100 }
+const MAX_DATES = 5000
+const DAY = 86_400_000
 
 const body = (rule: string) => rule.trim().replace(/^RRULE:/i, '').toUpperCase()
 
@@ -25,27 +28,47 @@ const body = (rule: string) => rule.trim().replace(/^RRULE:/i, '').toUpperCase()
 function bounded(rule: string, dtstart: Date) {
   const parsed = rrulestr(`RRULE:${rule}`, { dtstart })
   const { interval } = parsed.options
+  const steps = MAX_STEPS[/FREQ=(\w+)/.exec(rule)?.[1] ?? ''] ?? 0
   let reads = 0
-  Object.defineProperty(parsed.options, 'interval', { get: () => (++reads > MAX_STEPS * 2 ? 0 : interval) })
+  Object.defineProperty(parsed.options, 'interval', { get: () => (++reads > steps * 2 ? 0 : interval) })
   return parsed
 }
 
-export function recurrenceError(rule: unknown): string | null {
+type Dates = Partial<Omit<RecurringTask, 'recurrence_rule'>>
+
+function anchorOf(task: Dates, tz: string, today: Date): Date {
+  const first = task.due_date || task.start_date || task.remind_at
+  if (first) return toWall(new Date(first), tz)
+  const endOfDay = new Date(today)
+  endOfDay.setUTCHours(23, 59, 0, 0)
+  return endOfDay
+}
+
+export function recurrenceError(rule: unknown, task: Dates = {}, tz = 'UTC'): string | null {
   if (rule === undefined || rule === null || rule === '') return null
   if (typeof rule !== 'string') return 'recurrence_rule must be a string'
   try {
-    rrulestr(`RRULE:${body(rule)}`, { dtstart: new Date() })
+    const anchor = anchorOf(task, tz, toWall(new Date(), tz))
+    rrulestr(`RRULE:${body(rule)}`, { dtstart: anchor })
     if (!/(^|;)FREQ=(DAILY|WEEKLY|MONTHLY|YEARLY)(;|$)/.test(body(rule))) {
       return 'recurrence_rule needs FREQ=DAILY, WEEKLY, MONTHLY or YEARLY'
     }
     if (/(^|;)INTERVAL=0+(;|$)/.test(body(rule))) return 'recurrence_rule is not a valid RRULE'
     let found = false
-    bounded(body(rule).split(';').filter((p) => !/^(UNTIL|INTERVAL)=/.test(p)).join(';'), new Date())
+    bounded(body(rule).split(';').filter((p) => !p.startsWith('UNTIL=')).join(';'), anchor)
       .all(() => { found = true; return false })
     return found ? null : 'recurrence_rule never matches a date'
   } catch {
     return 'recurrence_rule is not a valid RRULE'
   }
+}
+
+// skips whole intervals of a late daily or weekly task so few steps are left
+function closeTo(today: Date, anchor: Date, rule: string): Date {
+  const days = { DAILY: 1, WEEKLY: 7 }[/FREQ=(\w+)/.exec(rule)?.[1] ?? '']
+  if (!days || anchor >= today) return anchor
+  const step = days * Number(/INTERVAL=(\d+)/.exec(rule)?.[1] ?? 1) * DAY
+  return new Date(anchor.getTime() + Math.floor((today.getTime() - anchor.getTime()) / step) * step)
 }
 
 // dates of the next occurrence, null once the rule has ended
@@ -57,9 +80,7 @@ export function rollForward(task: RecurringTask, tz: string, now = new Date()): 
   const remind = at(task.remind_at)
 
   const today = toWall(now, tz)
-  const endOfDay = new Date(today)
-  endOfDay.setUTCHours(23, 59, 0, 0)
-  const anchor = due ?? start ?? remind ?? endOfDay
+  const anchor = anchorOf(task, tz, today)
 
   const rule = body(task.recurrence_rule)
   const count = /(?:^|;)COUNT=(\d+)/.exec(rule)
@@ -69,14 +90,14 @@ export function rollForward(task: RecurringTask, tz: string, now = new Date()): 
   let passed = 0
   try {
     const after = anchor > today ? anchor : today
-    bounded(endless, anchor).all((date: Date) => {
+    bounded(endless, count ? anchor : closeTo(today, anchor, endless)).all((date: Date) => {
       if (date <= anchor) return true
       passed++
       if (date > after) {
         next = date
         return false
       }
-      return passed < MAX_STEPS
+      return passed < MAX_DATES
     })
   } catch {
     return null

@@ -23,6 +23,12 @@ test('yearly and monthly rules', () => {
   expect(next('2027-01-31T10:00', 'FREQ=MONTHLY;BYMONTHDAY=-1', '2027-01-31T11:00')![0]).toBe('2027-02-28T10:00')
 })
 
+test('very late tasks still repeat', () => {
+  expect(next('1990-01-01T09:00', 'FREQ=DAILY;INTERVAL=2', '2026-01-10T12:00')![0]).toBe('2026-01-12T09:00')
+  expect(next('1990-01-01T09:00', 'FREQ=WEEKLY;INTERVAL=2;BYDAY=MO,TH', '2026-01-10T12:00')![0]).toBe('2026-01-12T09:00')
+  expect(next('1990-01-31T09:00', 'FREQ=MONTHLY', '2026-02-10T12:00')![0]).toBe('2026-03-31T09:00')
+})
+
 test('count and until end the series', () => {
   expect(next('2026-06-05T10:00', 'FREQ=DAILY;COUNT=2', '2026-06-05T09:00')![1]).toBe('FREQ=DAILY;COUNT=1')
   expect(next('2026-06-06T10:00', 'FREQ=DAILY;COUNT=1', '2026-06-06T09:00')).toBeNull()
@@ -37,14 +43,24 @@ test('rejects rules it cannot run', () => {
 })
 
 test('impossible dates end fast instead of blocking the server', () => {
+  const on = (due: string) => ({ due_date: parseInZone(due, TZ) })
   const started = performance.now()
   for (const rule of ['FREQ=DAILY;BYMONTH=2;BYMONTHDAY=30', 'FREQ=YEARLY;BYMONTH=2;BYMONTHDAY=30']) {
     expect(recurrenceError(rule)).toBe('recurrence_rule never matches a date')
     expect(next('2027-01-31T10:00', rule, '2027-01-31T11:00')).toBeNull()
   }
-  expect(recurrenceError('FREQ=DAILY;INTERVAL=7;BYDAY=MO')).toBeNull()
+  expect(recurrenceError('FREQ=DAILY;INTERVAL=7;BYDAY=MO', on('2027-03-01T00:30'), TZ)).toBeNull()
+  expect(recurrenceError('FREQ=DAILY;INTERVAL=7;BYDAY=MO', on('2027-03-02T09:00'), TZ)).not.toBeNull()
+  const leap = 'FREQ=YEARLY;INTERVAL=4;BYMONTH=2;BYMONTHDAY=29'
+  expect(recurrenceError(leap, on('2027-02-01T09:00'), TZ)).not.toBeNull()
+  expect(recurrenceError(leap, on('2028-02-29T09:00'), TZ)).toBeNull()
+  for (const freq of ['DAILY', 'WEEKLY', 'MONTHLY', 'YEARLY']) {
+    const rule = `FREQ=${freq};BYMONTH=2;BYMONTHDAY=29`
+    expect(recurrenceError(rule, on('2028-02-29T09:00'), TZ)).toBeNull()
+    expect(next('2028-02-29T09:00', rule, '2028-02-29T10:00')![0]).toBe('2032-02-29T09:00')
+  }
   expect(recurrenceError('FREQ=YEARLY;BYMONTH=2;BYMONTHDAY=29')).toBeNull()
-  expect(performance.now() - started).toBeLessThan(5000)
+  expect(performance.now() - started).toBeLessThan(1500)
   expect(parseInZone('2027-02-30T09:00', TZ)).toBeNull()
 })
 
