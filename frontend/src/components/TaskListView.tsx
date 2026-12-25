@@ -12,6 +12,7 @@ import { EmptyState } from './EmptyState'
 import {
   useTasks, useCreateTask, useCompleteTask, useDeleteTask, useUpdateTask, useReorderTasks, SmartView,
 } from '../hooks/useTasks'
+import { useOpenTask } from '../hooks/useOpenTask'
 import { SortableList, SortableItem } from './Sortable'
 import { useLayout } from './Layout'
 import { useHaptics } from '../hooks/useHaptics'
@@ -43,7 +44,7 @@ export function TaskListView({
   const reorderTasks = useReorderTasks()
   const { registerQuickAdd } = useLayout()
   const haptics = useHaptics()
-  const [selectedTask, setSelectedTask] = useState<Task | null>(null)
+  const [selectedTask, setSelectedTask] = useOpenTask(tasks)
   const [searchParams, setSearchParams] = useSearchParams()
   const quickAddRef = useRef<HTMLInputElement>(null)
 
@@ -62,13 +63,6 @@ export function TaskListView({
       if (found) setSelectedTask(found)
     }
   }, [searchParams, tasks])
-
-  useEffect(() => {
-    if (selectedTask && tasks) {
-      const updated = tasks.find((t) => t.id === selectedTask.id)
-      if (updated) setSelectedTask(updated)
-    }
-  }, [tasks])
 
   const handleAdd = (data: { title: string; due_date: string | null; priority: string; recurrence_rule: string | null }) => {
     if (!listId || !canEdit) {

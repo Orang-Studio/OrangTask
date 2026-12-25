@@ -20,7 +20,7 @@ const TEXT: Record<Lang, Record<string, string>> = {
     today1: 'Pabandykite pridėti užduotį apačioje', today2: 'Išsiųsti savaitės ataskaitą', overdue: 'Sumokėti už elektrą',
     launch: 'Paruošti produkto pristatymą', sub1: 'Parašyti pranešimą', sub2: 'Padaryti ekrano nuotraukas', sub3: 'Užsakyti susitikimų kambarį',
     call: 'Paskambinti odontologui', birthday: 'Mamos gimtadienis', plants: 'Palaistyti augalus', milk: 'Pienas', bread: 'Duona', coffee: 'Kavos pupelės',
-    note: 'Sąrašus galite pertvarkyti palaikę ir tempdami.', pad: 'Idėjos', padText: 'Juodraščiai skirti užrašams, kurie dar nėra užduotys.',
+    note: 'Sąrašus galite pertvarkyti palaikę ir tempdami.', pad: 'Idėjos', padText: 'Užrašinės skirtos mintims, kurios dar nėra užduotys.',
   },
   es: {
     user: 'Demo', work: 'Trabajo', home: 'Casa', shopping: 'Compras', tag: 'importante',

@@ -11,6 +11,12 @@ export function useLists() {
   })
 }
 
+// the server calls the inbox Inbox in every language
+export const useIsInbox = () => {
+  const { data } = useLists()
+  return (listId: string) => Boolean(data?.find((list) => list.id === listId)?.is_inbox)
+}
+
 // the inbox holds tasks added without a list and is never shown as one
 export function useVisibleLists() {
   const query = useLists()
