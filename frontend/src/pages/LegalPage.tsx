@@ -93,6 +93,7 @@ export function LegalPage() {
               <li>{tNodes('legal.oauthItem' as MessageKey, { oauth: <strong>{t('legal.oauth' as MessageKey)}</strong> })}</li>
               <li>{tNodes('legal.emailDeliveryItem' as MessageKey, { emailDelivery: <strong>{t('legal.emailDelivery' as MessageKey)}</strong> })}</li>
               <li>{tNodes('legal.fcmItem' as MessageKey, { fcm: <strong>{t('legal.fcm' as MessageKey)}</strong> })}</li>
+              <li>{tNodes('legal.recaptchaItem' as MessageKey, { recaptcha: <strong>{t('legal.recaptcha' as MessageKey)}</strong> })}</li>
               <li>{tNodes('legal.assistantsItem' as MessageKey, { assistants: <strong>{t('legal.assistants' as MessageKey)}</strong> })}</li>
               <li>{tNodes('legal.listIconsItem' as MessageKey, { listIcons: <strong>{t('legal.listIcons' as MessageKey)}</strong> })}</li>
             </ul>

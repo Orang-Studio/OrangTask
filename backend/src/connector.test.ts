@@ -251,6 +251,18 @@ suite('connector safety', () => {
     await db.end()
   })
 
+  test.skipIf(!process.env.TEST_DATABASE_URL)('webhook logs go after 30 days', async () => {
+    process.env.DATABASE_URL = process.env.TEST_DATABASE_URL
+    const { deleteOldDeliveries } = await import('./services/cleanup.js')
+    const db = postgres(process.env.TEST_DATABASE_URL!)
+    const { user } = await demo()
+    const [hook] = await db`INSERT INTO webhooks (user_id, url, direction, name) VALUES (${user.id}, 'https://example.test', 'outgoing', 't') RETURNING id`
+    for (const days of [31, 29]) await db`INSERT INTO webhook_deliveries (webhook_id, event, payload, created_at) VALUES (${hook.id}, ${String(days)}, '{}', now() - ${days} * interval '1 day')`
+    await deleteOldDeliveries()
+    expect((await db`SELECT event FROM webhook_deliveries WHERE webhook_id = ${hook.id}`).map((d) => d.event)).toEqual(['29'])
+    await db.end()
+  })
+
   test('the domain token is plain text', async () => {
     const res = await fetch(`${BASE}/.well-known/openai-apps-challenge`)
     expect(res.headers.get('content-type')).toContain('text/plain')
