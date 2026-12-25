@@ -525,7 +525,7 @@
   "undo.deleted": "Ištrinta „{title}“",
   "undo.dismiss": "Atmesti",
   "undo.undo": "Anuliuoti",
-  "upcoming.emptyDescription": "Per ateinančias 7 dienas nieko nesuplanuota.",
+  "upcoming.emptyDescription": "Čia matysite užduotis su data.",
   "upcoming.emptyTitle": "Būsimų užduočių nėra",
   "upcoming.title": "Būsimos",
   "webhook.addWebhook": "Pridėti webhook'ą",

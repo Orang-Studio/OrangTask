@@ -525,7 +525,7 @@
   "undo.deleted": "Se ha eliminado «{title}»",
   "undo.dismiss": "Descartar",
   "undo.undo": "Deshacer",
-  "upcoming.emptyDescription": "No hay nada programado para los próximos 7 días.",
+  "upcoming.emptyDescription": "Aquí verás las tareas con fecha.",
   "upcoming.emptyTitle": "No hay tareas próximas",
   "upcoming.title": "Próximas",
   "webhook.addWebhook": "Añadir webhook",
