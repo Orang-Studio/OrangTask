@@ -74,6 +74,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import lt.oranges.orangtask.core.i18n.tr
@@ -121,6 +122,7 @@ fun TaskDetailSheet(
 ) {
     val haptics = rememberHaptics()
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+    val scroll = rememberScrollState()
     val dark = isDarkTheme()
     val muted = MaterialTheme.colorScheme.onSurfaceVariant
 
@@ -139,7 +141,6 @@ fun TaskDetailSheet(
     var pendingDayMillis by remember { mutableStateOf<Long?>(null) }
 
     // subtask order shown while a drag runs and until Room emits the saved order
-    val focusManager = LocalFocusManager.current
     var localSubtasks by remember(task.id) { mutableStateOf<List<TaskEntity>?>(null) }
     val shownSubtasks = localSubtasks ?: subtasks
     val subtaskReorder = rememberColumnReorderState(
@@ -199,9 +200,13 @@ fun TaskDetailSheet(
         sheetState = sheetState,
         containerColor = if (dark) Ink850 else Color.White,
     ) {
+        // the sheet is its own window with its own focus
+        val focusManager = LocalFocusManager.current
+        val keyboard = LocalSoftwareKeyboardController.current
         Column(
             modifier = Modifier
-                .verticalScroll(rememberScrollState())
+                .scrollWhileReordering(subtaskReorder, scroll)
+                .verticalScroll(scroll)
                 .padding(horizontal = 20.dp)
                 .navigationBarsPadding()
                 .imePadding(),
@@ -567,7 +572,7 @@ fun TaskDetailSheet(
                 )
             }
 
-            Column {
+            Column(Modifier.reorderRows(subtaskReorder)) {
                 FieldLabel(tr(R.string.subtasks))
                 Spacer(Modifier.height(8.dp))
                 subtaskReorder.keys = shownSubtasks.map { it.id }
@@ -587,13 +592,16 @@ fun TaskDetailSheet(
                                 .reorderOnHold(subtaskReorder, subtask.id, onStart = {
                                     haptics.longPress()
                                     // drop the keyboard so the list isnt squeezed while dragging
+                                    keyboard?.hide()
                                     focusManager.clearFocus()
                                 }),
                         ) {
                             SubtaskRow(
                                 subtask = subtask,
-                                viewModel = viewModel,
-                                onDraftChanged = { id, value -> subtaskDrafts[id] = value },
+                                onToggle = { viewModel.toggleComplete(subtask) },
+                                onRename = { viewModel.setTitle(subtask.id, it) },
+                                onDelete = { viewModel.deleteTask(subtask) },
+                                onDraftChanged = { subtaskDrafts[subtask.id] = it },
                             )
                         }
                     }
@@ -771,17 +779,19 @@ private fun DetailRow(
 }
 
 @Composable
-private fun SubtaskRow(
+internal fun SubtaskRow(
     subtask: TaskEntity,
-    viewModel: TaskListViewModel,
-    onDraftChanged: (String, String) -> Unit,
+    onToggle: () -> Unit,
+    onRename: (String) -> Unit,
+    onDelete: () -> Unit,
+    onDraftChanged: (String) -> Unit,
 ) {
     val haptics = rememberHaptics()
     val muted = MaterialTheme.colorScheme.onSurfaceVariant
     var draft by rememberSaveable(subtask.id) { mutableStateOf(subtask.title) }
 
     fun commit() {
-        if (draft.trim() != subtask.title && draft.isNotBlank()) viewModel.setTitle(subtask.id, draft)
+        if (draft.trim() != subtask.title && draft.isNotBlank()) onRename(draft)
     }
 
     Row(
@@ -793,41 +803,45 @@ private fun SubtaskRow(
             done = subtask.done,
             onClick = {
                 haptics.tap()
-                viewModel.toggleComplete(subtask)
+                onToggle()
             },
             size = 20.dp,
         )
-        BasicTextField(
-            value = draft,
-            onValueChange = {
-                draft = it
-                onDraftChanged(subtask.id, it)
-            },
-            singleLine = false,
-            textStyle = MaterialTheme.typography.bodyMedium.copy(
-                fontSize = 14.sp,
-                textDecoration = if (subtask.done) TextDecoration.LineThrough else null,
-                color = if (subtask.done) muted else MaterialTheme.colorScheme.onSurface,
-            ),
-            cursorBrush = SolidColor(Orange500),
-            keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
-            keyboardActions = KeyboardActions(onDone = { commit() }),
-            decorationBox = { inner ->
-                Box {
-                    if (draft.isEmpty()) {
-                        Text(
-                            tr(R.string.subtask_title),
-                            fontSize = 14.sp,
-                            color = muted.copy(alpha = 0.6f),
-                        )
-                    }
-                    inner()
-                }
-            },
-            modifier = Modifier
-                .weight(1f)
-                .onFocusChanged { state -> if (!state.isFocused) commit() },
-        )
+        Box(Modifier.weight(1f)) {
+            WithoutLongPress {
+                BasicTextField(
+                    value = draft,
+                    onValueChange = {
+                        draft = it
+                        onDraftChanged(it)
+                    },
+                    singleLine = false,
+                    textStyle = MaterialTheme.typography.bodyMedium.copy(
+                        fontSize = 14.sp,
+                        textDecoration = if (subtask.done) TextDecoration.LineThrough else null,
+                        color = if (subtask.done) muted else MaterialTheme.colorScheme.onSurface,
+                    ),
+                    cursorBrush = SolidColor(Orange500),
+                    keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
+                    keyboardActions = KeyboardActions(onDone = { commit() }),
+                    decorationBox = { inner ->
+                        Box {
+                            if (draft.isEmpty()) {
+                                Text(
+                                    tr(R.string.subtask_title),
+                                    fontSize = 14.sp,
+                                    color = muted.copy(alpha = 0.6f),
+                                )
+                            }
+                            inner()
+                        }
+                    },
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .onFocusChanged { state -> if (!state.isFocused) commit() },
+                )
+            }
+        }
         Icon(
             Icons.Outlined.Delete,
             contentDescription = tr(R.string.delete_subtask),
@@ -836,7 +850,7 @@ private fun SubtaskRow(
                 .size(16.dp)
                 .clickable {
                     haptics.error()
-                    viewModel.deleteTask(subtask)
+                    onDelete()
                 },
         )
     }
