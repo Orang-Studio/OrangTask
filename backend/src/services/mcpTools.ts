@@ -357,16 +357,17 @@ export function buildServer(user: AppUser, scopes: string[]) {
     if (listId && !list) throw new ToolError(GONE)
     if (list?.is_inbox) throw new ToolError('The inbox cannot be deleted')
     if (list && list.my_role !== 'owner') throw new ToolError('Only the owner can delete this list')
-    const [count] = listId
-      ? await sql`SELECT COUNT(*)::int as n FROM tasks WHERE list_id = ${listId}`
-      : await sql`
-        WITH RECURSIVE tree AS (
-          SELECT id FROM tasks WHERE id = ANY(${sql.array(ids)}::uuid[])
-          UNION
-          SELECT t.id FROM tasks t JOIN tree ON t.parent_id = tree.id
-        ) SELECT COUNT(*)::int as n FROM tree`
-    const state = JSON.stringify([user.id, listId, list?.name, rows.map((t) => [t.id, t.title]), count.n, expires])
-    return { id: `${expires}.${hashToken(`preview:${state}`)}`, rows, list, tasks: count.n as number }
+    const doomed = listId ? sql`SELECT id FROM tasks WHERE list_id = ${listId}` : sql`
+      SELECT id FROM tasks WHERE id = ANY(${sql.array(ids)}::uuid[])
+      UNION
+      SELECT t.id FROM tasks t JOIN tree ON t.parent_id = tree.id`
+    const [all] = await sql`
+      WITH RECURSIVE tree AS (${doomed})
+      SELECT COUNT(*)::int as n, encode(sha256(convert_to(json_agg(json_build_array(id, title) ORDER BY id)::text, 'UTF8')), 'hex') as state
+      FROM tasks WHERE id IN (SELECT id FROM tree)
+    `
+    const state = JSON.stringify([user.id, listId, list?.name, ids.length, all.n, all.state, expires])
+    return { id: `${expires}.${hashToken(`preview:${state}`)}`, rows, list, tasks: all.n as number }
   }
   const checkPreview = async (preview: string, ids: string[], listId?: string) => {
     const expires = Number(preview.split('.')[0])

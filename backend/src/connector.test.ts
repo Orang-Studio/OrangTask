@@ -366,6 +366,31 @@ suite('connector tools', () => {
     expect((await use('preview_delete', { list_id: inbox })).error).toBe(true)
   })
 
+  test('a preview only fits the exact tasks it was made for', async () => {
+    const { use } = await assistant(ALL)
+    const list = (await use('create_list', { name: 'Swap' })).value.list.id
+    const add = async (title: string, more: Json = {}) => (await use('create_task', { title, list_id: list, ...more })).value.task.id
+    const [parent, going] = [await add('parent'), await add('going')]
+    const sub = await add('sub', { parent_id: parent })
+    const forList = async () => (await use('preview_delete', { list_id: list })).value.preview_id
+    const forTask = async () => (await use('preview_delete', { task_ids: [parent] })).value.preview_id
+    const refuses = async (whole: string, one: string) => {
+      expect((await use('delete_list', { id: list, preview_id: whole })).error).toBe(true)
+      expect((await use('delete_tasks', { task_ids: [parent], preview_id: one })).error).toBe(true)
+    }
+    let ids = [await forList(), await forTask()]
+    await use('delete_task', { id: going })
+    await use('delete_task', { id: sub })
+    await add('came instead')
+    const next = await add('other sub', { parent_id: parent })
+    await refuses(ids[0], ids[1])
+    ids = [await forList(), await forTask()]
+    await use('update_task', { id: next, title: 'renamed' })
+    await refuses(ids[0], ids[1])
+    expect((await use('delete_tasks', { task_ids: [parent], preview_id: await forTask() })).value.succeeded).toBe(1)
+    expect((await use('delete_list', { id: list, preview_id: await forList() })).value.deleted).toBe(true)
+  })
+
   test('limits hold', async () => {
     const { use } = await assistant(ALL)
     const ids = Array.from({ length: 51 }, newId)
