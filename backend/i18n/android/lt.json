@@ -1,7 +1,7 @@
 {
   "code": "lt",
   "endonym": "Lietuvių",
-  "rev": "c6019a7b7f7ec53c5d38469d0ba9074052fb5728",
+  "rev": "df37570c12e36f297f150e1edae501fb6fa9746e",
   "strings": {
     "about_title": "Apie",
     "about_version": "„OrangTask“ versija %1$s",
@@ -164,6 +164,7 @@
     "import_into_list": "Importuoti į sąrašą",
     "import_invalid": "Šis failas nėra OrangTask eksportas",
     "import_json": "Importuoti JSON",
+    "import_too_big": "Šis failas per didelis importuoti",
     "imported_into_list": "į „%1$s“.",
     "importing": "Importuojama…",
     "inbox": "Gautieji",
