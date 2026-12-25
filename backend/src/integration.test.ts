@@ -28,6 +28,16 @@ suite('inbox', () => {
   })
 })
 
+suite('ids', () => {
+  test('a cut off id is not found', async () => {
+    const { api } = await demo()
+    expect((await api('/tasks/eea24838/complete', 'POST')).status).toBe(404)
+    expect((await api('/tasks/eea24838')).status).toBe(404)
+    expect((await api('/lists/eea24838', 'PATCH', { name: 'x' })).status).toBe(404)
+    expect((await api('/tasks?listId=eea24838')).status).toBe(404)
+  })
+})
+
 suite('task colour', () => {
   test('stays when an older app sends an edit without it', async () => {
     const { api } = await demo()
