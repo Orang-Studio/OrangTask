@@ -1,7 +1,7 @@
 {
   "code": "lt",
   "endonym": "Lietuvių",
-  "rev": "3770edad436aee5d1a217979dd55a0c331fae737",
+  "rev": "1ff5eb456434f1bbf7a851151ec743b5a4298d37",
   "strings": {
     "about_title": "Apie",
     "about_version": "„OrangTask“ versija %1$s",
@@ -239,7 +239,7 @@
     "mark_all_read": "Pažymėti visus kaip perskaitytus",
     "members": "Nariai",
     "minutes": "min.",
-    "name": "Pavadinimas",
+    "name": "Vardas",
     "name_label": "Pavadinimas",
     "name_placeholder": "Jūsų vardas",
     "network_error": "Tinklo klaida, patikrinkite ryšį",

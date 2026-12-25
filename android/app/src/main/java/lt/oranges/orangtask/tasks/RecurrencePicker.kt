@@ -6,6 +6,8 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -13,6 +15,8 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
@@ -57,12 +61,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import lt.oranges.orangtask.R
-import lt.oranges.orangtask.core.i18n.AppStrings
-import lt.oranges.orangtask.core.i18n.RemoteI18n
-import lt.oranges.orangtask.core.i18n.tr
-import lt.oranges.orangtask.ui.components.isDarkTheme
-import lt.oranges.orangtask.ui.theme.Ink600
 import java.time.DayOfWeek
 import java.time.Instant
 import java.time.LocalDate
@@ -71,6 +69,12 @@ import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
 import java.time.format.TextStyle
 import java.util.Locale
+import lt.oranges.orangtask.R
+import lt.oranges.orangtask.core.i18n.AppStrings
+import lt.oranges.orangtask.core.i18n.RemoteI18n
+import lt.oranges.orangtask.core.i18n.tr
+import lt.oranges.orangtask.ui.components.isDarkTheme
+import lt.oranges.orangtask.ui.theme.Ink600
 
 private const val SUMMARY_SEPARATOR = " · "
 
@@ -276,7 +280,15 @@ private fun RecurrenceDialog(
                             onClick = { draft = defaultRecurrence(freq, anchor, draft) },
                             shape = SegmentedButtonDefaults.itemShape(index, RecurrenceFreq.entries.size),
                             icon = {},
-                            label = { Text(tr(shortFreqLabel(freq)), fontSize = 13.sp) },
+                            // long names may use the button's side padding, so no word breaks in two
+                            label = {
+                                Text(
+                                    tr(shortFreqLabel(freq)),
+                                    fontSize = 13.sp,
+                                    softWrap = false,
+                                    modifier = Modifier.wrapContentWidth(unbounded = true),
+                                )
+                            },
                         )
                     }
                 }
@@ -361,51 +373,58 @@ private fun RecurrenceDialog(
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun IntervalStepper(value: Int, freq: RecurrenceFreq, onChange: (Int) -> Unit) {
-    Row(
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
+    FlowRow(
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalArrangement = Arrangement.spacedBy(8.dp),
         modifier = Modifier.fillMaxWidth(),
     ) {
-        Text(tr(R.string.repeat_every), fontSize = 14.sp, modifier = Modifier.weight(1f))
-        OutlinedIconButton(
-            onClick = { onChange((value - 1).coerceAtLeast(1)) },
-            enabled = value > 1,
-            shape = RectangleShape,
-            modifier = Modifier.size(36.dp),
-        ) {
-            Icon(
-                Icons.Outlined.Remove,
-                contentDescription = tr(R.string.repeat_decrease_interval),
-                modifier = Modifier.size(16.dp),
-            )
-        }
         Text(
-            text = value.toString(),
-            fontSize = 15.sp,
-            fontWeight = FontWeight.Medium,
-            textAlign = TextAlign.Center,
-            modifier = Modifier.width(28.dp),
-        )
-        OutlinedIconButton(
-            onClick = { onChange((value + 1).coerceAtMost(MAX_INTERVAL)) },
-            enabled = value < MAX_INTERVAL,
-            shape = RectangleShape,
-            modifier = Modifier.size(36.dp),
-        ) {
-            Icon(
-                Icons.Outlined.Add,
-                contentDescription = tr(R.string.repeat_increase_interval),
-                modifier = Modifier.size(16.dp),
-            )
-        }
-        Text(
-            text = pluralStringResource(unitPlural(freq), value),
+            tr(R.string.repeat_every),
             fontSize = 14.sp,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.width(64.dp),
+            modifier = Modifier.align(Alignment.CenterVertically).padding(end = 8.dp),
         )
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            OutlinedIconButton(
+                onClick = { onChange((value - 1).coerceAtLeast(1)) },
+                enabled = value > 1,
+                shape = RectangleShape,
+                modifier = Modifier.size(36.dp),
+            ) {
+                Icon(
+                    Icons.Outlined.Remove,
+                    contentDescription = tr(R.string.repeat_decrease_interval),
+                    modifier = Modifier.size(16.dp),
+                )
+            }
+            Text(
+                text = value.toString(),
+                fontSize = 15.sp,
+                fontWeight = FontWeight.Medium,
+                textAlign = TextAlign.Center,
+                modifier = Modifier.width(28.dp),
+            )
+            OutlinedIconButton(
+                onClick = { onChange((value + 1).coerceAtMost(MAX_INTERVAL)) },
+                enabled = value < MAX_INTERVAL,
+                shape = RectangleShape,
+                modifier = Modifier.size(36.dp),
+            ) {
+                Icon(
+                    Icons.Outlined.Add,
+                    contentDescription = tr(R.string.repeat_increase_interval),
+                    modifier = Modifier.size(16.dp),
+                )
+            }
+            Text(
+                text = pluralStringResource(unitPlural(freq), value),
+                fontSize = 14.sp,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.widthIn(min = 64.dp),
+            )
+        }
     }
 }
 

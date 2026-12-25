@@ -89,10 +89,6 @@ android {
         // Built-in languages can be selected on the watch without reinstalling.
         language.enableSplit = false
     }
-    lint {
-        // Exact pre-existing translation issues from the shared phone resources.
-        baseline = file("lint-baseline.xml")
-    }
     packaging {
         resources.excludes += "/META-INF/{AL2.0,LGPL2.1}"
     }

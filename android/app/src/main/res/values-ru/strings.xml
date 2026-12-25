@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<resources>
+<resources xmlns:tools="http://schemas.android.com/tools">
     <string name="add_due_date">Добавить срок</string>
     <string name="add_label">Добавить</string>
     <string name="add_notes_placeholder">Добавить заметку...</string>
@@ -271,7 +271,7 @@
     <string name="repeat_monthly_last_day">Последний день</string>
     <string name="repeat_monthly_nth">%1$s %2$s</string>
     <string name="repeat_never">Не повторяется</string>
-    <plurals name="repeat_occurrences">
+    <plurals name="repeat_occurrences" tools:ignore="ImpliedQuantity">
         <item quantity="one">раз</item>
         <item quantity="few">раза</item>
         <item quantity="many">раз</item>
@@ -289,25 +289,25 @@
     <string name="repeat_summary_every">Раз в %1$d %2$s</string>
     <string name="repeat_summary_until">до %1$s</string>
     <string name="repeat_title">Повтор</string>
-    <plurals name="repeat_unit_days">
+    <plurals name="repeat_unit_days" tools:ignore="ImpliedQuantity">
         <item quantity="one">день</item>
         <item quantity="few">дня</item>
         <item quantity="many">дней</item>
         <item quantity="other">дня</item>
     </plurals>
-    <plurals name="repeat_unit_months">
+    <plurals name="repeat_unit_months" tools:ignore="ImpliedQuantity">
         <item quantity="one">месяц</item>
         <item quantity="few">месяца</item>
         <item quantity="many">месяцев</item>
         <item quantity="other">месяца</item>
     </plurals>
-    <plurals name="repeat_unit_weeks">
+    <plurals name="repeat_unit_weeks" tools:ignore="ImpliedQuantity">
         <item quantity="one">неделю</item>
         <item quantity="few">недели</item>
         <item quantity="many">недель</item>
         <item quantity="other">недели</item>
     </plurals>
-    <plurals name="repeat_unit_years">
+    <plurals name="repeat_unit_years" tools:ignore="ImpliedQuantity">
         <item quantity="one">год</item>
         <item quantity="few">года</item>
         <item quantity="many">лет</item>

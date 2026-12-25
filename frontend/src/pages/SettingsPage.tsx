@@ -53,7 +53,7 @@ export function SettingsPage() {
   return (
     <div className="h-full flex flex-col md:flex-row max-w-4xl mx-auto w-full">
 
-      <div className="md:w-52 flex-shrink-0 border-b md:border-b-0 md:border-r border-gray-200 dark:border-ink-700">
+      <div className="md:min-w-52 flex-shrink-0 border-b md:border-b-0 md:border-r border-gray-200 dark:border-ink-700">
         <div className="flex items-center gap-2 px-4 h-14 border-b border-gray-200 dark:border-ink-700">
           <button onClick={() => navigate(-1)} aria-label={t('common.back' as MessageKey)} className="p-1 text-gray-400">
             <ArrowLeft size={20} />
@@ -72,7 +72,7 @@ export function SettingsPage() {
                   : 'text-gray-600 dark:text-ink-300 hover:bg-gray-50 dark:hover:bg-ink-750'
               }`}
             >
-              <s.icon size={16} /> {s.label}
+              <s.icon size={16} className="flex-shrink-0" /> {s.label}
             </button>
           ))}
         </nav>

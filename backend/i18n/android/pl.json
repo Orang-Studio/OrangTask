@@ -1,7 +1,7 @@
 {
   "code": "pl",
   "endonym": "Polski",
-  "rev": "78ae6dcf9729ab6885a3e6f1776b65b636e9d1c4",
+  "rev": "b666e2ecd0f8f0531541050dce6e58591013c2fb",
   "strings": {
     "about_title": "O aplikacji",
     "about_version": "OrangTask, wersja %1$s",
@@ -239,7 +239,7 @@
     "mark_all_read": "Oznacz wszystko jako przeczytane",
     "members": "Członkowie",
     "minutes": "min",
-    "name": "Nazwa",
+    "name": "Imię",
     "name_label": "Nazwa",
     "name_placeholder": "Twoje imię",
     "network_error": "Błąd sieci, sprawdź połączenie",

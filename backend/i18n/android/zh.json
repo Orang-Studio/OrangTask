@@ -1,7 +1,7 @@
 {
   "code": "zh",
   "endonym": "简体中文",
-  "rev": "dc968446f47dfb17395a4dd7f07b7a615f1ec346",
+  "rev": "1c3681970f62f3e1accd252013c53e75c360082a",
   "strings": {
     "about_title": "关于",
     "about_version": "OrangTask 版本 %1$s",
@@ -239,7 +239,7 @@
     "mark_all_read": "全部标为已读",
     "members": "成员",
     "minutes": "分钟",
-    "name": "名称",
+    "name": "昵称",
     "name_label": "名称",
     "name_placeholder": "你的名称",
     "network_error": "网络错误，请检查你的网络连接",

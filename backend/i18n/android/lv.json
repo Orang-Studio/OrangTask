@@ -1,7 +1,7 @@
 {
   "code": "lv",
   "endonym": "Latviešu",
-  "rev": "b0db21189c3a73feb656b5f905450cb6088f9e6d",
+  "rev": "41f514f7bfa19ff21d59caa2d6ee5bc3889fb121",
   "strings": {
     "about_title": "Par lietotni",
     "about_version": "OrangTask versija %1$s",
@@ -239,7 +239,7 @@
     "mark_all_read": "Atzīmēt visus kā izlasītus",
     "members": "Dalībnieki",
     "minutes": "minūtes",
-    "name": "Nosaukums",
+    "name": "Vārds",
     "name_label": "Vārds",
     "name_placeholder": "Jūsu vārds",
     "network_error": "Tīkla kļūda, pārbaudiet savienojumu",
