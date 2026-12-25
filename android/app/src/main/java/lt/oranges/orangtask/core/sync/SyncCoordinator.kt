@@ -5,6 +5,8 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.channels.ReceiveChannel
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -36,7 +38,7 @@ class SyncCoordinator @Inject constructor(
     private val tokens: TokenStore,
 ) {
     private var scope: CoroutineScope? = null
-    private var refreshJob: Job? = null
+    private val refreshes = Channel<Long>(Channel.CONFLATED)
 
     @Synchronized
     fun start() {
@@ -47,7 +49,7 @@ class SyncCoordinator @Inject constructor(
         s.launch {
             realtime.signals.collect { signal ->
                 when (signal) {
-                    is RealtimeSignal.Connected -> runCatching { fullRefresh() }
+                    is RealtimeSignal.Connected -> scheduleRefresh(tokens.sessionRevision)
                     is RealtimeSignal.Event -> {
                         if (signal.sessionRevision == tokens.sessionRevision) handleEvent(signal.message, signal.sessionRevision)
                     }
@@ -61,13 +63,15 @@ class SyncCoordinator @Inject constructor(
         }
 
         s.launch { runCatching { fullRefresh() } }
+        s.launch {
+            refreshLoop(refreshes) { revision -> if (tokens.sessionRevision == revision) fullRefresh() }
+        }
         realtime.start(s)
     }
 
     @Synchronized
     fun stop() {
         realtime.stop()
-        refreshJob = null
         scope?.cancel()
         scope = null
     }
@@ -130,11 +134,14 @@ class SyncCoordinator @Inject constructor(
     }
 
     private fun scheduleRefresh(revision: Long) {
-        val s = scope ?: return
-        refreshJob?.cancel()
-        refreshJob = s.launch {
-            delay(500)
-            if (tokens.sessionRevision == revision) runCatching { fullRefresh() }
-        }
+        refreshes.trySend(revision)
+    }
+}
+
+// never cancels a running refresh, a long series of events would starve it
+internal suspend fun refreshLoop(requests: ReceiveChannel<Long>, waitMs: Long = 1000, refresh: suspend (Long) -> Unit) {
+    for (revision in requests) {
+        runCatching { refresh(revision) }
+        delay(waitMs)
     }
 }

@@ -7,7 +7,8 @@ import { MAX, PRIORITIES, enumField, firstError, textField } from '../lib/valida
 import { parseHumanDate } from '../lib/timezone.js'
 import { userTimezone } from '../services/taskCompletion.js'
 import { syncReminder } from '../services/reminders.js'
-import { broadcastToListMembers, publishToUser } from '../ws/pubsub.js'
+import { publishToUser } from '../ws/pubsub.js'
+import { sendTask } from '../services/taskEvents.js'
 import type { AppEnv } from '../types.js'
 
 const app = new Hono<AppEnv>()
@@ -83,7 +84,7 @@ app.post('/hooks/:token', async (c) => {
     }
   }
 
-  broadcastToListMembers(list.id, { type: 'task.created', data: task }).catch(() => {})
+  sendTask(task.id, 'task.created').catch(() => {})
   syncReminder(task)
 
   return c.json({ task }, 201)

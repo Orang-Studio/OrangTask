@@ -5,7 +5,8 @@ import { assignListIcon, suggestListIcon } from '../services/listIcon.js'
 import { createNotification } from '../services/notifications.js'
 import { alarmsOf, syncReminder } from '../services/reminders.js'
 import { fireWebhooks } from '../services/webhooks.js'
-import { broadcastToListMembers, publishToUser } from '../ws/pubsub.js'
+import { sendParents } from '../services/taskEvents.js'
+import { broadcastManyToListMembers, broadcastToListMembers, publishToUser } from '../ws/pubsub.js'
 import { MAX, MEMBER_ROLES, enumField, firstError, pageParams, textField } from '../lib/validate.js'
 import { clientKeyError, idFromKey } from '../lib/clientKey.js'
 import { getInboxId } from '../services/inbox.js'
@@ -265,6 +266,7 @@ app.post('/:id/members', async (c) => {
     { list_id: id }
   )
 
+  publishToUser(invitee.id, { type: 'list.updated', data: { ...list, my_role: role, is_shared: true } }).catch(() => {})
   fireWebhooks(userId, 'list.shared', { list, member: { ...invitee, role } }).catch(() => {})
   return c.json({ member }, 201)
 })
@@ -350,16 +352,22 @@ app.delete('/:id/members/:userId', async (c) => {
     await sql`DELETE FROM list_members WHERE list_id = ${id} AND user_id = ${memberId}`
   }
 
+  publishToUser(memberId, { type: 'list.deleted', data: { id } }).catch(() => {})
+
   const ringing = await sql`
     SELECT * FROM tasks WHERE list_id = ${id} AND remind_at > now() AND status <> 'done'
       AND (${memberId} = ANY(assignee_ids) OR created_by = ${memberId})
   `
   // a former member cant keep tasks in a list they can no longer see
-  await sql`
+  const unassigned = await sql`
     UPDATE tasks SET assignee_ids = array_remove(assignee_ids, ${memberId}::uuid),
       assigned_to = (array_remove(assignee_ids, ${memberId}::uuid))[1]
     WHERE list_id = ${id} AND ${memberId} = ANY(assignee_ids)
+    RETURNING *
   `
+  broadcastManyToListMembers(id, unassigned.map((data) => ({ type: 'task.updated', data })))
+    .then(() => sendParents(...unassigned.map((t) => t.parent_id)))
+    .catch(() => {})
   for (const t of ringing) syncReminder(t, undefined, [memberId])
   return c.json({ ok: true })
 })

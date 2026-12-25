@@ -1,6 +1,8 @@
 import sql from '../db/client.js'
 import { rollForward } from '../lib/recurrence.js'
 import { defaultTimezone } from '../lib/timezone.js'
+import { broadcastManyToListMembers } from '../ws/pubsub.js'
+import { sendParents } from './taskEvents.js'
 
 export async function userTimezone(userId: string): Promise<string> {
   const [row] = await sql`SELECT timezone FROM users WHERE id = ${userId}`
@@ -30,9 +32,13 @@ export async function finishTask(task: Record<string, any>, userId: string) {
     const [current] = await sql`SELECT * FROM tasks WHERE id = ${task.id}`
     return { task: current, rolled: true }
   }
-  await sql`
+  const reopened = await sql`
     UPDATE tasks SET status = 'todo', completed_at = null, updated_at = now()
     WHERE parent_id = ${task.id} AND status = 'done'
+    RETURNING *
   `
+  broadcastManyToListMembers(task.list_id, reopened.map((data) => ({ type: 'task.updated', data })))
+    .then(() => sendParents(task.id))
+    .catch(() => {})
   return { task: moved, rolled: true }
 }

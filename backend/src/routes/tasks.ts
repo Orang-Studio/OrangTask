@@ -3,6 +3,7 @@ import sql from '../db/client.js'
 import { authMiddleware } from '../middleware/auth.js'
 import { fireWebhooks } from '../services/webhooks.js'
 import { broadcastManyToListMembers, broadcastToListMembers } from '../ws/pubsub.js'
+import { fullTasks, sendParents, sendTask, taskExtras } from '../services/taskEvents.js'
 import { createNotification } from '../services/notifications.js'
 import {
   MAX,
@@ -71,8 +72,7 @@ app.get('/', async (c) => {
   if (smart === 'today') {
     tasks = await sql`
       SELECT t.*, au.name as assignee_name, au.avatar_url as assignee_avatar,
-        (SELECT ARRAY_AGG(tg.name ORDER BY tg.id) FROM task_tags tt JOIN tags tg ON tg.id = tt.tag_id WHERE tt.task_id = t.id) as tag_names,
-        (SELECT ARRAY_AGG(tg.id ORDER BY tg.id) FROM task_tags tt JOIN tags tg ON tg.id = tt.tag_id WHERE tt.task_id = t.id) as tag_ids
+        ${taskExtras}
       FROM tasks t
       JOIN lists l ON l.id = t.list_id
       LEFT JOIN list_members lm ON lm.list_id = t.list_id AND lm.user_id = ${userId}
@@ -89,8 +89,7 @@ app.get('/', async (c) => {
     tasks = await sql`
       SELECT t.*, au.name as assignee_name, au.avatar_url as assignee_avatar,
         l.name as list_name,
-        (SELECT ARRAY_AGG(tg.name ORDER BY tg.id) FROM task_tags tt JOIN tags tg ON tg.id = tt.tag_id WHERE tt.task_id = t.id) as tag_names,
-        (SELECT ARRAY_AGG(tg.id ORDER BY tg.id) FROM task_tags tt JOIN tags tg ON tg.id = tt.tag_id WHERE tt.task_id = t.id) as tag_ids
+        ${taskExtras}
       FROM tasks t
       JOIN lists l ON l.id = t.list_id
       LEFT JOIN list_members lm ON lm.list_id = t.list_id AND lm.user_id = ${userId}
@@ -105,8 +104,7 @@ app.get('/', async (c) => {
   } else if (smart === 'week') {
     tasks = await sql`
       SELECT t.*, au.name as assignee_name, au.avatar_url as assignee_avatar,
-        (SELECT ARRAY_AGG(tg.name ORDER BY tg.id) FROM task_tags tt JOIN tags tg ON tg.id = tt.tag_id WHERE tt.task_id = t.id) as tag_names,
-        (SELECT ARRAY_AGG(tg.id ORDER BY tg.id) FROM task_tags tt JOIN tags tg ON tg.id = tt.tag_id WHERE tt.task_id = t.id) as tag_ids
+        ${taskExtras}
       FROM tasks t
       JOIN lists l ON l.id = t.list_id
       LEFT JOIN list_members lm ON lm.list_id = t.list_id AND lm.user_id = ${userId}
@@ -133,8 +131,7 @@ app.get('/', async (c) => {
     tasks = await sql`
       SELECT t.*, au.name as assignee_name, au.avatar_url as assignee_avatar,
         l.name as list_name, l.color as list_color,
-        (SELECT ARRAY_AGG(tg.name ORDER BY tg.id) FROM task_tags tt JOIN tags tg ON tg.id = tt.tag_id WHERE tt.task_id = t.id) as tag_names,
-        (SELECT ARRAY_AGG(tg.id ORDER BY tg.id) FROM task_tags tt JOIN tags tg ON tg.id = tt.tag_id WHERE tt.task_id = t.id) as tag_ids
+        ${taskExtras}
       FROM tasks t
       JOIN lists l ON l.id = t.list_id
       LEFT JOIN list_members lm ON lm.list_id = t.list_id AND lm.user_id = ${userId}
@@ -149,8 +146,7 @@ app.get('/', async (c) => {
   } else if (smart === 'overdue') {
     tasks = await sql`
       SELECT t.*, au.name as assignee_name, au.avatar_url as assignee_avatar,
-        (SELECT ARRAY_AGG(tg.name ORDER BY tg.id) FROM task_tags tt JOIN tags tg ON tg.id = tt.tag_id WHERE tt.task_id = t.id) as tag_names,
-        (SELECT ARRAY_AGG(tg.id ORDER BY tg.id) FROM task_tags tt JOIN tags tg ON tg.id = tt.tag_id WHERE tt.task_id = t.id) as tag_ids
+        ${taskExtras}
       FROM tasks t
       JOIN lists l ON l.id = t.list_id
       LEFT JOIN list_members lm ON lm.list_id = t.list_id AND lm.user_id = ${userId}
@@ -166,8 +162,7 @@ app.get('/', async (c) => {
   } else if (smart === 'all') {
     tasks = await sql`
       SELECT t.*, au.name as assignee_name, au.avatar_url as assignee_avatar,
-        (SELECT ARRAY_AGG(tg.name ORDER BY tg.id) FROM task_tags tt JOIN tags tg ON tg.id = tt.tag_id WHERE tt.task_id = t.id) as tag_names,
-        (SELECT ARRAY_AGG(tg.id ORDER BY tg.id) FROM task_tags tt JOIN tags tg ON tg.id = tt.tag_id WHERE tt.task_id = t.id) as tag_ids
+        ${taskExtras}
       FROM tasks t
       JOIN lists l ON l.id = t.list_id
       LEFT JOIN list_members lm ON lm.list_id = t.list_id AND lm.user_id = ${userId}
@@ -188,9 +183,7 @@ app.get('/', async (c) => {
 
     tasks = await sql`
       SELECT t.*, au.name as assignee_name, au.avatar_url as assignee_avatar,
-        (SELECT ARRAY_AGG(tg.name ORDER BY tg.id) FROM task_tags tt JOIN tags tg ON tg.id = tt.tag_id WHERE tt.task_id = t.id) as tag_names,
-        (SELECT ARRAY_AGG(tg.id ORDER BY tg.id) FROM task_tags tt JOIN tags tg ON tg.id = tt.tag_id WHERE tt.task_id = t.id) as tag_ids,
-        (SELECT COUNT(*) FROM tasks sub WHERE sub.parent_id = t.id) as subtask_count
+        ${taskExtras}
       FROM tasks t
       LEFT JOIN users au ON au.id = t.assigned_to
       WHERE ${query}
@@ -311,7 +304,7 @@ app.post('/', async (c) => {
     list_id,
   })
 
-  broadcastToListMembers(list_id, { type: 'task.created', data: task }).catch(() => {})
+  broadcastToListMembers(list_id, { type: 'task.created', data: task }).then(() => sendParents(parent_id)).catch(() => {})
   syncReminder(task)
   fireWebhooks(userId, 'task.created', task).catch(() => {})
 
@@ -363,7 +356,9 @@ app.patch('/reorder', async (c) => {
   for (const task of updated) {
     byList.set(task.list_id, [...(byList.get(task.list_id) ?? []), { type: 'task.updated', data: task }])
   }
-  for (const [listId, events] of byList) broadcastManyToListMembers(listId, events).catch(() => {})
+  for (const [listId, events] of byList) {
+    broadcastManyToListMembers(listId, events).then(() => sendParents(...updated.map((t) => t.parent_id))).catch(() => {})
+  }
 
   return c.json({ ok: true, updated: updated.length })
 })
@@ -374,10 +369,8 @@ app.get('/:id', async (c) => {
   const task = await canAccessTask(c.get('userId'), id)
   if (!task) return c.json({ error: 'Not found' }, 404)
   const [extra] = await sql`
-    SELECT l.name as list_name, (SELECT COUNT(*) FROM tasks sub WHERE sub.parent_id = ${id}) as subtask_count,
-      (SELECT ARRAY_AGG(tg.name ORDER BY tg.id) FROM task_tags tt JOIN tags tg ON tg.id = tt.tag_id WHERE tt.task_id = ${id}) as tag_names,
-      (SELECT ARRAY_AGG(tg.id ORDER BY tg.id) FROM task_tags tt JOIN tags tg ON tg.id = tt.tag_id WHERE tt.task_id = ${id}) as tag_ids
-    FROM lists l WHERE l.id = ${task.list_id}
+    SELECT l.name as list_name, ${taskExtras}
+    FROM tasks t JOIN lists l ON l.id = t.list_id WHERE t.id = ${id}
   `
   return c.json({ task: { ...task, ...extra } })
 })
@@ -494,7 +487,9 @@ app.patch('/:id', async (c) => {
   const newlyAssigned = (assignees ?? []).filter((a) => !before.has(a))
   await notifyAssignees(c.get('user'), userId, newlyAssigned, updated.title, { task_id: id, list_id: task.list_id })
 
-  broadcastToListMembers(task.list_id, { type: 'task.updated', data: updated }).catch(() => {})
+  broadcastToListMembers(task.list_id, { type: 'task.updated', data: updated })
+    .then(() => sendParents(task.parent_id, updated.parent_id))
+    .catch(() => {})
   fireWebhooks(userId, 'task.updated', updated).catch(() => {})
   syncReminder(updated, task)
 
@@ -516,7 +511,7 @@ app.delete('/:id', async (c) => {
   )`)
   await sql`DELETE FROM tasks WHERE id = ${id}`
 
-  broadcastToListMembers(task.list_id, { type: 'task.deleted', data: { id } }).catch(() => {})
+  broadcastToListMembers(task.list_id, { type: 'task.deleted', data: { id } }).then(() => sendParents(task.parent_id)).catch(() => {})
   fireWebhooks(userId, 'task.deleted', task).catch(() => {})
   stopAlarms()
 
@@ -544,7 +539,7 @@ app.post('/:id/complete', async (c) => {
     )
   }
 
-  broadcastToListMembers(task.list_id, { type: 'task.updated', data: updated }).catch(() => {})
+  broadcastToListMembers(task.list_id, { type: 'task.updated', data: updated }).then(() => sendParents(task.parent_id)).catch(() => {})
   fireWebhooks(userId, 'task.completed', updated).catch(() => {})
   syncReminder(updated, task)
 
@@ -565,7 +560,7 @@ app.post('/:id/uncomplete', async (c) => {
     RETURNING *
   `
 
-  broadcastToListMembers(task.list_id, { type: 'task.updated', data: updated }).catch(() => {})
+  broadcastToListMembers(task.list_id, { type: 'task.updated', data: updated }).then(() => sendParents(task.parent_id)).catch(() => {})
   syncReminder(updated, task)
   return c.json({ task: updated })
 })
@@ -610,8 +605,10 @@ app.post('/:id/move', async (c) => {
   const updated = moved.find((t) => t.id === id)!
 
   await broadcastManyToListMembers(task.list_id, moved.map((t) => ({ type: 'task.deleted', data: { id: t.id } }))).catch(() => {})
-  const parentsFirst = [updated, ...moved.filter((t) => t.id !== id)]
-  broadcastManyToListMembers(list_id, parentsFirst.map((data) => ({ type: 'task.created', data }))).catch(() => {})
+  const parentsFirst = await fullTasks([id, ...moved.map((t) => t.id).filter((t) => t !== id)])
+  broadcastManyToListMembers(list_id, parentsFirst.map((data) => ({ type: 'task.created', data })))
+    .then(() => sendParents(task.parent_id, id))
+    .catch(() => {})
   fireWebhooks(userId, 'task.updated', updated).catch(() => {})
   moved.forEach((t, i) => syncReminder(t, { ...t, list_id: task.list_id, assignee_ids: rows[i].had }))
   return c.json({ task: updated })
@@ -639,7 +636,7 @@ app.post('/:id/tags/:tagId', async (c) => {
     INSERT INTO task_tags (task_id, tag_id) VALUES (${taskId}, ${tagId})
     ON CONFLICT DO NOTHING
   `
-  broadcastToListMembers(task.list_id, { type: 'task.updated', data: { id: taskId } }).catch(() => {})
+  sendTask(taskId).catch(() => {})
   return c.json({ ok: true })
 })
 
@@ -653,7 +650,7 @@ app.delete('/:id/tags/:tagId', async (c) => {
   if (task.my_role === 'viewer') return c.json({ error: 'Viewers cannot edit tasks' }, 403)
 
   await sql`DELETE FROM task_tags WHERE task_id = ${taskId} AND tag_id = ${tagId}`
-  broadcastToListMembers(task.list_id, { type: 'task.updated', data: { id: taskId } }).catch(() => {})
+  sendTask(taskId).catch(() => {})
   return c.json({ ok: true })
 })
 
