@@ -838,7 +838,7 @@ internal fun SubtaskRow(
                     },
                     modifier = Modifier
                         .fillMaxWidth()
-                        .onFocusChanged { state -> if (!state.isFocused) commit() },
+                        .onFocusLost { commit() },
                 )
             }
         }
