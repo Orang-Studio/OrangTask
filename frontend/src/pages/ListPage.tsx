@@ -10,6 +10,7 @@ import { LIST_COLORS as COLORS, LIST_ICONS, LIST_ICON_KEYS } from '../lib/listIc
 import { useAuthStore } from '../stores/auth'
 import { canEditList } from '../lib/taskAccess'
 import { t, type MessageKey } from '../lib/i18n'
+import { percentDone } from '../lib/percentDone'
 
 export function ListPage() {
   const { id } = useParams<{ id: string }>()
@@ -40,6 +41,8 @@ export function ListPage() {
 
   const isOwner = list.my_role === 'owner' || list.owner_id === userId
   const canEdit = canEditList(list, userId)
+
+  const percent = percentDone(list)
 
   const commitRename = () => {
     const name = renameValue.trim()
@@ -178,6 +181,7 @@ export function ListPage() {
       <TaskListView
         key={list.id}
         title={list.name}
+        titleNote={percent ? t('list.percentComplete' as MessageKey, { percent }) : undefined}
         listId={list.id}
         emptyIcon={Hash}
         emptyTitle={t('list.emptyTitle' as MessageKey)}

@@ -395,6 +395,7 @@
     <string name="task_assigned_label">Užduotis priskirta</string>
     <string name="task_completed_description">Kai bendradarbis atlieka bendrą užduotį</string>
     <string name="task_completed_label">Užduotis atlikta</string>
+    <string name="percent_complete">%1$d %% atlikta</string>
     <plurals name="task_count">
         <item quantity="one">%1$d užduotis</item>
         <item quantity="few">%1$d užduotys</item>

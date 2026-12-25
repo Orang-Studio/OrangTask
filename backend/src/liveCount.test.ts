@@ -108,6 +108,26 @@ suite('subtask count on another device', () => {
     other.close()
   })
 
+  test('a list knows how much is done, subtasks of subtasks too', async () => {
+    const { api, list, add, other } = await setup()
+    const counts = async () => {
+      const row = (await api('/lists')).data.lists.find((l: Json) => l.id === list.id)
+      return [Number(row.done_count), Number(row.task_count)]
+    }
+    const top = await add('Top')
+    const mid = await add('Mid', top.id)
+    const low = await add('Low', mid.id)
+    expect(await counts()).toEqual([0, 3])
+    await api(`/tasks/${low.id}/complete`, 'POST')
+    expect(await counts()).toEqual([1, 2])
+    await api(`/tasks/${low.id}/uncomplete`, 'POST')
+    expect(await counts()).toEqual([0, 3])
+    await api(`/tasks/${low.id}/complete`, 'POST')
+    await api(`/tasks/${mid.id}`, 'DELETE')
+    expect(await counts()).toEqual([0, 1])
+    other.close()
+  })
+
   test('a repeating task opens its subtasks again', async () => {
     const { api, list, add, other } = await setup()
     const { task } = (await api('/tasks', 'POST', {

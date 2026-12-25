@@ -383,6 +383,7 @@
     <string name="task_assigned_label">Tarea asignada</string>
     <string name="task_completed_description">Cuando un colaborador completa una tarea compartida</string>
     <string name="task_completed_label">Tarea completada</string>
+    <string name="percent_complete">%1$d %% completado</string>
     <plurals name="task_count">
         <item quantity="one">%1$d tarea</item>
         <item quantity="many">%1$d tareas</item>

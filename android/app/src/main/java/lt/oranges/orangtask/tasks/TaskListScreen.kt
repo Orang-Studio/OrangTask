@@ -185,16 +185,30 @@ fun TaskListScreen(
                 } else {
                     Icon(smart!!.icon, contentDescription = null, tint = Orange500, modifier = Modifier.size(20.dp))
                 }
-                Text(
-                    text = (if (isListRoute) (if (list?.isInbox == true) tr(R.string.inbox) else list?.name ?: "") else tr(smart!!.titleRes)).uppercase(),
-                    fontSize = 17.sp,
-                    fontWeight = FontWeight.Bold,
-                    letterSpacing = 1.sp,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
                     modifier = Modifier.weight(1f),
-                )
+                ) {
+                    Text(
+                        text = (if (isListRoute) (if (list?.isInbox == true) tr(R.string.inbox) else list?.name ?: "") else tr(smart!!.titleRes)).uppercase(),
+                        fontSize = 17.sp,
+                        fontWeight = FontWeight.Bold,
+                        letterSpacing = 1.sp,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.weight(1f, fill = false),
+                    )
+                    list?.percentDone?.takeIf { isListRoute }?.let {
+                        Text(
+                            tr(R.string.percent_complete, it),
+                            fontSize = 14.sp,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            maxLines = 1,
+                            softWrap = false,
+                        )
+                    }
+                }
                 if (tasks.isNotEmpty()) {
                     Text(
                         pluralStringResource(R.plurals.task_count, tasks.size, tasks.size),

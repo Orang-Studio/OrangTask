@@ -138,7 +138,7 @@ class TaskRepository @Inject constructor(
             if (counted) return@write
             taskDao.upsert(entity)
             if (parentId != null) taskDao.adjustSubtaskCount(parentId, +1)
-            listDao.adjustTaskCount(entity.listId, +1)
+            listDao.adjustTaskCount(entity.listId, +1, 0)
         }
         return entity
     }
@@ -195,7 +195,7 @@ class TaskRepository @Inject constructor(
                     completedAt = if (complete) Instant.now().toString() else null,
                 )
             )
-            if (before.done != complete) listDao.adjustTaskCount(before.listId, if (complete) -1 else +1)
+            if (before.done != complete) listDao.adjustTaskCount(before.listId, if (complete) -1 else +1, if (complete) +1 else -1)
         }
         val path = "api/tasks/$id/${if (complete) "complete" else "uncomplete"}"
         if (queued) return offlineQueue.enqueue("POST", path, expectedRevision = revision)
@@ -205,14 +205,14 @@ class TaskRepository @Inject constructor(
             session.write(revision) {
                 taskDao.upsert(dto.toEntity(taskDao.getById(id)))
                 // a repeating task stays open on its next date
-                if (complete && !before.done && dto.status != "done") listDao.adjustTaskCount(before.listId, +1)
+                if (complete && !before.done && dto.status != "done") listDao.adjustTaskCount(before.listId, +1, -1)
             }
         } catch (e: IOException) {
             offlineQueue.enqueue("POST", path, expectedRevision = revision)
         } catch (e: Exception) {
             session.write(revision) {
                 taskDao.upsert(before)
-                if (before.done != complete) listDao.adjustTaskCount(before.listId, if (complete) +1 else -1)
+                if (before.done != complete) listDao.adjustTaskCount(before.listId, if (complete) +1 else -1, if (complete) -1 else +1)
             }
             throw e
         }
@@ -226,7 +226,7 @@ class TaskRepository @Inject constructor(
         session.write(revision) {
             taskDao.deleteSubtasksOf(id)
             taskDao.deleteById(id)
-            if (!before.done) listDao.adjustTaskCount(before.listId, -1)
+            listDao.adjustTaskCount(before.listId, if (before.done) 0 else -1, if (before.done) -1 else 0)
             before.parentId?.let { taskDao.adjustSubtaskCount(it, -1) }
         }
         if (queued) return offlineQueue.enqueue("DELETE", "api/tasks/$id", expectedRevision = revision)
@@ -237,7 +237,7 @@ class TaskRepository @Inject constructor(
         } catch (e: Exception) {
             session.write(revision) {
                 taskDao.upsertAll(subtasks + before)
-                if (!before.done) listDao.adjustTaskCount(before.listId, +1)
+                listDao.adjustTaskCount(before.listId, if (before.done) 0 else +1, if (before.done) +1 else 0)
                 before.parentId?.let { taskDao.adjustSubtaskCount(it, +1) }
             }
             throw e
@@ -266,7 +266,7 @@ class TaskRepository @Inject constructor(
                     // the live event can be faster here too
                     val known = taskDao.getById(it.id)
                     taskDao.upsert(it.toEntity(known))
-                    if (known == null) listDao.adjustTaskCount(it.listId, +1)
+                    if (known == null) listDao.adjustTaskCount(it.listId, +1, 0)
                 }
             }
         } catch (e: IOException) {

@@ -175,6 +175,7 @@
   "list.leaveSharedList": "Leave shared list",
   "list.emptyDescription": "Add your first task using the box below.",
   "list.emptyTitle": "No tasks in this list",
+  "list.percentComplete": "{percent}% complete",
   "list.notFound": "List not found",
   "list.optionsLabel": "List options",
   "list.shareLabel": "Share list",

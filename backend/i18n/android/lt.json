@@ -1,7 +1,7 @@
 {
   "code": "lt",
   "endonym": "Lietuvių",
-  "rev": "f8a049448f999470bbb1733784db482473a2958b",
+  "rev": "a5294d55427b879a3416030a51f56eaf8a5e9192",
   "strings": {
     "about_title": "Apie",
     "about_version": "„OrangTask“ versija %1$s",
@@ -263,6 +263,7 @@
     "password_min_length_error": "Slaptažodį turi sudaryti bent 8 simboliai",
     "password_placeholder": "••••••••",
     "paste_magic_link_error": "Įklijuokite nuorodą iš savo el. laiško",
+    "percent_complete": "%1$d %% atlikta",
     "pin_description": "Pasirinktinai: norint atidaryti šios paskyros programėlę reikės 4–6 skaitmenų PIN kodo.",
     "pin_digits_placeholder": "4–6 skaitmenys",
     "pin_placeholder": "••••",

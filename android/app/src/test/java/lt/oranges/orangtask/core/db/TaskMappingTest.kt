@@ -1,6 +1,7 @@
 package lt.oranges.orangtask.core.db
 
 import kotlinx.serialization.json.Json
+import lt.oranges.orangtask.core.network.ListDto
 import lt.oranges.orangtask.core.network.TaskDto
 import org.junit.Assert.assertEquals
 import org.junit.Test
@@ -25,5 +26,16 @@ class TaskMappingTest {
 
     @Test fun anEmptyTagListRemovesTheLastTag() {
         assertEquals(emptyList<String>(), row(""","tag_ids":[],"tag_names":[]""", cached).tagNames)
+    }
+
+    private fun percent(counts: String) =
+        json.decodeFromString<ListDto>("""{"id":"l","owner_id":"me","name":"Home"$counts}""").toEntity().percentDone
+
+    @Test fun thePercentageNeverClaimsTooMuch() {
+        assertEquals(null, percent(""","task_count":"9""""))
+        assertEquals(66, percent(""","task_count":"1","done_count":"2""""))
+        assertEquals(1, percent(""","task_count":"500","done_count":"1""""))
+        assertEquals(99, percent(""","task_count":"1","done_count":"999""""))
+        assertEquals(100, percent(""","task_count":"0","done_count":"4""""))
     }
 }

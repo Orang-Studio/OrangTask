@@ -175,6 +175,7 @@
   "list.leaveSharedList": "Salir de la lista compartida",
   "list.emptyDescription": "Añade tu primera tarea en el cuadro de abajo.",
   "list.emptyTitle": "No hay tareas en esta lista",
+  "list.percentComplete": "{percent} % completado",
   "list.notFound": "Lista no encontrada",
   "list.optionsLabel": "Opciones de la lista",
   "list.shareLabel": "Compartir lista",

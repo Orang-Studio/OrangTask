@@ -47,12 +47,14 @@ data class ListDto(
     val icon: String? = null,
     val position: Int = 0,
     @SerialName("task_count") val taskCount: JsonPrimitive? = null,
+    @SerialName("done_count") val doneCount: JsonPrimitive? = null,
     @SerialName("is_shared") val isShared: Boolean? = null,
     @SerialName("is_inbox") val isInbox: Boolean? = null,
     @SerialName("my_role") val myRole: String? = null,
     @SerialName("created_at") val createdAt: String? = null,
 ) {
     val taskCountInt: Int? get() = taskCount.asIntOrNull()
+    val doneCountInt: Int? get() = doneCount.asIntOrNull()
 }
 
 @Serializable

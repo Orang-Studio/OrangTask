@@ -175,6 +175,7 @@
   "list.leaveSharedList": "Išeiti iš bendrinamo sąrašo",
   "list.emptyDescription": "Pridėkite pirmąją užduotį naudodami toliau esantį lauką.",
   "list.emptyTitle": "Šiame sąraše nėra užduočių",
+  "list.percentComplete": "{percent} % atlikta",
   "list.notFound": "Sąrašas nerastas",
   "list.optionsLabel": "Sąrašo parinktys",
   "list.shareLabel": "Bendrinti sąrašą",

@@ -18,6 +18,7 @@ import { useHaptics } from '../hooks/useHaptics'
 
 interface Props {
   title: string
+  titleNote?: string
   smart?: SmartView
   listId?: string
   emptyIcon: LucideIcon
@@ -30,7 +31,7 @@ interface Props {
 }
 
 export function TaskListView({
-  title, smart, listId, emptyIcon, emptyTitle, emptyDescription,
+  title, titleNote, smart, listId, emptyIcon, emptyTitle, emptyDescription,
   showQuickAdd = true, headerAccessory, defaultPriority, reorderable = false,
 }: Props) {
   const canEdit = useTaskAccess(listId)
@@ -96,7 +97,10 @@ export function TaskListView({
       <div className="flex-1 flex flex-col min-w-0">
         {}
         <div className="flex items-center justify-between px-4 md:px-6 h-14 border-b border-gray-200 dark:border-ink-700 flex-shrink-0">
-          <h1 className="text-lg font-bold uppercase tracking-wide truncate">{title}</h1>
+          <div className="flex items-baseline gap-2 min-w-0">
+            <h1 className="text-lg font-bold uppercase tracking-wide truncate">{title}</h1>
+            {titleNote && <span className="text-sm text-gray-500 dark:text-gray-400 tabular-nums whitespace-nowrap">{titleNote}</span>}
+          </div>
           {headerAccessory}
         </div>
 

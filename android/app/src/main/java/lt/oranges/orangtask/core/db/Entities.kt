@@ -54,7 +54,12 @@ data class ListEntity(
     val myRole: String?,
     val createdAt: String?,
     val isInbox: Boolean = false,
-)
+    val doneCount: Int = 0,
+) {
+    // null until something is done, 100 only when everything is
+    val percentDone: Int?
+        get() = if (doneCount == 0) null else (doneCount * 100L / (doneCount + taskCount)).toInt().coerceAtLeast(1)
+}
 
 @Entity(tableName = "scratchpads")
 data class ScratchpadEntity(
