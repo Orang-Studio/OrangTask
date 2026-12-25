@@ -61,6 +61,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.ViewModel
+import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.LifecycleStartEffect
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.navigation.NavGraph.Companion.findStartDestination
@@ -142,9 +143,10 @@ fun MainScaffold(user: UserDto?, onLogout: () -> Unit, onUserChanged: () -> Unit
     }
 
     val context = LocalContext.current
-    LifecycleStartEffect(context) {
-        onStopOrDispose {
-            // turning the phone also stops the screen
+    // stop can come too late when the app is swiped away
+    LifecycleResumeEffect(context) {
+        onPauseOrDispose {
+            // turning the phone also pauses the screen
             if ((context as? Activity)?.isChangingConfigurations != true) taskDeleteViewModel.commitAll()
         }
     }
