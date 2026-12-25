@@ -238,7 +238,7 @@
     <string name="priority_medium">Media</string>
     <string name="priority_none">Ninguna</string>
     <string name="push">Push</string>
-    <string name="quick_add_placeholder">Añadir una tarea… (prueba \"report friday 5pm !high\")</string>
+    <string name="quick_add_placeholder">Añadir una tarea… (prueba \"informe viernes 17:00 prioridad alta\")</string>
     <string name="reading_zip">Leyendo zip…</string>
     <string name="recurring">Se repite</string>
     <string name="remove_member_description">Quitar a %1$s</string>

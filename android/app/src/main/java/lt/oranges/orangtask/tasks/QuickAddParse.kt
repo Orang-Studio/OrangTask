@@ -101,12 +101,12 @@ private val DATE_RULES = listOf(
     DateRule("$PREP(?:tomorrow|tmrw|tmr)") { m, now -> m.hit(now.toLocalDate().plusDays(1)) },
     DateRule("${PREP}next week") { m, now -> m.hit(now.toLocalDate().plusDays(7)) },
     DateRule("${PREP}next month") { m, now -> m.hit(now.toLocalDate().plusMonths(1)) },
-    DateRule("""in\s+(\d+)\s*(minutes|minute|mins|min|hours|hour|hrs|hr)""") { m, now ->
+    DateRule("""in\s+(\d{1,4})\s*(minutes|minute|mins|min|hours|hour|hrs|hr)""") { m, now ->
         val n = m.groupValues[1].toLongOrNull() ?: return@DateRule null
         val exact = if (m.groupValues[2].startsWith("h", ignoreCase = true)) now.plusHours(n) else now.plusMinutes(n)
         m.hit(exact.toLocalDate(), exact.toLocalTime(), exact)
     },
-    DateRule("""in\s+(\d+)\s*(days|day|weeks|week|months|month)""") { m, now ->
+    DateRule("""in\s+(\d{1,4})\s*(days|day|weeks|week|months|month)""") { m, now ->
         val n = m.groupValues[1].toLongOrNull() ?: return@DateRule null
         val date = when (m.groupValues[2].lowercase().trimEnd('s')) {
             "day" -> now.toLocalDate().plusDays(n)
@@ -167,12 +167,22 @@ fun parseQuickAdd(input: String, now: ZonedDateTime = ZonedDateTime.now()): Pars
         break
     }
 
+    if (priority == "none") spanishPriority(title)?.let { (range, level) ->
+        priority = level
+        title = title.removeRange(range).trim()
+    }
+
     var recurrenceRule: String? = null
     for ((regex, rule) in RECURRENCE_PATTERNS) {
         val match = regex.find(title) ?: continue
         recurrenceRule = rule
         title = title.removeRange(match.range).trim()
         break
+    }
+
+    if (recurrenceRule == null) spanishRepeat(title)?.let { (range, rule) ->
+        recurrenceRule = rule
+        title = title.removeRange(range).trim()
     }
 
     var best: DateHit? = null
@@ -185,6 +195,10 @@ fun parseQuickAdd(input: String, now: ZonedDateTime = ZonedDateTime.now()): Pars
         ) {
             best = hit
         }
+    }
+
+    if (best == null) spanishDate(title, now)?.let {
+        return ParsedQuickAdd(it.title, it.due.toInstant(), priority, recurrenceRule)
     }
 
     val dated = best
