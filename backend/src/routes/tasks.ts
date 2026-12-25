@@ -527,13 +527,15 @@ app.patch('/:id', async (c) => {
     .catch(() => {})
   fireWebhooks(userId, 'task.updated', updated).catch(() => {})
   syncReminder(updated, task)
-  if (series.length) {
-    broadcastManyToListMembers(task.list_id, series.map((data) => ({ type: 'task.created', data }))).catch(() => {})
-    fireWebhooks(userId, 'task.created', series[0]).catch(() => {})
-    series.forEach((t) => syncReminder(t))
-  }
+  if (!series.length) return c.json({ task: updated })
 
-  return c.json({ task: updated, ...(series.length && { series: series[0] }) })
+  const copies = await fullTasks(series.map((t) => t.id))
+  broadcastManyToListMembers(task.list_id, copies.map((data) => ({ type: 'task.created', data })))
+    .then(() => sendParents(...copies.map((t) => t.parent_id)))
+    .catch(() => {})
+  fireWebhooks(userId, 'task.created', series[0]).catch(() => {})
+  series.forEach((t) => syncReminder(t))
+  return c.json({ task: updated, series: copies[0] })
 })
 
 app.delete('/:id', async (c) => {

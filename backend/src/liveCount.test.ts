@@ -121,6 +121,31 @@ suite('subtask count on another device', () => {
     other.close()
   })
 
+  test('changing one date sends the copied task with its tags and count', async () => {
+    const { api, list, add, other } = await setup()
+    const top = await add('Top')
+    const { task } = (await api('/tasks', 'POST', {
+      title: 'Water', list_id: list.id, parent_id: top.id, due_date: '2099-01-05T10:00:00Z', recurrence_rule: 'FREQ=DAILY',
+    })).data
+    await add('Roses', task.id)
+    const { tag } = (await api('/tags', 'POST', { name: 'yard' })).data
+    await api(`/tasks/${task.id}/tags/${tag.id}`, 'POST')
+    const { series } = (await api(`/tasks/${task.id}`, 'PATCH', { scope: 'this', title: 'Water once' })).data
+    expect(series).toMatchObject({ tag_names: ['yard'], subtask_count: '1' })
+    await other.sees(series.id, { title: 'Water', tag_names: ['yard'], subtask_count: 1 })
+    await other.sees(top.id, { subtask_count: 2 })
+    other.close()
+  })
+
+  test('an import into the inbox tells the other devices', async () => {
+    const { api, other } = await setup()
+    other.lists.length = 0
+    await api('/user/import/orangtask', 'POST', { tasks: [{ title: 'From a file' }] })
+    await Bun.sleep(300)
+    expect(other.lists).toHaveLength(1)
+    other.close()
+  })
+
   test('a shared list comes and goes, and its tasks lose the person', async () => {
     const { person, api, add, list } = await setup()
     const friend = await demo()
@@ -156,7 +181,7 @@ suite('subtask count in every view', () => {
     const { task } = (await api('/tasks', 'POST', { title: 'Now', due_date, assignee_ids: [user.id] })).data
     await api('/tasks', 'POST', { title: 'sub', parent_id: task.id })
     const range = `from=${new Date(Date.now() - 864e5).toISOString()}&to=${new Date(Date.now() + 864e5).toISOString()}`
-    for (const view of ['smart=all', 'smart=today', 'smart=week', 'smart=assigned', `smart=calendar&${range}`, `listId=${task.list_id}`]) {
+    for (const view of ['smart=all', 'smart=today', 'smart=week', 'smart=upcoming', 'smart=assigned', `smart=calendar&${range}`, `listId=${task.list_id}`]) {
       const row = (await api(`/tasks?${view}`)).data.tasks.find((t: Json) => t.id === task.id)
       expect([view, Number(row?.subtask_count)]).toEqual([view, 1])
     }

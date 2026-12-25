@@ -263,8 +263,10 @@ class TaskRepository @Inject constructor(
             session.write(revision) {
                 taskDao.upsert(response.task.toEntity(taskDao.getById(id)))
                 response.series?.let {
-                    taskDao.upsert(it.toEntity(taskDao.getById(it.id)))
-                    listDao.adjustTaskCount(it.listId, +1)
+                    // the live event can be faster here too
+                    val known = taskDao.getById(it.id)
+                    taskDao.upsert(it.toEntity(known))
+                    if (known == null) listDao.adjustTaskCount(it.listId, +1)
                 }
             }
         } catch (e: IOException) {

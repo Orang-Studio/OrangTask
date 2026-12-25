@@ -22,8 +22,10 @@ import lt.oranges.orangtask.core.network.SessionTokenAccess
 import lt.oranges.orangtask.core.network.SessionTokens
 import lt.oranges.orangtask.core.sync.OfflineQueue
 import okhttp3.MediaType.Companion.toMediaType
+import okhttp3.mockwebserver.Dispatcher
 import okhttp3.mockwebserver.MockResponse
 import okhttp3.mockwebserver.MockWebServer
+import okhttp3.mockwebserver.RecordedRequest
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
@@ -45,6 +47,7 @@ class UndoableTaskDeleteTest {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private lateinit var db: OrangDb
     private lateinit var actions: UndoableTaskDeleteCoordinator
+    private lateinit var repository: TaskRepository
 
     private val parent = task("a")
     private val child = task("a1", parentId = "a")
@@ -68,7 +71,7 @@ class UndoableTaskDeleteTest {
             override fun expireSession(expectedRevision: Long) = true
         })
         val queue = OfflineQueue(db.pendingOpDao(), db.taskDao(), api, json, session, context)
-        val repository = TaskRepository(api, db.taskDao(), db.listDao(), queue, json, session)
+        repository = TaskRepository(api, db.taskDao(), db.listDao(), queue, json, session)
         actions = UndoableTaskDeleteCoordinator(repository, context, scope)
     }
 
@@ -151,6 +154,20 @@ class UndoableTaskDeleteTest {
         assertTrue(actions.undoComplete("a"))
         assertTrue(!actions.undoComplete("a"))
         assertEquals(0, server.requestCount)
+    }
+
+    @Test fun aSplitRepeatCountsItsCopyOnceWhenTheLiveEventWins() {
+        val copy = """{"id":"copy","list_id":"l","title":"a","color":"#ef4444"}"""
+        server.dispatcher = object : Dispatcher() {
+            override fun dispatch(request: RecordedRequest): MockResponse {
+                runBlocking { db.taskDao().upsert(task("copy")) }
+                return MockResponse().setBody("""{"task":{"id":"a","list_id":"l","title":"b"},"series":$copy}""")
+            }
+        }
+        val before = runBlocking { db.listDao().getById("l") }!!.taskCount
+        runBlocking { repository.setTitle("a", "b", "this") }
+        assertEquals(before, runBlocking { db.listDao().getById("l") }!!.taskCount)
+        assertEquals("#ef4444", stored("copy")!!.color)
     }
 
     @Test fun waitingActionsShowInLists() {
