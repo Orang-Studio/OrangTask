@@ -6,6 +6,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.key
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.graphicsLayer
@@ -130,8 +131,10 @@ fun TaskDetailSheet(
     val muted = MaterialTheme.colorScheme.onSurfaceVariant
 
     // a cancelled question puts the saved text back
-    var title by rememberSaveable(task.id, viewModel.cancelledEdits) { mutableStateOf(task.title) }
-    var notes by rememberSaveable(task.id, viewModel.cancelledEdits) { mutableStateOf(task.notes ?: "") }
+    val typedTitle = rememberTypedText(task.title, task.id, viewModel.cancelledEdits)
+    val typedNotes = rememberTypedText(task.notes ?: "", task.id, viewModel.cancelledEdits)
+    var title by typedTitle::text
+    var notes by typedNotes::text
     var newSubtask by rememberSaveable(task.id) { mutableStateOf("") }
     var newTagName by rememberSaveable(task.id) { mutableStateOf("") }
     var showTagPicker by rememberSaveable(task.id) { mutableStateOf(false) }
@@ -807,7 +810,8 @@ internal fun SubtaskRow(
 ) {
     val haptics = rememberHaptics()
     val muted = MaterialTheme.colorScheme.onSurfaceVariant
-    var draft by rememberSaveable(subtask.id) { mutableStateOf(subtask.title) }
+    var draft by rememberTypedText(subtask.title, subtask.id)::text
+    SideEffect { onDraftChanged(draft) }
 
     fun commit() {
         if (draft.trim() != subtask.title && draft.isNotBlank()) onRename(draft)
@@ -832,10 +836,7 @@ internal fun SubtaskRow(
                 BasicTextField(
                     enabled = canEdit,
                     value = draft,
-                    onValueChange = {
-                        draft = it
-                        onDraftChanged(it)
-                    },
+                    onValueChange = { draft = it },
                     singleLine = false,
                     textStyle = MaterialTheme.typography.bodyMedium.copy(
                         fontSize = 14.sp,
