@@ -43,6 +43,19 @@ val LIST_COLORS = listOf(
     "#3b82f6", "#8b5cf6", "#ec4899", "#6b7280",
 )
 
+@Composable
+fun colorName(hex: String): String = when (hex) {
+    "#f97316" -> tr(R.string.color_orange)
+    "#ef4444" -> tr(R.string.color_red)
+    "#eab308" -> tr(R.string.color_yellow)
+    "#22c55e" -> tr(R.string.color_green)
+    "#3b82f6" -> tr(R.string.color_blue)
+    "#8b5cf6" -> tr(R.string.color_purple)
+    "#ec4899" -> tr(R.string.color_pink)
+    "#6b7280" -> tr(R.string.color_gray)
+    else -> "${tr(R.string.color_label)} $hex"
+}
+
 fun parseHexColor(hex: String?, fallback: Color): Color =
     hex?.let { runCatching { Color(android.graphics.Color.parseColor(it)) }.getOrNull() } ?: fallback
 

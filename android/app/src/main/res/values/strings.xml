@@ -393,7 +393,7 @@
     <string name="unlock">Unlock</string>
     <string name="unlock_your_tasks">Unlock your tasks</string>
     <string name="upcoming">Upcoming</string>
-    <string name="upcoming_empty_description">Nothing scheduled for the next 7 days.</string>
+    <string name="upcoming_empty_description">Tasks with a date show up here.</string>
     <string name="use_different_email">Use a different email</string>
     <string name="use_password_instead">Use password instead</string>
     <string name="valid_email_error">Enter a valid email</string>
@@ -483,4 +483,12 @@
     <string name="alarm_volume">Alarm volume</string>
     <string name="sound_and_vibration">Sound and vibration</string>
     <string name="alarm_reminder_channel">Exact reminders at alarm volume</string>
+    <string name="color_orange">Orange</string>
+    <string name="color_red">Red</string>
+    <string name="color_yellow">Yellow</string>
+    <string name="color_green">Green</string>
+    <string name="color_blue">Blue</string>
+    <string name="color_purple">Purple</string>
+    <string name="color_pink">Pink</string>
+    <string name="color_gray">Gray</string>
 </resources>

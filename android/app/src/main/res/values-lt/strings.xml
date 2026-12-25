@@ -419,7 +419,7 @@
     <string name="unlock">Atrakinti</string>
     <string name="unlock_your_tasks">Atrakinkite savo užduotis</string>
     <string name="upcoming">Būsimos</string>
-    <string name="upcoming_empty_description">Per ateinančias 7 dienas nieko nesuplanuota.</string>
+    <string name="upcoming_empty_description">Čia matysite užduotis su data.</string>
     <string name="use_different_email">Naudoti kitą el. pašto adresą</string>
     <string name="use_password_instead">Naudoti slaptažodį</string>
     <string name="valid_email_error">Įveskite tinkamą el. pašto adresą</string>
@@ -509,4 +509,12 @@
     <string name="alarm_volume">Žadintuvo garsumas</string>
     <string name="sound_and_vibration">Garsas ir vibracija</string>
     <string name="alarm_reminder_channel">Tikslūs priminimai žadintuvo garsumu</string>
+    <string name="color_orange">Oranžinė</string>
+    <string name="color_red">Raudona</string>
+    <string name="color_yellow">Geltona</string>
+    <string name="color_green">Žalia</string>
+    <string name="color_blue">Mėlyna</string>
+    <string name="color_purple">Violetinė</string>
+    <string name="color_pink">Rožinė</string>
+    <string name="color_gray">Pilka</string>
 </resources>
