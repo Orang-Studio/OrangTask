@@ -505,7 +505,7 @@ export function TaskDetail({ task, onClose, onUpdate, onDelete }: Props) {
 
         <div>
           <label className="text-xs uppercase tracking-wide text-gray-400 mb-2 block">{t('taskDetail.subtasks' as MessageKey)}</label>
-          <SortableList ids={subtasks?.map((st) => st.id) ?? []} onReorder={(ids) => reorderTasks.mutate(ids)}>
+          <SortableList disabled={!canEdit} ids={subtasks?.map((st) => st.id) ?? []} onReorder={(ids) => reorderTasks.mutate(ids)}>
             <div className="space-y-1">
               {subtasks?.map((st) => (
                 <SortableItem key={st.id} id={st.id} className="bg-white dark:bg-ink-850">
