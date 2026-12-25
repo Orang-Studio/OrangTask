@@ -1264,4 +1264,52 @@
     <issue id="MissingTranslation" message="&quot;language_spanish&quot; is not translated in &quot;uk&quot; (Ukrainian)" errorLine1="    &lt;string name=&quot;language_spanish&quot;&gt;Español&lt;/string&gt;" errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~">
         <location file="../app/src/main/res/values/strings.xml" line="461" column="13" />
     </issue>
+    <issue id="MissingTranslation" message="&quot;import_data&quot; is not translated in &quot;uk&quot; (Ukrainian)" errorLine1="    &lt;string name=&quot;import_data&quot;&gt;Import OrangTask data&lt;/string&gt;" errorLine2="            ~~~~~~~~~~~~~~~~~~">
+        <location file="../app/src/main/res/values/strings.xml" line="462" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;import_data_description&quot; is not translated in &quot;uk&quot; (Ukrainian)" errorLine1="    &lt;string name=&quot;import_data_description&quot;&gt;Everything in the file is added to what you already have.&lt;/string&gt;" errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location file="../app/src/main/res/values/strings.xml" line="463" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;import_json&quot; is not translated in &quot;uk&quot; (Ukrainian)" errorLine1="    &lt;string name=&quot;import_json&quot;&gt;Import JSON&lt;/string&gt;" errorLine2="            ~~~~~~~~~~~~~~~~~~">
+        <location file="../app/src/main/res/values/strings.xml" line="464" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;import_done&quot; is not translated in &quot;uk&quot; (Ukrainian)" errorLine1="    &lt;string name=&quot;import_done&quot;&gt;Imported tasks: %1$d, lists: %2$d&lt;/string&gt;" errorLine2="            ~~~~~~~~~~~~~~~~~~">
+        <location file="../app/src/main/res/values/strings.xml" line="465" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;import_invalid&quot; is not translated in &quot;uk&quot; (Ukrainian)" errorLine1="    &lt;string name=&quot;import_invalid&quot;&gt;This file is not an OrangTask export&lt;/string&gt;" errorLine2="            ~~~~~~~~~~~~~~~~~~~~~">
+        <location file="../app/src/main/res/values/strings.xml" line="466" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;auto_backup&quot; is not translated in &quot;uk&quot; (Ukrainian)" errorLine1="    &lt;string name=&quot;auto_backup&quot;&gt;Automatic backups&lt;/string&gt;" errorLine2="            ~~~~~~~~~~~~~~~~~~">
+        <location file="../app/src/main/res/values/strings.xml" line="467" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;auto_backup_description&quot; is not translated in &quot;uk&quot; (Ukrainian)" errorLine1="    &lt;string name=&quot;auto_backup_description&quot;&gt;Saves the JSON export to a folder you pick and keeps the last %1$d files.&lt;/string&gt;" errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location file="../app/src/main/res/values/strings.xml" line="468" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;auto_backup_off&quot; is not translated in &quot;uk&quot; (Ukrainian)" errorLine1="    &lt;string name=&quot;auto_backup_off&quot;&gt;Off&lt;/string&gt;" errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~">
+        <location file="../app/src/main/res/values/strings.xml" line="469" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;backup_folder&quot; is not translated in &quot;uk&quot; (Ukrainian)" errorLine1="    &lt;string name=&quot;backup_folder&quot;&gt;Folder: %1$s&lt;/string&gt;" errorLine2="            ~~~~~~~~~~~~~~~~~~~~">
+        <location file="../app/src/main/res/values/strings.xml" line="470" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;last_backup&quot; is not translated in &quot;uk&quot; (Ukrainian)" errorLine1="    &lt;string name=&quot;last_backup&quot;&gt;Last backup: %1$s&lt;/string&gt;" errorLine2="            ~~~~~~~~~~~~~~~~~~">
+        <location file="../app/src/main/res/values/strings.xml" line="471" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;backup_failed&quot; is not translated in &quot;uk&quot; (Ukrainian)" errorLine1="    &lt;string name=&quot;backup_failed&quot;&gt;Last try failed: %1$s&lt;/string&gt;" errorLine2="            ~~~~~~~~~~~~~~~~~~~~">
+        <location file="../app/src/main/res/values/strings.xml" line="472" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;backup_folder_error&quot; is not translated in &quot;uk&quot; (Ukrainian)" errorLine1="    &lt;string name=&quot;backup_folder_error&quot;&gt;Could not save to this folder&lt;/string&gt;" errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location file="../app/src/main/res/values/strings.xml" line="473" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;change_folder&quot; is not translated in &quot;uk&quot; (Ukrainian)" errorLine1="    &lt;string name=&quot;change_folder&quot;&gt;Change folder&lt;/string&gt;" errorLine2="            ~~~~~~~~~~~~~~~~~~~~">
+        <location file="../app/src/main/res/values/strings.xml" line="474" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;alarm_volume&quot; is not translated in &quot;uk&quot; (Ukrainian)" errorLine1="    &lt;string name=&quot;alarm_volume&quot;&gt;Alarm volume&lt;/string&gt;" errorLine2="            ~~~~~~~~~~~~~~~~~~~">
+        <location file="../app/src/main/res/values/strings.xml" line="475" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;sound_and_vibration&quot; is not translated in &quot;uk&quot; (Ukrainian)" errorLine1="    &lt;string name=&quot;sound_and_vibration&quot;&gt;Sound and vibration&lt;/string&gt;" errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location file="../app/src/main/res/values/strings.xml" line="476" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;alarm_reminder_channel&quot; is not translated in &quot;uk&quot; (Ukrainian)" errorLine1="    &lt;string name=&quot;alarm_reminder_channel&quot;&gt;Exact reminders at alarm volume&lt;/string&gt;" errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location file="../app/src/main/res/values/strings.xml" line="477" column="13" />
+    </issue>
 </issues>

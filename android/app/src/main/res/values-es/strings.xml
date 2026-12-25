@@ -472,4 +472,20 @@
     <string name="open_settings">Abrir ajustes</string>
     <string name="not_now">Ahora no</string>
     <string name="language_spanish">Español</string>
+    <string name="import_data">Importar datos de OrangTask</string>
+    <string name="import_data_description">Todo lo que hay en el archivo se añade a lo que ya tienes.</string>
+    <string name="import_json">Importar JSON</string>
+    <string name="import_done">Tareas importadas: %1$d, listas: %2$d</string>
+    <string name="import_invalid">Este archivo no es una exportación de OrangTask</string>
+    <string name="auto_backup">Copias automáticas</string>
+    <string name="auto_backup_description">Guarda la exportación JSON en la carpeta que elijas y conserva los últimos %1$d archivos.</string>
+    <string name="auto_backup_off">No</string>
+    <string name="backup_folder">Carpeta: %1$s</string>
+    <string name="last_backup">Última copia: %1$s</string>
+    <string name="backup_failed">El último intento falló: %1$s</string>
+    <string name="backup_folder_error">No se pudo guardar en esta carpeta</string>
+    <string name="change_folder">Cambiar carpeta</string>
+    <string name="alarm_volume">Volumen de alarma</string>
+    <string name="sound_and_vibration">Sonido y vibración</string>
+    <string name="alarm_reminder_channel">Recordatorios exactos con volumen de alarma</string>
 </resources>
