@@ -11,7 +11,7 @@ OrangTask es un gestor de tareas. Esta aplicación es el cliente nativo de Andro
 * Búsqueda en todas las tareas
 * Blocs para notas que no son tareas
 * Widget de pantalla de inicio con las tareas vencidas y las de hoy
-* Importación de un archivo Takeout de Google Keep, leído en el teléfono, y exportación de todo en JSON
+* Importación de un archivo Takeout de Google Keep, leído en el teléfono, e importación, exportación y copias automáticas de todo en JSON
 * Claves de API personales y webhooks para tus propios scripts
 * Bloqueo con PIN opcional
 * Temas claro y oscuro

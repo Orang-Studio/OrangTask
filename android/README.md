@@ -32,7 +32,7 @@ phone-only automatic authentication, described in the Wear OS section.
   (create/revoke, shown once) that authenticate direct REST calls alongside
   the incoming webhook; notifications screen with unread bell on the smart
   views (60s poll, like the web); data tools, JSON export via the share
-  sheet, Google Keep import (pick the Takeout .zip, parsed on-device), and
+  sheet, JSON import, automatic backups to a folder, Google Keep import (pick the Takeout .zip, parsed on-device), and
   account deletion.
 - **Phase 4 (in progress)**: GitHub/Google OAuth sign-in via a Chrome Custom
   Tab: the backend carries a `platform=android` flag through the OAuth `state`
