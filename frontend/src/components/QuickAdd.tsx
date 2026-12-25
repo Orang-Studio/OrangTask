@@ -93,7 +93,7 @@ export const QuickAdd = forwardRef<HTMLInputElement, Props>(function QuickAdd(
             }
           }}
           placeholder={placeholder}
-          className="flex-1 bg-transparent outline-none text-[15px] placeholder:text-gray-400 dark:placeholder:text-ink-400"
+          className="flex-1 min-w-0 text-ellipsis bg-transparent outline-none text-[15px] placeholder:text-gray-400 dark:placeholder:text-ink-400"
           enterKeyHint="done"
         />
       </div>

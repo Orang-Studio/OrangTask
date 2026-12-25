@@ -6,6 +6,13 @@
   <name>OrangTask</name>
   <summary>Your tasks, in the tray</summary>
   <summary xml:lang="lt">Jūsų užduotys sistemos dėkle</summary>
+  <summary xml:lang="es">Tus tareas en la bandeja del sistema</summary>
+  <summary xml:lang="it">Le tue attività nella barra di sistema</summary>
+  <summary xml:lang="lv">Jūsu uzdevumi sistēmas joslā</summary>
+  <summary xml:lang="pl">Twoje zadania w zasobniku systemowym</summary>
+  <summary xml:lang="ru">Ваши задачи в системном трее</summary>
+  <summary xml:lang="uk">Ваші завдання в системному треї</summary>
+  <summary xml:lang="zh-CN">系统托盘中的待办任务</summary>
   <developer id="lt.oranges">
     <name>Orang Studio</name>
   </developer>

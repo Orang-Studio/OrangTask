@@ -1,0 +1,28 @@
+<resources>
+    <string name="wear_note_title">便签标题</string>
+    <string name="wear_edit_note_source">编辑便签源码</string>
+    <string name="wear_note_source_hint">Markdown 源码，格式将保留。</string>
+    <string name="wear_refresh">刷新</string>
+    <string name="wear_dismiss">忽略</string>
+    <string name="wear_mark_read">标为已读</string>
+    <string name="wear_unread">未读</string>
+    <string name="wear_open_list">打开清单</string>
+    <string name="wear_open_task">打开任务</string>
+    <string name="wear_touch_vibration">触摸振动</string>
+    <string name="wear_watch_theme">深色界面能让手表文字更清晰，同时更省电。</string>
+    <string name="wear_phone_settings">更多设置</string>
+    <string name="wear_phone_settings_hint">请在手机上的 OrangTask 或访问 task.oranges.lt 管理集成、Webhook、API 密钥、导入、导出和注销账号。</string>
+    <string name="wear_settings_on_phone">在手机上打开设置</string>
+    <string name="wear_opening_phone">正在手机上打开...</string>
+    <string name="wear_phone_opened">已发送到手机。</string>
+    <string name="wear_phone_open_failed">无法在手机上打开。请确认连接正常，或打开 task.oranges.lt/settings。</string>
+    <string name="wear_sign_out_confirmation">确定要在这块手表上退出 OrangTask 登录吗？</string>
+    <string name="wear_pin_validation">请输入 4 至 6 位数字的 PIN 码。</string>
+    <string name="wear_remove_pin_confirmation">确定要从你的账号中移除应用 PIN 码吗？</string>
+    <string name="wear_allow_watch_notifications">允许手表通知</string>
+    <string name="wear_watch_notifications_blocked">手表通知已被阻止。请允许权限以便在此接收提醒。</string>
+    <string name="wear_watch_notification_settings">手表通知设置</string>
+    <string name="wear_notification_settings_unavailable">请打开手表系统设置，允许 OrangTask 发送通知。</string>
+    <string name="wear_move_up">上移</string>
+    <string name="wear_move_down">下移</string>
+</resources>

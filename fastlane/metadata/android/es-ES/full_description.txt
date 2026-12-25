@@ -15,7 +15,7 @@ OrangTask es un gestor de tareas. Esta aplicación es el cliente nativo de Andro
 * Claves de API personales y webhooks para tus propios scripts
 * Bloqueo con PIN opcional
 * Temas claro y oscuro
-* Inglés, lituano y español
+* Español, chino simplificado, inglés, italiano, letón, lituano, polaco, ruso y ucraniano
 
 <b>Servidor y cuenta</b>
 

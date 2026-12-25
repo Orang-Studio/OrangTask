@@ -21,5 +21,7 @@ public:
     Q_INVOKABLE static QString fromLocalInput(const QString &local);
     Q_INVOKABLE static QString timeLabel(const QString &iso);
 
+    Q_INVOKABLE static QString datePattern(bool weekday = false);
+
     static int dayDiff(const QDateTime &dt, const QDateTime &now = QDateTime::currentDateTime());
 };

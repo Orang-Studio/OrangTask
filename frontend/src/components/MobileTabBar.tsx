@@ -16,7 +16,7 @@ export function MobileTabBar({ onAdd, onSearch }: Props) {
   const isActive = (path: string) => location.pathname === path
 
   const tabClass = (active: boolean) =>
-    `flex flex-col items-center justify-center flex-1 gap-0.5 h-full transition-colors ${
+    `flex flex-col items-center justify-center flex-auto gap-0.5 h-full transition-colors ${
       active ? 'text-orange-500' : 'text-gray-400 dark:text-gray-400'
     }`
 

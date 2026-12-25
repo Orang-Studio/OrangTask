@@ -255,7 +255,7 @@ export function TaskDetail({ task, onClose, onUpdate, onDelete }: Props) {
         </button>
       </div>
 
-      <fieldset disabled={!canEdit} className="flex-1 min-h-0 overflow-y-auto p-4 space-y-5 disabled:opacity-60">
+      <fieldset disabled={!canEdit} className="flex-1 min-h-0 min-w-0 overflow-y-auto p-4 space-y-5 disabled:opacity-60">
 
         <input
           value={title}
@@ -294,7 +294,7 @@ export function TaskDetail({ task, onClose, onUpdate, onDelete }: Props) {
 
         <div className="flex items-center gap-3">
           <Flag size={18} className="text-gray-400 flex-shrink-0" />
-          <div className="flex gap-2">
+          <div className="flex flex-wrap gap-2">
             {PRIORITIES.map((p) => (
               <button
                 key={p}
@@ -496,7 +496,7 @@ export function TaskDetail({ task, onClose, onUpdate, onDelete }: Props) {
             onBlur={saveNotes}
             rows={4}
             placeholder={t('taskDetail.notesPlaceholder' as MessageKey)}
-            className="input-field w-full h-auto py-2 resize-y"
+            className="input-field w-full !h-auto py-2 resize-y"
           />
           {noteLink && (
             <a

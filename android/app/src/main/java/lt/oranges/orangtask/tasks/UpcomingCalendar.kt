@@ -101,7 +101,8 @@ fun UpcomingCalendar(
             modifier = Modifier.fillMaxWidth().padding(start = 16.dp, end = 4.dp).height(44.dp),
         ) {
             Text(
-                month.month.getDisplayName(TextStyle.FULL_STANDALONE, locale)
+                if (locale.language == "zh") "${month.year}年${month.monthValue}月"
+                else month.month.getDisplayName(TextStyle.FULL_STANDALONE, locale)
                     .replaceFirstChar { it.titlecase(locale) } + " " + month.year,
                 fontSize = 14.sp,
                 fontWeight = FontWeight.Bold,

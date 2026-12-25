@@ -1,0 +1,28 @@
+<resources>
+    <string name="wear_note_title">Название заметки</string>
+    <string name="wear_edit_note_source">Исходный текст заметки</string>
+    <string name="wear_note_source_hint">Разметка Markdown сохраняется.</string>
+    <string name="wear_refresh">Обновить</string>
+    <string name="wear_dismiss">Закрыть</string>
+    <string name="wear_mark_read">Прочитано</string>
+    <string name="wear_unread">Непрочитанное</string>
+    <string name="wear_open_list">Открыть список</string>
+    <string name="wear_open_task">Открыть задачу</string>
+    <string name="wear_touch_vibration">Вибрация при касании</string>
+    <string name="wear_watch_theme">Тёмные цвета делают текст на часах чётче и экономят заряд экрана.</string>
+    <string name="wear_phone_settings">Другие настройки</string>
+    <string name="wear_phone_settings_hint">Управляйте интеграциями, вебхуками, API-ключами, импортом, экспортом и удалением аккаунта в OrangTask на телефоне или на task.oranges.lt.</string>
+    <string name="wear_settings_on_phone">Открыть настройки на телефоне</string>
+    <string name="wear_opening_phone">Открытие на телефоне...</string>
+    <string name="wear_phone_opened">Отправлено на телефон.</string>
+    <string name="wear_phone_open_failed">Не удалось открыть на телефоне. Проверьте подключение или откройте task.oranges.lt/settings.</string>
+    <string name="wear_sign_out_confirmation">Выйти из OrangTask на этих часах?</string>
+    <string name="wear_pin_validation">Введите PIN-код из 4-6 цифр.</string>
+    <string name="wear_remove_pin_confirmation">Удалить PIN-код приложения из вашего аккаунта?</string>
+    <string name="wear_allow_watch_notifications">Разрешить уведомления на часах</string>
+    <string name="wear_watch_notifications_blocked">Уведомления на часах заблокированы. Разрешите доступ, чтобы получать напоминания здесь.</string>
+    <string name="wear_watch_notification_settings">Настройки уведомлений часов</string>
+    <string name="wear_notification_settings_unavailable">Откройте системные настройки часов, чтобы разрешить уведомления OrangTask.</string>
+    <string name="wear_move_up">Переместить вверх</string>
+    <string name="wear_move_down">Переместить вниз</string>
+</resources>

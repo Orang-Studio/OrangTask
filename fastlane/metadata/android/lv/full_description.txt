@@ -1,0 +1,33 @@
+OrangTask ir uzdevumu pārvaldnieks. Šī lietotne ir Android klients OrangTask serverim. Serveris, tīmekļa lietotne un šī lietotne ir brīvā programmatūra ar GPL-3.0 licenci.
+
+<b>Iespējas</b>
+
+* Saraksti ar savu ikonu un krāsu, kā arī skati Šodien, Gaidāmie, Nokavētie, Man piešķirtie un Visi uzdevumi
+* Termiņš un laiks, prioritāte, izpildītājs, birkas, piezīmes, apakšuzdevumi un atkārtojamie uzdevumi
+* Ātrā pievienošana, kas nolasa parastu tekstu angļu valodā, „report friday 5pm !high” aizpilda datumu, laiku un prioritāti
+* Atgādinājumi, kas zvana un vibrē jūsu iestatītajā minūtē, arī kad tālrunis ir bloķēts, ar pogām Pabeigt un Atlikt
+* Sarakstu kopīgošana ar citiem tā paša servera lietotājiem kā redaktoram vai skatītājam
+* Lietošana bezsaistē, izmaiņas tiek saglabātas tālrunī un nosūtītas, kad tīkls ir atpakaļ
+* Meklēšana visos uzdevumos
+* Blociņi piezīmēm, kas nav uzdevumi
+* Sākuma ekrāna logrīks ar nokavētajiem un šodienas uzdevumiem
+* Imports no Google Keep Takeout faila, ko nolasa tālrunī, un visu datu eksports kā JSON
+* Personīgās API atslēgas un webhooki jūsu skriptiem
+* Neobligāta PIN bloķēšana
+* Gaišā un tumšā tēma
+* Latviešu, angļu, itāļu, krievu, ķīniešu (vienkāršotā), lietuviešu, poļu, spāņu un ukraiņu valoda
+
+<b>Serveris un konts</b>
+
+Lietotnei ir nepieciešams serveris. Šī versija izmanto task.oranges.lt, kas ir bez maksas. Varat pieteikties ar e-pastu, maģisko saiti, GitHub vai Google, vai atvērt demo kontu bez reģistrācijas. Demo dati tiek dzēsti pēc 7 dienām. Konta izveide pārlūkprogrammā atver lapu ar Google reCAPTCHA pārbaudi.
+
+Serveri varat mitināt arī pats ar Docker. Lietotnē nav servera adreses iestatījuma, tāpēc sava servera izmantošana nozīmē mainīt vienu rindiņu un uzbūvēt lietotni.
+
+<b>Kas atšķiras F-Droid versijā</b>
+
+Šajā versijā nav Google bibliotēku.
+
+* Nav pašpiegādes paziņojumu. Izmaiņas no citām ierīcēm pienāk uzreiz, kamēr lietotne ir atvērta, un aptuveni ik pēc 15 minūtēm fonā.
+* Atgādinājumi ir modinātāji tālrunī un zvana bez tīkla. Atgādinājums, kas pievienots citā ierīcē mazāk nekā 15 minūtes pirms tā laika, var kavēties.
+* Paziņojumi par piešķirtajiem uzdevumiem, pabeigtajiem kopīgotajiem uzdevumiem un termiņiem tiek rādīti tikai lietotnē.
+* Savienošana pārī ar Wear OS lietotni nedarbojas.

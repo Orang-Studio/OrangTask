@@ -95,7 +95,7 @@
     <string name="export_orangtask_data">Export OrangTask data</string>
     <string name="export_your_data">Export your data</string>
     <string name="exporting">Exporting…</string>
-    <string name="fcm_default_channel">orangtask_reminders</string>
+    <string name="fcm_default_channel" translatable="false">orangtask_reminders</string>
     <string name="forgot_password">Forgot password?</string>
     <string name="forgot_pin">Forgot PIN?</string>
     <string name="format_bold">Bold</string>
@@ -153,14 +153,13 @@
     <string name="list_shared_description">When someone shares a list with you</string>
     <string name="list_shared_label">List shared</string>
     <string name="lists">Lists</string>
-    <string name="language_english">English</string>
     <string name="language_hint">Translations update automatically when new versions are published.</string>
-    <string name="language_lithuanian">Lietuvių</string>
+    <string name="language_name">English</string>
     <string name="language_subtitle">Choose the language used by OrangTask</string>
     <string name="language_system">System default</string>
     <string name="language_title">Language</string>
     <string name="loading">Loading…</string>
-    <string name="login_footer">Free and open source. Self-host it yourself.</string>
+    <string name="login_footer">Free and open source. Host it yourself.</string>
     <string name="login_tagline">Tasks that sync everywhere</string>
     <string name="magic_link">Magic link</string>
     <string name="magic_link_opens_app">Tap the link in the email. OrangTask should open and sign you in automatically.</string>
@@ -273,6 +272,8 @@
     <string name="repeat_ordinal_last">Last</string>
     <string name="repeat_ordinal_second">Second</string>
     <string name="repeat_ordinal_third">Third</string>
+    <string name="repeat_ordinals_feminine">First|Second|Third|Fourth|Last</string>
+    <string name="repeat_ordinals_neuter">First|Second|Third|Fourth|Last</string>
     <string name="repeat_remove">Don’t repeat</string>
     <string name="repeat_summary_every">Every %1$d %2$s</string>
     <string name="repeat_summary_until">until %1$s</string>
@@ -461,7 +462,6 @@
     <string name="exact_alarm_message">Android needs your permission to ring at the exact minute while the phone is locked. Turn on “Alarms and reminders” for OrangTask.</string>
     <string name="open_settings">Open settings</string>
     <string name="not_now">Not now</string>
-    <string name="language_spanish">Español</string>
     <string name="list_view">List</string>
     <string name="calendar_view">Calendar</string>
     <string name="no_color">No color</string>

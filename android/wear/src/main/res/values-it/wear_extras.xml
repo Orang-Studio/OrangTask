@@ -1,0 +1,28 @@
+<resources>
+    <string name="wear_note_title">Titolo della nota</string>
+    <string name="wear_edit_note_source">Modifica sorgente nota</string>
+    <string name="wear_note_source_hint">Sorgente Markdown, la formattazione viene mantenuta.</string>
+    <string name="wear_refresh">Aggiorna</string>
+    <string name="wear_dismiss">Ignora</string>
+    <string name="wear_mark_read">Segna come letta</string>
+    <string name="wear_unread">Non letta</string>
+    <string name="wear_open_list">Apri lista</string>
+    <string name="wear_open_task">Apri attività</string>
+    <string name="wear_touch_vibration">Vibrazione al tocco</string>
+    <string name="wear_watch_theme">I colori scuri mantengono il testo chiaro sull\'orologio e consumano meno batteria.</string>
+    <string name="wear_phone_settings">Altre impostazioni</string>
+    <string name="wear_phone_settings_hint">Gestisci integrazioni, webhook, chiavi API, importazioni, esportazioni ed eliminazione dell\'account in OrangTask sul telefono o su task.oranges.lt.</string>
+    <string name="wear_settings_on_phone">Apri impostazioni sul telefono</string>
+    <string name="wear_opening_phone">Apertura sul telefono...</string>
+    <string name="wear_phone_opened">Inviato al telefono.</string>
+    <string name="wear_phone_open_failed">Impossibile aprire sul telefono. Controlla che sia connesso oppure apri task.oranges.lt/settings.</string>
+    <string name="wear_sign_out_confirmation">Uscire da OrangTask su questo orologio?</string>
+    <string name="wear_pin_validation">Inserisci un PIN da 4 a 6 cifre.</string>
+    <string name="wear_remove_pin_confirmation">Rimuovere il PIN dell\'app dal tuo account?</string>
+    <string name="wear_allow_watch_notifications">Consenti notifiche sull\'orologio</string>
+    <string name="wear_watch_notifications_blocked">Le notifiche sull\'orologio sono bloccate. Consenti l\'accesso per ricevere i promemoria qui.</string>
+    <string name="wear_watch_notification_settings">Impostazioni notifiche orologio</string>
+    <string name="wear_notification_settings_unavailable">Apri le impostazioni di sistema dell\'orologio per consentire le notifiche di OrangTask.</string>
+    <string name="wear_move_up">Sposta su</string>
+    <string name="wear_move_down">Sposta giù</string>
+</resources>

@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="wear_pairing_title">手机登录</string>
+    <string name="wear_pairing_checking">正在检查手机...</string>
+    <string name="wear_pairing_checking_hint">手机将自动为此手表登录。</string>
+    <string name="wear_pairing_waiting">正在等待手机连接</string>
+    <string name="wear_pairing_waiting_hint">请将手表连接到已安装 OrangTask 的 Android 手机。</string>
+    <string name="wear_pairing_sign_in">请在手机上登录</string>
+    <string name="wear_pairing_sign_in_hint">请在手机上的 OrangTask 中登录，你的账号将自动同步至此。</string>
+    <string name="wear_pairing_unlock">请在手机上解锁 OrangTask</string>
+    <string name="wear_pairing_unlock_hint">请在手机上解锁 OrangTask 以完成此手表的登录。</string>
+    <string name="wear_pairing_signing_in">正在从手机同步登录...</string>
+    <string name="wear_pairing_signing_in_hint">正在将你的手机账号传输到此手表。</string>
+    <string name="wear_pairing_connected">已连接到你的账号</string>
+    <string name="wear_pairing_connected_hint">正在打开你的任务...</string>
+    <string name="wear_pairing_open_phone">打开手机应用</string>
+    <string name="wear_pairing_opening_phone">正在打开手机应用...</string>
+    <string name="wear_pairing_phone_opened">请在手机上继续操作。</string>
+    <string name="wear_pairing_phone_unavailable">无法在手机上打开 OrangTask。请检查连接后重试。</string>
+    <string name="wear_manage_login_on_phone">在手机上管理登录</string>
+    <string name="wear_manage_login_hint">手表使用的是你的手机账号。请在手机上管理登录、退出登录和 PIN 码。</string>
+</resources>

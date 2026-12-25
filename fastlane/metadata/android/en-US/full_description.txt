@@ -15,7 +15,7 @@ OrangTask is a task manager. This app is the native Android client for an OrangT
 * Personal API keys and webhooks for your own scripts
 * Optional PIN lock
 * Light and dark themes
-* English, Lithuanian and Spanish
+* English, Chinese (Simplified), Italian, Latvian, Lithuanian, Polish, Russian, Spanish and Ukrainian
 
 <b>Server and account</b>
 

@@ -1,10 +1,13 @@
 #include "I18n.h"
 
+#include <QDir>
 #include <QFile>
 #include <QJsonDocument>
 #include <QJsonObject>
 #include <QLocale>
 #include <QRegularExpression>
+
+#include <algorithm>
 
 static I18n *s_instance = nullptr;
 
@@ -26,8 +29,8 @@ I18n::I18n(QObject *parent)
     : QObject(parent)
 {
     s_instance = this;
-    for (const QString &lang : {QStringLiteral("en"), QStringLiteral("lt"), QStringLiteral("es")})
-        load(lang);
+    for (const QString &file : QDir(QStringLiteral(":/i18n")).entryList({QStringLiteral("*.json")}, QDir::Files))
+        load(file.chopped(5));
     setPreference(QStringLiteral("system"));
 }
 
@@ -51,7 +54,7 @@ void I18n::load(const QString &lang)
 QStringList I18n::languages() const
 {
     QStringList langs = m_catalogs.keys();
-    langs.sort();
+    std::sort(langs.begin(), langs.end(), [this](const QString &a, const QString &b) { return endonym(a) < endonym(b); });
     return langs;
 }
 
@@ -73,9 +76,7 @@ void I18n::setPreference(const QString &pref)
         return;
     m_pref = pref;
     m_lang = lang;
-    QLocale::setDefault(QLocale(lang == QLatin1String("lt")   ? QStringLiteral("lt_LT")
-                                 : lang == QLatin1String("es") ? QStringLiteral("es_ES")
-                                                               : QStringLiteral("en_US")));
+    QLocale::setDefault(QLocale(lang));
     ++m_revision;
     emit languageChanged();
 }
@@ -122,6 +123,20 @@ QString I18n::pluralCategory(const QString &lang, int n)
             return QStringLiteral("few");
         return QStringLiteral("other");
     }
+    if (lang == QLatin1String("lv")) {
+        const int m10 = abs % 10, m100 = abs % 100;
+        if (m10 == 0 || (m100 >= 11 && m100 <= 19))
+            return QStringLiteral("zero");
+        return m10 == 1 ? QStringLiteral("one") : QStringLiteral("other");
+    }
+    if (lang == QLatin1String("pl") || lang == QLatin1String("ru") || lang == QLatin1String("uk")) {
+        const int m10 = abs % 10, m100 = abs % 100;
+        if (lang == QLatin1String("pl") ? abs == 1 : m10 == 1 && m100 != 11)
+            return QStringLiteral("one");
+        return m10 >= 2 && m10 <= 4 && !(m100 >= 12 && m100 <= 14) ? QStringLiteral("few") : QStringLiteral("many");
+    }
+    if (lang == QLatin1String("zh"))
+        return QStringLiteral("other");
     return abs == 1 ? QStringLiteral("one") : QStringLiteral("other");
 }
 
@@ -147,9 +162,5 @@ QString I18n::tc(const QString &key, int count, const QVariantMap &vars) const
 
 QString I18n::endonym(const QString &lang) const
 {
-    QString name = QLocale(lang).nativeLanguageName();
-    if (name.isEmpty())
-        return lang;
-    name[0] = name[0].toUpper();
-    return name;
+    return m_catalogs.value(lang).value(QStringLiteral("desktop.language"), lang);
 }

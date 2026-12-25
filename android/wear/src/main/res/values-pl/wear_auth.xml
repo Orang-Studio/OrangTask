@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="wear_pairing_title">Logowanie telefonem</string>
+    <string name="wear_pairing_checking">Sprawdzam telefon...</string>
+    <string name="wear_pairing_checking_hint">Telefon zaloguje ten zegarek automatycznie.</string>
+    <string name="wear_pairing_waiting">Czekam na telefon</string>
+    <string name="wear_pairing_waiting_hint">Połącz zegarek z telefonem z Androidem, na którym masz OrangTask.</string>
+    <string name="wear_pairing_sign_in">Zaloguj się na telefonie</string>
+    <string name="wear_pairing_sign_in_hint">Zaloguj się w OrangTask na telefonie. Twoje konto pojawi się tutaj automatycznie.</string>
+    <string name="wear_pairing_unlock">Odblokuj OrangTask na telefonie</string>
+    <string name="wear_pairing_unlock_hint">Odblokuj OrangTask na telefonie, aby dokończyć logowanie na tym zegarku.</string>
+    <string name="wear_pairing_signing_in">Loguję z telefonu...</string>
+    <string name="wear_pairing_signing_in_hint">Twoje konto z telefonu jest przenoszone na ten zegarek.</string>
+    <string name="wear_pairing_connected">Połączono z twoim kontem</string>
+    <string name="wear_pairing_connected_hint">Otwieram twoje zadania...</string>
+    <string name="wear_pairing_open_phone">Otwórz w telefonie</string>
+    <string name="wear_pairing_opening_phone">Otwieram aplikację w telefonie...</string>
+    <string name="wear_pairing_phone_opened">Kontynuuj na telefonie.</string>
+    <string name="wear_pairing_phone_unavailable">Nie udało się otworzyć OrangTask na telefonie. Sprawdź połączenie i spróbuj ponownie.</string>
+    <string name="wear_manage_login_on_phone">Zarządzaj logowaniem w telefonie</string>
+    <string name="wear_manage_login_hint">Zegarek korzysta z konta na telefonie. Logowaniem, wylogowaniem i PIN-em zarządzasz na telefonie.</string>
+</resources>

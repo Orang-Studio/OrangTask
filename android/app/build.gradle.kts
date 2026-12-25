@@ -15,6 +15,9 @@ val keystoreProps = Properties().apply {
 }
 val appVersionName = (findProperty("versionName") as String?) ?: "3.1.0"
 val appVersionCode = (findProperty("versionCode") as String?)?.toInt() ?: 30100
+// every values folder with app texts is a language
+val appLanguages = listOf("en") + file("src/main/res").list().orEmpty().filter { it.startsWith("values-") }.map { it.removePrefix("values-") }.sorted()
+
 android {
     namespace = "lt.oranges.orangtask"
     compileSdk = 36
@@ -27,6 +30,7 @@ android {
         versionName = appVersionName
 
         buildConfigField("String", "API_BASE_URL", "\"https://task.oranges.lt\"")
+        buildConfigField("String", "LANGUAGES", "\"${appLanguages.joinToString(",")}\"")
         buildConfigField("boolean", "IS_WEAR_APP", "false")
     }
 

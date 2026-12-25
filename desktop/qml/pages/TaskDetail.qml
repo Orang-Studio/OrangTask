@@ -283,7 +283,7 @@ Rectangle {
                                 color: root.dueDate ? (Format.isOverdue(root.task.due_date || "") && !root.done ? Theme.red500 : Theme.text)
                                                     : Theme.textFaint
                                 text: root.dueDate
-                                      ? new Date(root.dueDate + "T00:00:00").toLocaleDateString(root.locale, "ddd, d MMM yyyy")
+                                      ? new Date(root.dueDate + "T00:00:00").toLocaleDateString(root.locale, Format.datePattern(true))
                                       : Tr.t("desktop.task.noDueDate")
                             }
                             DatePicker {
@@ -377,7 +377,7 @@ Rectangle {
                                 font.pixelSize: Theme.fontSm
                                 color: root.remindDate ? Theme.text : Theme.textFaint
                                 text: root.remindDate
-                                      ? new Date(root.remindDate + "T00:00:00").toLocaleDateString(root.locale, "ddd, d MMM yyyy")
+                                      ? new Date(root.remindDate + "T00:00:00").toLocaleDateString(root.locale, Format.datePattern(true))
                                       : Tr.t("taskDetail.reminder")
                             }
                             DatePicker {

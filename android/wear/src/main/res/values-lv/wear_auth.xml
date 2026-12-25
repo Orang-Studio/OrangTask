@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="wear_pairing_title">Pieteikšanās ar tālruni</string>
+    <string name="wear_pairing_checking">Pārbauda tālruni...</string>
+    <string name="wear_pairing_checking_hint">Tālrunis automātiski pieteiks šo pulksteni.</string>
+    <string name="wear_pairing_waiting">Gaida tālruni</string>
+    <string name="wear_pairing_waiting_hint">Savienojiet pulksteni ar Android tālruni, kurā ir instalēts OrangTask.</string>
+    <string name="wear_pairing_sign_in">Piesakieties tālrunī</string>
+    <string name="wear_pairing_sign_in_hint">Piesakieties lietotnē OrangTask savā tālrunī. Jūsu konts šeit parādīsies automātiski.</string>
+    <string name="wear_pairing_unlock">Atbloķējiet OrangTask tālrunī</string>
+    <string name="wear_pairing_unlock_hint">Atbloķējiet OrangTask tālrunī, lai pabeigtu pieteikšanos šajā pulkstenī.</string>
+    <string name="wear_pairing_signing_in">Piesaka no tālruņa...</string>
+    <string name="wear_pairing_signing_in_hint">Jūsu tālruņa konts tiek pārsūtīts uz šo pulksteni.</string>
+    <string name="wear_pairing_connected">Savienots ar jūsu kontu</string>
+    <string name="wear_pairing_connected_hint">Atver jūsu uzdevumus...</string>
+    <string name="wear_pairing_open_phone">Atvērt tālruņa lietotni</string>
+    <string name="wear_pairing_opening_phone">Atver tālruņa lietotni...</string>
+    <string name="wear_pairing_phone_opened">Turpiniet savā tālrunī.</string>
+    <string name="wear_pairing_phone_unavailable">Neizdevās atvērt OrangTask tālrunī. Pārbaudiet savienojumu un mēģiniet vēlreiz.</string>
+    <string name="wear_manage_login_on_phone">Pārvaldīt pieteikšanos tālrunī</string>
+    <string name="wear_manage_login_hint">Pulkstenis izmanto jūsu tālruņa kontu. Pārvaldiet pieteikšanos, izrakstīšanos un PIN savā tālrunī.</string>
+</resources>
