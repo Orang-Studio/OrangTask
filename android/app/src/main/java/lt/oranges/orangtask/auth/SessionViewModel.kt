@@ -35,6 +35,7 @@ class SessionViewModel @Inject constructor(
     private val _state = MutableStateFlow<SessionState>(SessionState.Loading)
     val state: StateFlow<SessionState> = _state
     private var loadJob: Job? = null
+    private var backupChecked: String? = null
 
     init {
         viewModelScope.launch {
@@ -91,6 +92,7 @@ class SessionViewModel @Inject constructor(
         val revision = tokenStore.sessionRevision
         if (!tokenStore.hasSession) {
             _state.value = SessionState.LoggedOut
+            backupChecked = null
             return
         }
         // the lock screen needs no answer from the server
@@ -110,9 +112,10 @@ class SessionViewModel @Inject constructor(
             fromCache()
         }
         if (tokenStore.sessionRevision != revision) return
-        val before = (_state.value as? SessionState.Active)?.user?.id
         _state.value = next
-        if (next is SessionState.Active && next.user?.id != before) backup.catchUp()
+        val user = (next as? SessionState.Active)?.user?.id
+        if (user != null && user != backupChecked) backup.catchUp()
+        backupChecked = user
     }
 
     private fun fromCache(): SessionState = recoverStoredSession(tokenStore.hasSession, repo.cachedUser())
