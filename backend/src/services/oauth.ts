@@ -281,9 +281,13 @@ export async function cleanupOAuth() {
     DELETE FROM oauth_grants g WHERE created_at < now() - interval '1 day'
       AND NOT EXISTS (SELECT 1 FROM oauth_tokens t WHERE t.grant_id = g.id)
   `
-  // chatgpt keeps one registered client for months
+  // a used registration gets a late date, chatgpt keeps one for months
   await sql`
-    DELETE FROM oauth_clients c WHERE created_at < now() - interval '180 days'
+    UPDATE oauth_clients c SET created_at = now() + interval '180 days' WHERE created_at < now() + interval '179 days'
+      AND EXISTS (SELECT 1 FROM oauth_grants g WHERE g.client_id = c.id)
+  `
+  await sql`
+    DELETE FROM oauth_clients c WHERE created_at < now() - interval '3 days'
       AND NOT EXISTS (SELECT 1 FROM oauth_grants g WHERE g.client_id = c.id)
   `
 }

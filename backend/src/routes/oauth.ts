@@ -1,3 +1,4 @@
+import { bodyLimit } from 'hono/body-limit'
 import { Hono, type Context } from 'hono'
 import { cors } from 'hono/cors'
 import sql from '../db/client.js'
@@ -98,7 +99,9 @@ app.get('/authorize', rateLimit({ windowMs: 60000, max: 60, keyPrefix: 'oauth-au
   return c.redirect(`${APP_URL}/connect?request=${id}`)
 })
 
-app.post('/token', rateLimit({ windowMs: 60000, max: 300, keyPrefix: 'oauth-token' }), async (c) => {
+const small = bodyLimit({ maxSize: 32 * 1024 })
+
+app.post('/token', small, rateLimit({ windowMs: 60000, max: 300, keyPrefix: 'oauth-token' }), async (c) => {
   const body = await formBody(c)
   c.header('Cache-Control', 'no-store')
   try {
@@ -111,11 +114,13 @@ app.post('/token', rateLimit({ windowMs: 60000, max: 300, keyPrefix: 'oauth-toke
   }
 })
 
-app.post('/register', rateLimit({ windowMs: 60000, max: 60, keyPrefix: 'oauth-reg' }), async (c) => {
+const perDay = rateLimit({ windowMs: 86_400_000, max: 1000, keyPrefix: 'oauth-reg-day' })
+
+app.post('/register', small, rateLimit({ windowMs: 60000, max: 60, keyPrefix: 'oauth-reg' }), perDay, async (c) => {
   const body = await c.req.json().catch(() => null)
   const uris = body?.redirect_uris
-  if (!Array.isArray(uris) || uris.length === 0 || uris.length > 10 || !uris.every(validRedirectUri)) {
-    return problem(c, 'invalid_redirect_uri', 'redirect_uris must be https or loopback addresses')
+  if (!Array.isArray(uris) || uris.length === 0 || uris.length > 10 || !uris.every((u) => validRedirectUri(u) && u.length <= 500)) {
+    return problem(c, 'invalid_redirect_uri', 'redirect_uris must be https or loopback addresses of at most 500 characters')
   }
   const client = await registerClient(cleanClientName(body.client_name), uris)
   c.header('Cache-Control', 'no-store')
@@ -131,7 +136,7 @@ app.post('/register', rateLimit({ windowMs: 60000, max: 60, keyPrefix: 'oauth-re
   }, 201)
 })
 
-app.post('/revoke', rateLimit({ windowMs: 60000, max: 60, keyPrefix: 'oauth-rev' }), async (c) => {
+app.post('/revoke', small, rateLimit({ windowMs: 60000, max: 60, keyPrefix: 'oauth-rev' }), async (c) => {
   const { token } = await formBody(c)
   if (token) await revokeToken(token)
   return c.body(null, 200)

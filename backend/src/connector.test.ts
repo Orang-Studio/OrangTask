@@ -221,6 +221,36 @@ suite('connector safety', () => {
     expect((await b.token({ grant_type: 'refresh_token', refresh_token: b.tokens.refresh_token, client_id: b.client.client_id })).status).toBe(400)
   })
 
+  test('registration only takes small requests', async () => {
+    const register = async (body: Json) => (await fetch(`${BASE}/oauth/register`, {
+      method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Real-IP': newId() }, body: JSON.stringify(body),
+    })).status
+    expect(await register({ redirect_uris: [redirect] })).toBe(201)
+    expect(await register({ redirect_uris: [`${redirect}?x=${'a'.repeat(600)}`] })).toBe(400)
+    expect(await register({ redirect_uris: [redirect], software_statement: 'a'.repeat(40_000) })).toBe(413)
+  })
+
+  test.skipIf(!process.env.TEST_DATABASE_URL)('unused registrations go after a few days, used ones stay', async () => {
+    process.env.DATABASE_URL = process.env.TEST_DATABASE_URL
+    const { cleanupOAuth } = await import('./services/oauth.js')
+    const db = postgres(process.env.TEST_DATABASE_URL!)
+    const add = async (days: number) => {
+      const id = `otc_${newId()}`
+      await db`INSERT INTO oauth_clients (id, name, redirect_uris, created_at) VALUES (${id}, 't', ${[redirect]}, now() - ${days} * interval '1 day')`
+      return id
+    }
+    const { client: used } = await assistant()
+    await db`UPDATE oauth_clients SET created_at = now() - interval '20 days' WHERE id = ${used.client_id}`
+    const [old, fresh] = [await add(4), await add(1)]
+    await cleanupOAuth()
+    // the last person disconnects but the app keeps its registration
+    await db`DELETE FROM oauth_grants WHERE client_id = ${used.client_id}`
+    await cleanupOAuth()
+    const left = await db`SELECT id FROM oauth_clients WHERE id IN ${db([old, fresh, used.client_id])}`
+    expect(left.map((r) => r.id).sort()).toEqual([fresh, used.client_id].sort())
+    await db.end()
+  })
+
   test('the domain token is plain text', async () => {
     const res = await fetch(`${BASE}/.well-known/openai-apps-challenge`)
     expect(res.headers.get('content-type')).toContain('text/plain')
