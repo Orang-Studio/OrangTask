@@ -405,14 +405,24 @@ void SyncEngine::onEvent(const QString &type, const QJsonValue &data)
     const QString id = o.value(QStringLiteral("id")).toString();
 
     if (type == QLatin1String("task.created") || type == QLatin1String("task.updated")) {
-        if (id.isEmpty() || m_deferred.contains(id) || m_queue->references(id))
+        if (id.isEmpty() || m_deferred.contains(id))
             return;
+        if (m_queue->references(id)) {
+            // our edit wins but the count is never part of an edit
+            if (m_store->tasks().contains(id) && o.contains(QStringLiteral("subtask_count"))) {
+                QJsonObject t = m_store->task(id);
+                t.insert(QStringLiteral("subtask_count"), o.value(QStringLiteral("subtask_count")));
+                m_store->upsert(Store::Tasks, t, false);
+            }
+            return;
+        }
         if (o.size() == 1) {
             // tag change the event only names the task
             refreshListSoon(S::str(m_store->task(id), "list_id"));
             return;
         }
-        const bool isNew = !m_store->tasks().contains(id);
+        // an update can name a subtask that was never loaded here
+        const bool isNew = type == QLatin1String("task.created") && !m_store->tasks().contains(id);
         m_store->upsert(Store::Tasks, o, true);
         refreshIfAssigneeUnnamed(o);
         const QString parentId = S::str(o, "parent_id");
@@ -426,10 +436,13 @@ void SyncEngine::onEvent(const QString &type, const QJsonValue &data)
     } else if (type == QLatin1String("list.updated")) {
         if (m_queue->references(id))
             return;
-        const bool isNew = !m_store->lists().contains(id);
+        // imports only send this one event for all their tasks
+        if (o.size() == 1) {
+            refresh();
+            return;
+        }
         m_store->upsert(Store::Lists, o, true);
-        if (isNew)
-            refreshListSoon(id);
+        refreshListSoon(id);
     } else if (type == QLatin1String("list.deleted")) {
         m_store->remove(Store::Lists, id);
     } else if (type == QLatin1String("scratchpad.created") || type == QLatin1String("scratchpad.updated")) {

@@ -46,6 +46,7 @@
     <string name="continue_with_google">Continuar con Google</string>
     <string name="copy_key">Copiar clave</string>
     <string name="copy_url">Copiar URL</string>
+    <string name="could_not_complete_task">No se ha podido completar la tarea</string>
     <string name="could_not_delete_task">No se ha podido eliminar la tarea</string>
     <string name="could_not_read_keep_zip">No se ha podido leer ese archivo. Elige el .zip de Google Takeout (sin descomprimirlo).</string>
     <string name="create">Crear</string>
@@ -389,6 +390,7 @@
     </plurals>
     <string name="task_due_soon_description">1 hora antes de que venza una tarea</string>
     <string name="task_due_soon_label">Tarea a punto de vencer</string>
+    <string name="task_completed">Se ha completado \"%1$s\"</string>
     <string name="task_deleted">Se ha eliminado \"%1$s\"</string>
     <string name="teammate_email_placeholder">companero@ejemplo.com</string>
     <string name="theme">Tema</string>
@@ -404,7 +406,7 @@
     <string name="unlock">Desbloquear</string>
     <string name="unlock_your_tasks">Desbloquea tus tareas</string>
     <string name="upcoming">Próximas</string>
-    <string name="upcoming_empty_description">No hay nada programado para los próximos 7 días.</string>
+    <string name="upcoming_empty_description">Aquí verás las tareas con fecha.</string>
     <string name="use_different_email">Usar otro correo</string>
     <string name="use_password_instead">Usar contraseña</string>
     <string name="valid_email_error">Escribe un correo válido</string>
@@ -472,6 +474,12 @@
     <string name="open_settings">Abrir ajustes</string>
     <string name="not_now">Ahora no</string>
     <string name="language_spanish">Español</string>
+    <string name="list_view">Lista</string>
+    <string name="calendar_view">Calendario</string>
+    <string name="no_color">Sin color</string>
+    <string name="repeat_scope_title">Cambiar tarea que se repite</string>
+    <string name="repeat_scope_this">Solo esta</string>
+    <string name="repeat_scope_later">Esta y las siguientes</string>
     <string name="import_data">Importar datos de OrangTask</string>
     <string name="import_data_description">Todo lo que hay en el archivo se añade a lo que ya tienes.</string>
     <string name="import_json">Importar JSON</string>
@@ -489,4 +497,12 @@
     <string name="alarm_volume">Volumen de alarma</string>
     <string name="sound_and_vibration">Sonido y vibración</string>
     <string name="alarm_reminder_channel">Recordatorios exactos con volumen de alarma</string>
+    <string name="color_orange">Naranja</string>
+    <string name="color_red">Rojo</string>
+    <string name="color_yellow">Amarillo</string>
+    <string name="color_green">Verde</string>
+    <string name="color_blue">Azul</string>
+    <string name="color_purple">Violeta</string>
+    <string name="color_pink">Rosa</string>
+    <string name="color_gray">Gris</string>
 </resources>

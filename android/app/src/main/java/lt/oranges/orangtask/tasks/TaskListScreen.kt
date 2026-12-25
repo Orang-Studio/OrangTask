@@ -1,6 +1,7 @@
 package lt.oranges.orangtask.tasks
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -21,6 +22,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.outlined.FormatListBulleted
 import androidx.compose.material.icons.outlined.Add
 import androidx.compose.material.icons.outlined.CalendarMonth
 import androidx.compose.material.icons.outlined.ErrorOutline
@@ -58,6 +60,8 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.res.pluralStringResource
 import lt.oranges.orangtask.core.i18n.tr
 import androidx.compose.ui.text.font.FontWeight
@@ -65,14 +69,18 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import kotlinx.coroutines.channels.ReceiveChannel
 import lt.oranges.orangtask.R
-import java.util.Locale
-import java.time.format.DateTimeFormatter
+import java.time.LocalDate
+import lt.oranges.orangtask.core.db.ListEntity
 import lt.oranges.orangtask.core.db.TaskEntity
 import lt.oranges.orangtask.notifications.NotificationBell
 import lt.oranges.orangtask.ui.components.EmptyState
@@ -82,10 +90,12 @@ import lt.oranges.orangtask.ui.components.ListIcon
 import lt.oranges.orangtask.ui.components.OrangTextField
 import lt.oranges.orangtask.ui.components.isDarkTheme
 import lt.oranges.orangtask.ui.components.listIconFor
+import lt.oranges.orangtask.ui.components.colorName
 import lt.oranges.orangtask.ui.components.parseHexColor
 import lt.oranges.orangtask.ui.components.priorityLabel
 import lt.oranges.orangtask.ui.components.rememberHaptics
 import lt.oranges.orangtask.ui.format.formatDueDate
+import lt.oranges.orangtask.ui.theme.Ink600
 import lt.oranges.orangtask.ui.theme.Ink700
 import lt.oranges.orangtask.ui.theme.Orange500
 
@@ -120,6 +130,12 @@ private val SMART_CONFIGS = mapOf(
     ),
 )
 
+// the server leaves the list name out when it sends all tasks
+internal fun List<TaskEntity>.withListNames(lists: List<ListEntity>): List<TaskEntity> {
+    val names = lists.associate { it.id to it.name }
+    return map { if (it.listName == null) it.copy(listName = names[it.listId]) else it }
+}
+
 @Composable
 fun TaskListScreen(
     quickAddRequests: ReceiveChannel<Unit>,
@@ -127,10 +143,11 @@ fun TaskListScreen(
     onOpenNotifications: (() -> Unit)? = null,
     viewModel: TaskListViewModel = hiltViewModel(),
 ) {
-    val tasks by viewModel.tasks.collectAsStateWithLifecycle()
+    val loaded by viewModel.tasks.collectAsStateWithLifecycle()
     val list by viewModel.list.collectAsStateWithLifecycle()
     val lists by viewModel.lists.collectAsStateWithLifecycle()
     val tags by viewModel.tags.collectAsStateWithLifecycle()
+    val tasks = remember(loaded, lists) { loaded.withListNames(lists) }
     val selectedTask by viewModel.selectedTask.collectAsStateWithLifecycle()
     val subtasks by viewModel.subtasks.collectAsStateWithLifecycle()
 
@@ -138,6 +155,8 @@ fun TaskListScreen(
     val smart = if (isListRoute) null else SMART_CONFIGS[viewModel.kind] ?: SMART_CONFIGS.getValue("today")
     val canEdit = if (isListRoute) viewModel.canEditList(viewModel.listId!!)
         else true
+    val isUpcoming = !isListRoute && viewModel.kind == "upcoming"
+    val upcomingList by viewModel.upcomingList.collectAsStateWithLifecycle()
     val showQuickAdd = canEdit && (isListRoute || smart?.allowAdd == true)
 
     val snackbar = remember { SnackbarHostState() }
@@ -190,6 +209,15 @@ fun TaskListScreen(
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }
+                if (isUpcoming) {
+                    IconButton(onClick = viewModel::toggleUpcomingList) {
+                        Icon(
+                            if (upcomingList) Icons.Outlined.CalendarMonth else Icons.AutoMirrored.Outlined.FormatListBulleted,
+                            contentDescription = tr(if (upcomingList) R.string.calendar_view else R.string.list_view),
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                }
                 if (onOpenNotifications != null && !isListRoute) {
                     NotificationBell(onClick = onOpenNotifications)
                 }
@@ -214,39 +242,40 @@ fun TaskListScreen(
             }
             HorizontalDivider(color = if (isDarkTheme()) Ink700 else Color(0xFFE5E7EB))
 
-            if (viewModel.kind == "upcoming" && !isListRoute) {
-                val month by viewModel.calendarMonth.collectAsStateWithLifecycle()
-                val day by viewModel.selectedDay.collectAsStateWithLifecycle()
-                val lists by viewModel.lists.collectAsStateWithLifecycle()
-                UpcomingCalendar(
-                    month = month,
-                    selected = day,
-                    tasks = tasks,
-                    listColors = lists.associate { it.id to it.color },
-                    onMonth = { viewModel.calendarMonth.value = it },
-                    onSelect = { viewModel.selectedDay.value = it },
-                )
-                Text(
-                    day.format(DateTimeFormatter.ofPattern("EEEE, MMMM d", Locale.getDefault())).uppercase(),
-                    fontSize = 12.sp,
-                    fontWeight = FontWeight.Bold,
-                    letterSpacing = 1.sp,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.padding(start = 16.dp, top = 16.dp, bottom = 8.dp),
-                )
-            }
             Box(modifier = Modifier.weight(1f)) {
-                val dayTasks = if (viewModel.kind == "upcoming" && !isListRoute) {
-                    val day by viewModel.selectedDay.collectAsStateWithLifecycle()
-                    tasks.filter { it.dueDay() == day }
-                } else tasks
                 when {
-                    viewModel.kind == "upcoming" && !isListRoute && dayTasks.isEmpty() -> Text(
-                        tr(R.string.no_tasks_this_day),
-                        fontSize = 14.sp,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.padding(horizontal = 16.dp),
-                    )
+                    isUpcoming && !upcomingList -> {
+                        val month by viewModel.calendarMonth.collectAsStateWithLifecycle()
+                        val day by viewModel.selectedDay.collectAsStateWithLifecycle()
+                        val dayTasks = tasks.filter { it.dueDay() == day }
+                        // the month scrolls with the tasks, it is taller than a phone on its side
+                        TaskLazyList(tasks = dayTasks, showListName = true, reorderable = false, viewModel = viewModel) {
+                            UpcomingCalendar(
+                                month = month,
+                                selected = day,
+                                tasks = tasks,
+                                listColors = lists.associate { it.id to it.color },
+                                onMonth = { viewModel.calendarMonth.value = it },
+                                onSelect = { viewModel.selectedDay.value = it },
+                            )
+                            Text(
+                                dayLabel(day).uppercase(),
+                                fontSize = 12.sp,
+                                fontWeight = FontWeight.Bold,
+                                letterSpacing = 1.sp,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier.padding(start = 16.dp, top = 16.dp, bottom = 8.dp).semantics { heading() },
+                            )
+                            if (dayTasks.isEmpty()) {
+                                Text(
+                                    tr(R.string.no_tasks_this_day),
+                                    fontSize = 14.sp,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    modifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = 16.dp),
+                                )
+                            }
+                        }
+                    }
                     viewModel.initialLoading && tasks.isEmpty() -> TaskListSkeleton()
                     tasks.isEmpty() -> EmptyState(
                         icon = if (isListRoute) listIconFor(list?.icon) else smart!!.icon,
@@ -255,8 +284,9 @@ fun TaskListScreen(
                         description = if (isListRoute) tr(R.string.list_empty_description)
                         else tr(smart!!.emptyDescriptionRes),
                     )
+                    isUpcoming -> UpcomingList(tasks, viewModel)
                     else -> TaskLazyList(
-                        tasks = dayTasks,
+                        tasks = tasks,
                         showListName = !isListRoute,
                         // positions are per list like desktop only list views reorder
                         reorderable = isListRoute && canEdit,
@@ -284,6 +314,9 @@ fun TaskListScreen(
         )
     }
 
+    // here and not in the sheet, closing the sheet also saves
+    if (viewModel.askScope) RepeatScopeDialog(onAnswer = viewModel::answerScope)
+
     if (shareOpen && list != null) {
         ShareSheet(
             listName = list?.name ?: "",
@@ -303,15 +336,87 @@ fun TaskListScreen(
 }
 
 @Composable
+private fun RepeatScopeDialog(onAnswer: (String?) -> Unit) {
+    AlertDialog(
+        onDismissRequest = { onAnswer(null) },
+        title = { Text(tr(R.string.repeat_scope_title)) },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                listOf("this" to R.string.repeat_scope_this, "later" to R.string.repeat_scope_later).forEach { (scope, label) ->
+                    Text(
+                        tr(label),
+                        fontSize = 16.sp,
+                        color = MaterialTheme.colorScheme.onSurface,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .border(1.dp, if (isDarkTheme()) Ink600 else Color(0xFFD1D5DB))
+                            .clickable(role = Role.Button) { onAnswer(scope) }
+                            .padding(horizontal = 16.dp, vertical = 14.dp),
+                    )
+                }
+            }
+        },
+        confirmButton = {},
+        dismissButton = { TextButton(onClick = { onAnswer(null) }) { Text(tr(R.string.cancel)) } },
+    )
+}
+
+@Composable
+private fun UpcomingList(tasks: List<TaskEntity>, viewModel: TaskListViewModel) {
+    val lists by viewModel.lists.collectAsStateWithLifecycle()
+    val inboxId = lists.firstOrNull { it.isInbox }?.id
+    val today = LocalDate.now()
+    LazyColumn(modifier = Modifier.fillMaxSize()) {
+        groupByDay(tasks, today).forEach { (day, group) ->
+            item(key = day?.toString() ?: "overdue") {
+                Text(
+                    when (day) {
+                        null -> tr(R.string.overdue)
+                        today -> tr(R.string.date_today)
+                        today.plusDays(1) -> tr(R.string.date_tomorrow)
+                        else -> dayLabel(day)
+                    },
+                    fontSize = 14.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = when {
+                        day != null -> MaterialTheme.colorScheme.onSurface
+                        isDarkTheme() -> Color(0xFFF87171)
+                        else -> Color(0xFFB91C1C)
+                    },
+                    modifier = Modifier.animateItem().padding(start = 16.dp, end = 16.dp, top = 20.dp, bottom = 8.dp)
+                        .semantics { heading() },
+                )
+            }
+            items(group, key = { it.id }) { task ->
+                Box(Modifier.animateItem()) {
+                    TaskRow(
+                        task = task,
+                        showListName = task.listId != inboxId,
+                        onToggleComplete = { viewModel.toggleComplete(task) },
+                        onSwipeComplete = { viewModel.completeWithUndo(task) },
+                        onDelete = { viewModel.deleteTask(task) },
+                        onOpen = { viewModel.openTask(task) },
+                        canEdit = viewModel.canEditList(task.listId),
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
 private fun TaskLazyList(
     tasks: List<TaskEntity>,
     showListName: Boolean,
     reorderable: Boolean,
     viewModel: TaskListViewModel,
+    header: (@Composable () -> Unit)? = null,
 ) {
     val lists by viewModel.lists.collectAsStateWithLifecycle()
     val inboxId = lists.firstOrNull { it.isInbox }?.id
     val haptics = rememberHaptics()
+    val focusManager = LocalFocusManager.current
+    val keyboard = LocalSoftwareKeyboardController.current
     val listState = rememberLazyListState()
     // order shown while a drag runs and until Room emits the saved order
     var localOrder by remember { mutableStateOf<List<TaskEntity>?>(null) }
@@ -344,6 +449,7 @@ private fun TaskLazyList(
     }
 
     LazyColumn(state = listState, modifier = Modifier.fillMaxSize()) {
+        if (header != null) item(key = "header") { Column { header() } }
         items(shown, key = { it.id }) { task ->
             val dragging = reorder.draggingKey == task.id
             Box(
@@ -355,7 +461,11 @@ private fun TaskLazyList(
                 } else {
                     Modifier.animateItem()
                 }).then(
-                    if (reorderable) Modifier.reorderOnHold(reorder, task.id, onStart = { haptics.longPress() })
+                    if (reorderable) Modifier.reorderOnHold(reorder, task.id, onStart = {
+                        haptics.longPress()
+                        keyboard?.hide()
+                        focusManager.clearFocus()
+                    })
                     else Modifier,
                 ),
             ) {
@@ -363,6 +473,7 @@ private fun TaskLazyList(
                     task = task,
                     showListName = showListName && task.listId != inboxId,
                     onToggleComplete = { viewModel.toggleComplete(task) },
+                    onSwipeComplete = { viewModel.completeWithUndo(task) },
                     onDelete = { viewModel.deleteTask(task) },
                     onOpen = { viewModel.openTask(task) },
                     canEdit = viewModel.canEditList(task.listId),
@@ -574,6 +685,7 @@ private fun ListMenu(
             text = {
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     LIST_COLORS.forEach { hex ->
+                        val name = colorName(hex)
                         Box(
                             modifier = Modifier
                                 .size(28.dp)
@@ -581,7 +693,8 @@ private fun ListMenu(
                                 .clickable {
                                     onSetColor(hex)
                                     colorOpen = false
-                                },
+                                }
+                                .semantics { contentDescription = name },
                         )
                     }
                 }

@@ -4,6 +4,7 @@ import { Sidebar } from './Sidebar'
 import { MobileTabBar } from './MobileTabBar'
 import { CommandPalette } from './CommandPalette'
 import { ShortcutsModal } from './ShortcutsModal'
+import { RepeatScopeDialog } from './RepeatScopeDialog'
 import { NotificationBell } from './NotificationBell'
 import { useGlobalKeyboard } from '../hooks/useKeyboard'
 import { useWebSocket } from '../hooks/useWebSocket'
@@ -122,6 +123,7 @@ export function Layout() {
 
         <CommandPalette open={paletteOpen} onClose={() => setPaletteOpen(false)} />
         <ShortcutsModal open={shortcutsOpen} onClose={() => setShortcutsOpen(false)} />
+        <RepeatScopeDialog />
       </div>
     </LayoutContext.Provider>
   )

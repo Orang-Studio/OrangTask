@@ -11,6 +11,9 @@ import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.zIndex
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -19,6 +22,9 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.BasicTextField
@@ -28,6 +34,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.outlined.Add
+import androidx.compose.material.icons.outlined.Block
 import androidx.compose.material.icons.outlined.CalendarMonth
 import androidx.compose.material.icons.outlined.Close
 import androidx.compose.ui.text.style.TextOverflow
@@ -37,6 +44,7 @@ import androidx.compose.material.icons.outlined.Delete
 import androidx.compose.material.icons.outlined.Flag
 import androidx.compose.material.icons.outlined.LocalOffer
 import androidx.compose.material.icons.outlined.Notifications
+import androidx.compose.material.icons.outlined.Palette
 import androidx.compose.material.icons.outlined.Person
 import androidx.compose.material.icons.outlined.Repeat
 import androidx.compose.material3.AlertDialog
@@ -66,10 +74,15 @@ import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import lt.oranges.orangtask.core.i18n.tr
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextDecoration
@@ -81,9 +94,13 @@ import lt.oranges.orangtask.core.db.TaskEntity
 import lt.oranges.orangtask.core.network.MemberDto
 import lt.oranges.orangtask.ui.components.Avatar
 import lt.oranges.orangtask.ui.components.FieldLabel
+import lt.oranges.orangtask.ui.components.LIST_COLORS
 import lt.oranges.orangtask.ui.components.OrangTextField
+import lt.oranges.orangtask.settings.findActivity
 import lt.oranges.orangtask.ui.components.PRIORITIES
+import lt.oranges.orangtask.ui.components.colorName
 import lt.oranges.orangtask.ui.components.isDarkTheme
+import lt.oranges.orangtask.ui.components.parseHexColor
 import lt.oranges.orangtask.ui.components.priorityColor
 import lt.oranges.orangtask.ui.components.priorityLabel
 import lt.oranges.orangtask.ui.components.rememberHaptics
@@ -96,7 +113,7 @@ import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
 
-@OptIn(ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
 fun TaskDetailSheet(
     task: TaskEntity,
@@ -108,11 +125,13 @@ fun TaskDetailSheet(
 ) {
     val haptics = rememberHaptics()
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+    val scroll = rememberScrollState()
     val dark = isDarkTheme()
     val muted = MaterialTheme.colorScheme.onSurfaceVariant
 
-    var title by rememberSaveable(task.id) { mutableStateOf(task.title) }
-    var notes by rememberSaveable(task.id) { mutableStateOf(task.notes ?: "") }
+    // a cancelled question puts the saved text back
+    var title by rememberSaveable(task.id, viewModel.cancelledEdits) { mutableStateOf(task.title) }
+    var notes by rememberSaveable(task.id, viewModel.cancelledEdits) { mutableStateOf(task.notes ?: "") }
     var newSubtask by rememberSaveable(task.id) { mutableStateOf("") }
     var newTagName by rememberSaveable(task.id) { mutableStateOf("") }
     var showTagPicker by rememberSaveable(task.id) { mutableStateOf(false) }
@@ -125,7 +144,6 @@ fun TaskDetailSheet(
     var pendingDayMillis by remember { mutableStateOf<Long?>(null) }
 
     // subtask order shown while a drag runs and until Room emits the saved order
-    val focusManager = LocalFocusManager.current
     var localSubtasks by remember(task.id) { mutableStateOf<List<TaskEntity>?>(null) }
     val shownSubtasks = localSubtasks ?: subtasks
     val subtaskReorder = rememberColumnReorderState(
@@ -152,10 +170,17 @@ fun TaskDetailSheet(
         if (subtaskReorder.draggingKey == null) localSubtasks = null
     }
 
-    fun commitDrafts() {
+    fun commitText() {
         if (!canEdit) return
         if (title.trim() != task.title && title.isNotBlank()) viewModel.setTitle(task.id, title)
         if (notes != (task.notes ?: "")) viewModel.setNotes(task.id, notes)
+    }
+    // one question covers the typed text too
+    LaunchedEffect(viewModel.askScope) { if (viewModel.askScope) commitText() }
+
+    fun commitDrafts() {
+        if (!canEdit) return
+        commitText()
         subtasks.forEach { subtask ->
             val draft = subtaskDrafts[subtask.id] ?: return@forEach
             if (draft.trim() != subtask.title && draft.isNotBlank()) viewModel.setTitle(subtask.id, draft)
@@ -168,11 +193,15 @@ fun TaskDetailSheet(
     }
 
     // also covers the sheet leaving composition without going through dismiss
-    val latestCommit by rememberUpdatedState(::commitDrafts)
-    DisposableEffect(task.id) { onDispose { latestCommit() } }
+    val latestCommit by rememberUpdatedState { commitDrafts() }
+    val activity = LocalContext.current.findActivity()
+    DisposableEffect(task.id) {
+        // a turned phone brings the sheet back with the typed text
+        onDispose { if (activity?.isChangingConfigurations != true) latestCommit() }
+    }
 
     fun dismiss() {
-        commitDrafts()
+        latestCommit()
         viewModel.closeTask()
     }
 
@@ -181,9 +210,13 @@ fun TaskDetailSheet(
         sheetState = sheetState,
         containerColor = if (dark) Ink850 else Color.White,
     ) {
+        // the sheet is its own window with its own focus
+        val focusManager = LocalFocusManager.current
+        val keyboard = LocalSoftwareKeyboardController.current
         Column(
             modifier = Modifier
-                .verticalScroll(rememberScrollState())
+                .scrollWhileReordering(subtaskReorder, scroll)
+                .verticalScroll(scroll)
                 .padding(horizontal = 20.dp)
                 .navigationBarsPadding()
                 .imePadding(),
@@ -235,8 +268,8 @@ fun TaskDetailSheet(
                 cursorBrush = SolidColor(Orange500),
                 modifier = Modifier
                     .fillMaxWidth()
-                    .onFocusChanged { state ->
-                        if (canEdit && !state.isFocused && title.trim() != task.title && title.isNotBlank()) {
+                    .onFocusLost {
+                        if (canEdit && title.trim() != task.title && title.isNotBlank()) {
                             viewModel.setTitle(task.id, title)
                         }
                     },
@@ -316,7 +349,11 @@ fun TaskDetailSheet(
             }
 
             DetailRow(icon = Icons.Outlined.Flag) {
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                FlowRow(
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                    modifier = Modifier.selectableGroup(),
+                ) {
                     PRIORITIES.forEach { p ->
                         val selected = task.priority == p
                         Text(
@@ -334,12 +371,38 @@ fun TaskDetailSheet(
                                 )
                                 .border(1.dp, if (selected) Orange500 else (if (dark) Ink600 else Color(0xFFD1D5DB)))
                                 .alpha(if (canEdit) 1f else 0.4f)
-                                .clickable(enabled = canEdit) {
+                                .selectable(selected = selected, enabled = canEdit, role = Role.RadioButton) {
                                     haptics.tap()
-                                    viewModel.setPriority(task.id, p)
+                                    if (!selected) viewModel.setPriority(task.id, p)
                                 }
                                 .padding(horizontal = 10.dp, vertical = 8.dp),
                         )
+                    }
+                }
+            }
+
+            DetailRow(icon = Icons.Outlined.Palette, alignTop = true) {
+                // an assistant can set a colour that is not in the row
+                val colors = listOf(null) + LIST_COLORS + listOfNotNull(task.color?.takeUnless { it in LIST_COLORS })
+                FlowRow(maxItemsInEachRow = 5, modifier = Modifier.offset(x = (-9).dp).selectableGroup()) {
+                    colors.forEach { hex ->
+                        val selected = task.color == hex
+                        val label = if (hex == null) tr(R.string.no_color) else colorName(hex)
+                        Box(
+                            contentAlignment = Alignment.Center,
+                            modifier = Modifier
+                                .size(48.dp)
+                                .alpha(if (canEdit) 1f else 0.4f)
+                                .selectable(selected = selected, enabled = canEdit, role = Role.RadioButton) {
+                                    haptics.tap()
+                                    if (!selected) viewModel.setColor(task.id, hex)
+                                }
+                                .semantics { contentDescription = label },
+                        ) {
+                            if (selected) Box(Modifier.size(38.dp).border(2.dp, muted, CircleShape))
+                            if (hex == null) Icon(Icons.Outlined.Block, contentDescription = null, tint = muted, modifier = Modifier.size(28.dp))
+                            else Box(Modifier.size(28.dp).background(parseHexColor(hex, Orange500), CircleShape))
+                        }
                     }
                 }
             }
@@ -441,7 +504,8 @@ fun TaskDetailSheet(
                                     tint = muted,
                                     modifier = Modifier
                                         .size(12.dp)
-                                        .clickable {
+                                        .alpha(if (canEdit) 1f else 0.4f)
+                                        .clickable(enabled = canEdit) {
                                             haptics.tap()
                                             viewModel.removeTag(task.id, tagId, tagName)
                                         },
@@ -506,8 +570,8 @@ fun TaskDetailSheet(
                     placeholder = tr(R.string.add_notes_placeholder),
                     singleLine = false,
                     minHeight = 96.dp,
-                    modifier = Modifier.onFocusChanged { state ->
-                        if (canEdit && !state.isFocused && notes != (task.notes ?: "")) {
+                    modifier = Modifier.onFocusLost {
+                        if (canEdit && notes != (task.notes ?: "")) {
                             viewModel.setNotes(task.id, notes)
                         }
                     },
@@ -516,6 +580,7 @@ fun TaskDetailSheet(
 
             DetailRow(icon = Icons.Outlined.Repeat) {
                 RecurrenceField(
+                    enabled = canEdit,
                     rule = task.recurrenceRule,
                     anchor = task.dueAtMillis
                         ?.let { Instant.ofEpochMilli(it).atZone(ZoneId.systemDefault()).toLocalDate() }
@@ -524,7 +589,7 @@ fun TaskDetailSheet(
                 )
             }
 
-            Column {
+            Column(Modifier.reorderRows(subtaskReorder)) {
                 FieldLabel(tr(R.string.subtasks))
                 Spacer(Modifier.height(8.dp))
                 subtaskReorder.keys = shownSubtasks.map { it.id }
@@ -541,16 +606,20 @@ fun TaskDetailSheet(
                                 }
                                 .shadow(if (dragging) 6.dp else 0.dp)
                                 .background(if (dragging) (if (dark) Ink850 else Color.White) else Color.Transparent)
-                                .reorderOnHold(subtaskReorder, subtask.id, onStart = {
+                                .then(if (!canEdit) Modifier else Modifier.reorderOnHold(subtaskReorder, subtask.id, onStart = {
                                     haptics.longPress()
                                     // drop the keyboard so the list isnt squeezed while dragging
+                                    keyboard?.hide()
                                     focusManager.clearFocus()
-                                }),
+                                })),
                         ) {
                             SubtaskRow(
                                 subtask = subtask,
-                                viewModel = viewModel,
-                                onDraftChanged = { id, value -> subtaskDrafts[id] = value },
+                                canEdit = canEdit,
+                                onToggle = { viewModel.toggleComplete(subtask) },
+                                onRename = { viewModel.setTitle(subtask.id, it) },
+                                onDelete = { viewModel.deleteTask(subtask) },
+                                onDraftChanged = { subtaskDrafts[subtask.id] = it },
                             )
                         }
                     }
@@ -694,6 +763,16 @@ fun TaskDetailSheet(
     }
 }
 
+// a field also reports no focus when it first shows
+@Composable
+private fun Modifier.onFocusLost(action: () -> Unit): Modifier {
+    var focused by remember { mutableStateOf(false) }
+    return onFocusChanged { state ->
+        if (focused && !state.isFocused) action()
+        focused = state.isFocused
+    }
+}
+
 @Composable
 private fun DetailRow(
     icon: androidx.compose.ui.graphics.vector.ImageVector,
@@ -718,17 +797,20 @@ private fun DetailRow(
 }
 
 @Composable
-private fun SubtaskRow(
+internal fun SubtaskRow(
     subtask: TaskEntity,
-    viewModel: TaskListViewModel,
-    onDraftChanged: (String, String) -> Unit,
+    canEdit: Boolean,
+    onToggle: () -> Unit,
+    onRename: (String) -> Unit,
+    onDelete: () -> Unit,
+    onDraftChanged: (String) -> Unit,
 ) {
     val haptics = rememberHaptics()
     val muted = MaterialTheme.colorScheme.onSurfaceVariant
     var draft by rememberSaveable(subtask.id) { mutableStateOf(subtask.title) }
 
     fun commit() {
-        if (draft.trim() != subtask.title && draft.isNotBlank()) viewModel.setTitle(subtask.id, draft)
+        if (draft.trim() != subtask.title && draft.isNotBlank()) onRename(draft)
     }
 
     Row(
@@ -740,50 +822,57 @@ private fun SubtaskRow(
             done = subtask.done,
             onClick = {
                 haptics.tap()
-                viewModel.toggleComplete(subtask)
+                onToggle()
             },
             size = 20.dp,
+            enabled = canEdit,
         )
-        BasicTextField(
-            value = draft,
-            onValueChange = {
-                draft = it
-                onDraftChanged(subtask.id, it)
-            },
-            singleLine = false,
-            textStyle = MaterialTheme.typography.bodyMedium.copy(
-                fontSize = 14.sp,
-                textDecoration = if (subtask.done) TextDecoration.LineThrough else null,
-                color = if (subtask.done) muted else MaterialTheme.colorScheme.onSurface,
-            ),
-            cursorBrush = SolidColor(Orange500),
-            keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
-            keyboardActions = KeyboardActions(onDone = { commit() }),
-            decorationBox = { inner ->
-                Box {
-                    if (draft.isEmpty()) {
-                        Text(
-                            tr(R.string.subtask_title),
-                            fontSize = 14.sp,
-                            color = muted.copy(alpha = 0.6f),
-                        )
-                    }
-                    inner()
-                }
-            },
-            modifier = Modifier
-                .weight(1f)
-                .onFocusChanged { state -> if (!state.isFocused) commit() },
-        )
+        Box(Modifier.weight(1f)) {
+            WithoutLongPress {
+                BasicTextField(
+                    enabled = canEdit,
+                    value = draft,
+                    onValueChange = {
+                        draft = it
+                        onDraftChanged(it)
+                    },
+                    singleLine = false,
+                    textStyle = MaterialTheme.typography.bodyMedium.copy(
+                        fontSize = 14.sp,
+                        textDecoration = if (subtask.done) TextDecoration.LineThrough else null,
+                        color = if (subtask.done) muted else MaterialTheme.colorScheme.onSurface,
+                    ),
+                    cursorBrush = SolidColor(Orange500),
+                    keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
+                    keyboardActions = KeyboardActions(onDone = { commit() }),
+                    decorationBox = { inner ->
+                        Box {
+                            if (draft.isEmpty()) {
+                                Text(
+                                    tr(R.string.subtask_title),
+                                    fontSize = 14.sp,
+                                    color = muted.copy(alpha = 0.6f),
+                                )
+                            }
+                            inner()
+                        }
+                    },
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .onFocusLost { commit() },
+                )
+            }
+        }
         Icon(
             Icons.Outlined.Delete,
             contentDescription = tr(R.string.delete_subtask),
             tint = muted,
             modifier = Modifier
                 .size(16.dp)
-                .clickable {
+                .alpha(if (canEdit) 1f else 0.4f)
+                .clickable(enabled = canEdit) {
                     haptics.error()
-                    viewModel.deleteTask(subtask)
+                    onDelete()
                 },
         )
     }

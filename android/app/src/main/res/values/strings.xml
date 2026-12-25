@@ -46,6 +46,7 @@
     <string name="continue_with_google">Continue with Google</string>
     <string name="copy_key">Copy key</string>
     <string name="copy_url">Copy URL</string>
+    <string name="could_not_complete_task">Could not complete task</string>
     <string name="could_not_delete_task">Could not delete task</string>
     <string name="could_not_read_keep_zip">Could not read that file. Select the .zip from Google Takeout (don\'t unzip it).</string>
     <string name="create">Create</string>
@@ -376,6 +377,7 @@
     </plurals>
     <string name="task_due_soon_description">1 hour before a task is due</string>
     <string name="task_due_soon_label">Task due soon</string>
+    <string name="task_completed">Completed \"%1$s\"</string>
     <string name="task_deleted">Deleted \"%1$s\"</string>
     <string name="teammate_email_placeholder">teammate@example.com</string>
     <string name="theme">Theme</string>
@@ -391,7 +393,7 @@
     <string name="unlock">Unlock</string>
     <string name="unlock_your_tasks">Unlock your tasks</string>
     <string name="upcoming">Upcoming</string>
-    <string name="upcoming_empty_description">Nothing scheduled for the next 7 days.</string>
+    <string name="upcoming_empty_description">Tasks with a date show up here.</string>
     <string name="use_different_email">Use a different email</string>
     <string name="use_password_instead">Use password instead</string>
     <string name="valid_email_error">Enter a valid email</string>
@@ -459,6 +461,12 @@
     <string name="open_settings">Open settings</string>
     <string name="not_now">Not now</string>
     <string name="language_spanish">Español</string>
+    <string name="list_view">List</string>
+    <string name="calendar_view">Calendar</string>
+    <string name="no_color">No color</string>
+    <string name="repeat_scope_title">Change repeating task</string>
+    <string name="repeat_scope_this">Only this one</string>
+    <string name="repeat_scope_later">This and later</string>
     <string name="import_data">Import OrangTask data</string>
     <string name="import_data_description">Everything in the file is added to what you already have.</string>
     <string name="import_json">Import JSON</string>
@@ -476,4 +484,12 @@
     <string name="alarm_volume">Alarm volume</string>
     <string name="sound_and_vibration">Sound and vibration</string>
     <string name="alarm_reminder_channel">Exact reminders at alarm volume</string>
+    <string name="color_orange">Orange</string>
+    <string name="color_red">Red</string>
+    <string name="color_yellow">Yellow</string>
+    <string name="color_green">Green</string>
+    <string name="color_blue">Blue</string>
+    <string name="color_purple">Purple</string>
+    <string name="color_pink">Pink</string>
+    <string name="color_gray">Gray</string>
 </resources>

@@ -1,12 +1,50 @@
 import { t, type MessageKey } from './i18n'
 
+export function pageLocale() {
+  return typeof document !== 'undefined' && document.documentElement.lang ? document.documentElement.lang : 'en-US'
+}
+
+export function dayKey(d: Date) {
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
+}
+
+export interface DayGroup<T> {
+  key: string
+  label: string
+  tasks: T[]
+}
+
+// overdue first, then one group per day, tasks come sorted by due date
+export function groupByDay<T extends { due_date?: string | null }>(tasks: T[], now = new Date()): DayGroup<T>[] {
+  const today = dayKey(now)
+  const tomorrow = dayKey(new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1))
+  const groups: DayGroup<T>[] = []
+  for (const task of tasks) {
+    if (!task.due_date) continue
+    const date = new Date(task.due_date)
+    const day = dayKey(date)
+    const key = day < today ? 'overdue' : day
+    let group = groups[groups.length - 1]
+    if (group?.key !== key) {
+      const label = key === 'overdue' ? t('overdue.title' as MessageKey)
+        : key === today ? t('date.today' as MessageKey)
+        : key === tomorrow ? t('date.tomorrow' as MessageKey)
+        : date.toLocaleDateString(pageLocale(), {
+            weekday: 'long', month: 'long', day: 'numeric',
+            year: date.getFullYear() === now.getFullYear() ? undefined : 'numeric',
+          })
+      groups.push(group = { key, label, tasks: [] })
+    }
+    group.tasks.push(task)
+  }
+  return groups
+}
+
 export function formatDueDate(dateStr: string | null | undefined): string {
   if (!dateStr) return ''
+  const locale = pageLocale()
   const date = new Date(dateStr)
   const now = new Date()
-  const locale = typeof document !== 'undefined' && document.documentElement.lang
-    ? document.documentElement.lang
-    : 'en-US'
   const today = new Date(now.getFullYear(), now.getMonth(), now.getDate())
   const target = new Date(date.getFullYear(), date.getMonth(), date.getDate())
   const diffDays = Math.round((target.getTime() - today.getTime()) / 86400000)

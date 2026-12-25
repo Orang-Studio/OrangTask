@@ -35,6 +35,7 @@ fun TaskDto.toEntity(existing: TaskEntity? = null) = TaskEntity(
     recurrenceRule = recurrenceRule,
     remindAt = remindAt,
     remindAtMillis = isoToMillis(remindAt),
+    color = color,
     tagIds = tagIds ?: existing?.tagIds ?: emptyList(),
     tagNames = tagNames ?: existing?.tagNames ?: emptyList(),
     subtaskCount = subtaskCountInt ?: existing?.subtaskCount ?: 0,

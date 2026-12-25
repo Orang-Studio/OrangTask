@@ -1,5 +1,6 @@
 package lt.oranges.orangtask.tasks
 
+import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.awaitLongPressOrCancellation
@@ -7,6 +8,7 @@ import androidx.compose.foundation.gestures.scrollBy
 import androidx.compose.foundation.lazy.LazyListItemInfo
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -14,13 +16,22 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.changedToUpIgnoreConsumed
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.input.pointer.positionChangeIgnoreConsumed
+import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.layout.positionInRoot
+import androidx.compose.ui.platform.LocalViewConfiguration
+import androidx.compose.ui.platform.ViewConfiguration
+import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
 
 class ReorderState internal constructor(
@@ -133,6 +144,13 @@ class ColumnReorderState internal constructor(
     var keys: List<Any> = emptyList()
 
     internal val heights = mutableMapOf<Any, Int>()
+    private var top: Float? = null
+
+    // the rows move under the finger when the sheet scrolls or the keyboard closes
+    internal fun rowsMovedTo(y: Float) {
+        top?.let { drag(it - y) }
+        top = y
+    }
 
     fun start(key: Any) {
         draggingKey = key
@@ -213,3 +231,39 @@ fun Modifier.reorderOnHold(state: ColumnReorderState, key: Any, onStart: () -> U
                 }
             }
         }
+
+fun Modifier.reorderRows(state: ColumnReorderState): Modifier =
+    onGloballyPositioned { state.rowsMovedTo(it.positionInRoot().y) }
+
+// goes before verticalScroll and scrolls while a dragged row is held near an edge
+fun Modifier.scrollWhileReordering(state: ColumnReorderState, scroll: ScrollState): Modifier =
+    pointerInput(state, scroll) {
+        val edge = 72.dp.toPx()
+        var finger by mutableFloatStateOf(0f)
+        fun past() = minOf(finger - edge, 0f) + maxOf(finger - size.height + edge, 0f)
+        coroutineScope {
+            launch {
+                snapshotFlow { state.draggingKey != null && past() != 0f }.collectLatest { near ->
+                    while (near) {
+                        withFrameNanos {}
+                        scroll.scrollBy(past().coerceIn(-edge, edge) / 6)
+                    }
+                }
+            }
+            awaitPointerEventScope {
+                while (true) finger = awaitPointerEvent(PointerEventPass.Initial).changes.first().position.y
+            }
+        }
+    }
+
+// a text field in a row would select a word on the same hold that starts the drag
+@Composable
+fun WithoutLongPress(content: @Composable () -> Unit) {
+    val base = LocalViewConfiguration.current
+    val config = remember(base) {
+        object : ViewConfiguration by base {
+            override val longPressTimeoutMillis = Long.MAX_VALUE
+        }
+    }
+    CompositionLocalProvider(LocalViewConfiguration provides config, content = content)
+}

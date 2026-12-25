@@ -34,7 +34,7 @@ import lt.oranges.orangtask.core.i18n.tr
 import lt.oranges.orangtask.ui.components.SurfaceCard
 import lt.oranges.orangtask.ui.theme.Orange500
 
-private fun Context.findActivity(): Activity? {
+internal fun Context.findActivity(): Activity? {
     var current = this
     while (current is ContextWrapper) {
         if (current is Activity) return current

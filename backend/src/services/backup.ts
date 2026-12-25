@@ -16,7 +16,7 @@ export async function exportAccount(userId: string) {
   const [user] = await sql`SELECT id, email, name, avatar_url, timezone, created_at FROM users WHERE id = ${userId}`
   const lists = await sql`SELECT * FROM lists WHERE owner_id = ${userId} ORDER BY position, created_at`
   const tasks = await sql`
-    SELECT t.id, t.list_id, t.parent_id, t.created_by, t.assigned_to, t.assignee_ids, t.title, t.notes, t.priority,
+    SELECT t.id, t.list_id, t.parent_id, t.created_by, t.assigned_to, t.assignee_ids, t.title, t.notes, t.priority, t.color,
       t.status, t.due_date, t.start_date, t.remind_at, t.completed_at, t.position, t.recurrence_rule,
       t.created_at, t.updated_at,
       COALESCE((SELECT ARRAY_AGG(tg.name ORDER BY tg.name) FROM task_tags tt JOIN tags tg ON tg.id = tt.tag_id
@@ -111,7 +111,7 @@ export async function importAccount(userId: string, data: any) {
         parent_id: above?.id ?? null, created_by: userId,
         assigned_to: isMine ? userId : null, assignee_ids: isMine ? [userId] : [],
         title: text(t.title, MAX.title) ?? 'Untitled', notes: text(t.notes, MAX.notes),
-        priority: PRIORITIES.includes(t.priority) ? t.priority : 'none',
+        priority: PRIORITIES.includes(t.priority) ? t.priority : 'none', color: text(t.color, MAX.listColor),
         status: STATUSES.includes(t.status) ? t.status : 'todo',
         due_date: date(t.due_date), start_date: date(t.start_date), remind_at: remind,
         reminder_sent_at: remind && remind < new Date() ? new Date() : null,
@@ -141,6 +141,6 @@ export async function importAccount(userId: string, data: any) {
       created_at: date(p.created_at) ?? new Date(), updated_at: date(p.updated_at) ?? new Date(),
     })))
 
-    return { newLists, lists: newLists.length, tasks: ordered.length, tags: tagIds.size, scratchpads: pads.length }
+    return { lists: newLists.length, tasks: ordered.length, tags: tagIds.size, scratchpads: pads.length }
   })
 }

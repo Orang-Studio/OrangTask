@@ -1,11 +1,13 @@
 import { useState, useEffect, useRef } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
-import { X, Bell, Calendar, Flag, Repeat, Tag as TagIcon, Trash2, Plus, Check, UserCircle2, ChevronDown, ExternalLink, Users } from 'lucide-react'
+import { X, Ban, Bell, Calendar, Flag, Palette, Repeat, Tag as TagIcon, Trash2, Plus, Check, UserCircle2, ChevronDown, ExternalLink, Users } from 'lucide-react'
 import { Task } from '../lib/api'
 import { useTaskAccess } from '../hooks/useTaskAccess'
 import { Avatar } from './Avatar'
 import { RecurrenceField } from './RecurrencePicker'
 import { PRIORITY_LABELS, PRIORITY_COLORS } from './PriorityDot'
+import { LIST_COLORS } from '../lib/listIcons'
+import { askRepeatScope } from '../stores/repeatScope'
 import { toDateTimeLocal } from '../lib/date'
 import { safeHttpUrl } from '../lib/safeUrl'
 import { useIsMobile } from '../hooks/useMediaQuery'
@@ -17,46 +19,52 @@ import {
   useRemoveTagFromTask,
   useListMembers,
 } from '../hooks/useLists'
-import { useTasks, useCreateTask, useCompleteTask, useDeleteTask, useUpdateTask, useReorderTasks } from '../hooks/useTasks'
+import { useTasks, useCreateTask, useCompleteTask, useDeleteTask, useUpdateTask, useReorderTasks, type TaskPatch } from '../hooks/useTasks'
 import { SortableList, SortableItem } from './Sortable'
 import { t, type MessageKey } from '../lib/i18n'
 
 interface Props {
   task: Task | null
   onClose: () => void
-  onUpdate: (patch: Partial<Task> & { id: string }) => void
+  onUpdate: (patch: TaskPatch) => void
   onDelete: (task: Task) => void
 }
 
 // saved on blur, a half typed date must not ring
-function ReminderField({ value, onChange }: { value?: string | null; onChange: (iso: string | null) => void }) {
+function DateField({ icon: Icon, label, clearLabel, value, onChange }: {
+  icon: typeof Bell
+  label: string
+  clearLabel?: string
+  value?: string | null
+  onChange: (iso: string | null, undo: () => void) => void
+}) {
   const [draft, setDraft] = useState(toDateTimeLocal(value))
   useEffect(() => setDraft(toDateTimeLocal(value)), [value])
 
   const commit = () => {
     if (draft === toDateTimeLocal(value)) return
     const date = draft ? new Date(draft) : null
-    onChange(date && !isNaN(date.getTime()) ? date.toISOString() : null)
+    onChange(date && !isNaN(date.getTime()) ? date.toISOString() : null, () => setDraft(toDateTimeLocal(value)))
   }
 
   return (
     <div className="flex items-center gap-3">
-      <Bell size={18} className="text-gray-400 flex-shrink-0" />
+      <Icon size={18} className="text-gray-400 flex-shrink-0" />
       <input
         type="datetime-local"
-        aria-label={t('taskDetail.reminder' as MessageKey)}
-        title={t('taskDetail.reminder' as MessageKey)}
+        aria-label={label}
+        title={label}
         value={draft}
         onChange={(e) => setDraft(e.target.value)}
         onBlur={commit}
         onKeyDown={(e) => e.key === 'Enter' && e.currentTarget.blur()}
         className="input-field flex-1"
       />
-      {value && (
+      {value && clearLabel && (
         <button
           type="button"
-          onClick={() => onChange(null)}
-          aria-label={t('taskDetail.removeReminder' as MessageKey)}
+          onClick={() => onChange(null, () => {})}
+          aria-label={clearLabel}
           className="p-1.5 text-gray-400 hover:text-red-500"
         >
           <X size={16} />
@@ -192,14 +200,22 @@ export function TaskDetail({ task, onClose, onUpdate, onDelete }: Props) {
 
   if (!task) return null
 
+  // a repeating task asks which dates to change, cancel puts the old value back
+  const save = async (patch: Partial<Task>, undo?: () => void) => {
+    if (!task.recurrence_rule || task.status === 'done') return onUpdate({ id: task.id, ...patch })
+    const scope = await askRepeatScope()
+    if (scope) onUpdate({ id: task.id, scope, ...patch })
+    else undo?.()
+  }
+
   const saveTitle = () => {
     if (canEdit && title.trim() && title !== task.title) {
-      onUpdate({ id: task.id, title: title.trim() })
+      save({ title: title.trim() }, () => setTitle(task.title))
     }
   }
   const saveNotes = () => {
     if (canEdit && notes !== (task.notes || '')) {
-      onUpdate({ id: task.id, notes })
+      save({ notes }, () => setNotes(task.notes || ''))
     }
   }
 
@@ -243,22 +259,21 @@ export function TaskDetail({ task, onClose, onUpdate, onDelete }: Props) {
           placeholder={t('taskDetail.taskTitlePlaceholder' as MessageKey)}
         />
 
-        <div className="flex items-center gap-3">
-          <Calendar size={18} className="text-gray-400 flex-shrink-0" />
-          <input
-            type="datetime-local"
-            value={toDateTimeLocal(task.due_date)}
-            onChange={(e) =>
-              onUpdate({ id: task.id, due_date: e.target.value ? new Date(e.target.value).toISOString() : null })
-            }
-            className="input-field flex-1"
-          />
-        </div>
+        <DateField
+          key={`due-${task.id}`}
+          icon={Calendar}
+          label={t('taskDetail.dueDate' as MessageKey)}
+          value={task.due_date}
+          onChange={(due_date, undo) => save({ due_date }, undo)}
+        />
 
-        <ReminderField
-          key={task.id}
+        <DateField
+          key={`remind-${task.id}`}
+          icon={Bell}
+          label={t('taskDetail.reminder' as MessageKey)}
+          clearLabel={t('taskDetail.removeReminder' as MessageKey)}
           value={task.remind_at}
-          onChange={(remind_at) => onUpdate({ id: task.id, remind_at })}
+          onChange={(remind_at, undo) => save({ remind_at }, undo)}
         />
 
         <div className="flex items-center gap-3">
@@ -278,7 +293,7 @@ export function TaskDetail({ task, onClose, onUpdate, onDelete }: Props) {
                 key={p}
                 onClick={() => {
                   haptics.tap()
-                  onUpdate({ id: task.id, priority: p })
+                  if (p !== task.priority) save({ priority: p })
                 }}
                 className={`px-3 h-9 text-sm font-medium border transition-colors ${
                   task.priority === p
@@ -293,13 +308,36 @@ export function TaskDetail({ task, onClose, onUpdate, onDelete }: Props) {
           </div>
         </div>
 
+        <div className="flex items-center gap-3">
+          <Palette size={18} className="text-gray-400 flex-shrink-0" />
+          <div role="group" aria-label={t('lists.colorLabel' as MessageKey)} className="flex flex-wrap gap-2">
+            {[null, ...LIST_COLORS].map((c) => (
+              <button
+                key={c}
+                onClick={() => {
+                  haptics.tap()
+                  if (c !== (task.color ?? null)) save({ color: c })
+                }}
+                className={`w-7 h-7 rounded-full flex items-center justify-center text-gray-400 transition-shadow ${
+                  (task.color ?? null) === c ? 'ring-2 ring-offset-2 ring-gray-400 dark:ring-offset-ink-850' : ''
+                }`}
+                style={c ? { backgroundColor: c } : undefined}
+                aria-label={c ?? t('taskDetail.noColor' as MessageKey)}
+                aria-pressed={(task.color ?? null) === c}
+              >
+                {!c && <Ban size={22} />}
+              </button>
+            ))}
+          </div>
+        </div>
+
         {members && members.length > 1 && (() => {
           const ids = task.assignee_ids ?? (task.assigned_to ? [task.assigned_to] : [])
           const assignees = members.filter((m) => ids.includes(m.id))
           const everyone = assignees.length === members.length
           // assigned_to mirrors the first one so the row and older clients stay right
           const assign = (next: string[]) =>
-            onUpdate({ id: task.id, assignee_ids: next, assigned_to: next[0] ?? null })
+            save({ assignee_ids: next, assigned_to: next[0] ?? null })
           const option = 'flex items-center gap-2 w-full px-2 py-1.5 text-sm rounded hover:bg-gray-100 dark:hover:bg-ink-700'
           return (
             <div className="flex items-start gap-3">
@@ -467,7 +505,7 @@ export function TaskDetail({ task, onClose, onUpdate, onDelete }: Props) {
 
         <div>
           <label className="text-xs uppercase tracking-wide text-gray-400 mb-2 block">{t('taskDetail.subtasks' as MessageKey)}</label>
-          <SortableList ids={subtasks?.map((st) => st.id) ?? []} onReorder={(ids) => reorderTasks.mutate(ids)}>
+          <SortableList disabled={!canEdit} ids={subtasks?.map((st) => st.id) ?? []} onReorder={(ids) => reorderTasks.mutate(ids)}>
             <div className="space-y-1">
               {subtasks?.map((st) => (
                 <SortableItem key={st.id} id={st.id} className="bg-white dark:bg-ink-850">

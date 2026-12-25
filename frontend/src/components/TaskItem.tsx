@@ -1,5 +1,5 @@
 import { useState, useRef } from 'react'
-import { motion, useAnimation } from 'framer-motion'
+import { motion, useAnimation, useDragControls } from 'framer-motion'
 import { Check, Trash2, CheckCircle2, GitBranch, GripVertical, Bell, Repeat } from 'lucide-react'
 import { useTaskAccess } from '../hooks/useTaskAccess'
 import { Task } from '../lib/api'
@@ -8,7 +8,8 @@ import { PriorityDot } from './PriorityDot'
 import { formatDueDate, isOverdue } from '../lib/date'
 import { useHaptics } from '../hooks/useHaptics'
 import { useIsMobile } from '../hooks/useMediaQuery'
-import { crossesTaskSwipeThreshold } from '../lib/swipeThreshold'
+import { startsTaskSwipe, taskSwipeAction } from '../lib/swipeThreshold'
+import { useUndoableTaskActions } from './UndoableTaskDelete'
 import { t, type MessageKey } from '../lib/i18n'
 
 interface Props {
@@ -31,9 +32,14 @@ export function TaskItem({ task, onToggleComplete, onDelete, onOpen, selected, d
   const done = task.status === 'done'
   const overdue = !done && isOverdue(task.due_date)
   const rowRef = useRef<HTMLDivElement>(null)
-  // the swipe gesture keeps running under a reorder drag its end must not act
-  const reorderedRef = useRef(false)
-  if (dragging) reorderedRef.current = true
+  const { complete: completeWithUndo } = useUndoableTaskActions()
+  const swipeable = isMobile && canEdit
+  const dragControls = useDragControls()
+  const pressRef = useRef<{ x: number; y: number } | null>(null)
+  const [side, setSide] = useState<'complete' | 'delete'>('complete')
+  const [armed, setArmed] = useState(false)
+  const armedRef = useRef(false)
+
   const handleComplete = () => {
     if (!canEdit) return
     if (!done) {
@@ -50,52 +56,74 @@ export function TaskItem({ task, onToggleComplete, onDelete, onOpen, selected, d
     }
   }
 
-  const handleSwipeEnd = (_e: unknown, info: { offset: { x: number } }) => {
-    if (!canEdit) return
-    if (reorderedRef.current) {
-      reorderedRef.current = false
-      controls.start({ x: 0 })
+  const swipeAction = (offsetX: number) =>
+    taskSwipeAction(offsetX, rowRef.current?.getBoundingClientRect().width ?? 0, done)
+
+  const handlePointerDown = (e: React.PointerEvent) => {
+    pressRef.current = swipeable && e.isPrimary ? { x: e.clientX, y: e.clientY } : null
+  }
+
+  // the first few pixels decide for the whole touch
+  const handlePointerMove = (e: React.PointerEvent) => {
+    const press = pressRef.current
+    if (!press || !e.buttons) return
+    const dx = e.clientX - press.x
+    const dy = e.clientY - press.y
+    if (Math.hypot(dx, dy) < 8) return
+    pressRef.current = null
+    if (!dragging && startsTaskSwipe(dx, dy)) dragControls.start(e)
+  }
+
+  const handleSwipe = (_e: unknown, info: { offset: { x: number } }) => {
+    const willAct = swipeAction(info.offset.x) !== null
+    if (willAct && !armedRef.current) haptics.swipe()
+    armedRef.current = willAct
+    setArmed(willAct)
+    setSide(info.offset.x < 0 ? 'delete' : 'complete')
+  }
+
+  const handleSwipeEnd = (e: Event, info: { offset: { x: number } }) => {
+    armedRef.current = false
+    const action = e.type === 'pointercancel' ? null : swipeAction(info.offset.x)
+    if (action === 'delete') {
+      controls.start({ x: -500, opacity: 0, transition: { duration: 0.2 } }).then(() => onDelete(task))
       return
     }
-    const rowWidth = rowRef.current?.getBoundingClientRect().width ?? 0
-    const reachedThreshold = crossesTaskSwipeThreshold(info.offset.x, rowWidth)
-
-    if (info.offset.x < 0 && reachedThreshold) {
-      haptics.swipe()
-      controls.start({ x: -500, opacity: 0, transition: { duration: 0.2 } }).then(() => onDelete(task))
-    } else if (info.offset.x > 0 && reachedThreshold && !done) {
-      haptics.swipe()
-      controls.start({ x: 0 })
-      handleComplete()
-    } else {
-      controls.start({ x: 0 })
+    controls.start({ x: 0 })
+    if (action === 'complete') {
+      haptics.success()
+      completeWithUndo(task)
     }
   }
 
   return (
     <div className="relative overflow-hidden">
 
-      {isMobile && canEdit && (
-        <>
-          <div className="absolute inset-y-0 left-0 w-1/2 bg-orange-500 flex items-center pl-5">
-            <CheckCircle2 size={20} className="text-white" />
-          </div>
-          <div className="absolute inset-y-0 right-0 w-1/2 bg-red-600 flex items-center justify-end pr-5">
-            <Trash2 size={20} className="text-white" />
-          </div>
-        </>
+      {swipeable && (
+        <div
+          className={`absolute inset-0 flex items-center px-5 transition-colors ${side === 'delete' ? 'justify-end' : ''} ${
+            !armed ? 'bg-gray-200 text-gray-500 dark:bg-ink-700 dark:text-gray-400'
+              : side === 'delete' ? 'bg-red-600 text-white' : 'bg-orange-500 text-white'
+          }`}
+        >
+          {side === 'delete' ? <Trash2 size={20} /> : <CheckCircle2 size={20} />}
+        </div>
       )}
 
       <motion.div
         ref={rowRef}
-        drag={isMobile && canEdit && !dragging ? 'x' : false}
+        drag={swipeable && !dragging ? 'x' : false}
+        dragListener={false}
+        dragControls={dragControls}
+        dragMomentum={false}
         dragConstraints={{ left: 0, right: 0 }}
-        dragElastic={0.6}
-        onPointerDown={() => { if (!dragging) reorderedRef.current = false }}
-        onDragStart={() => { if (!dragging) haptics.drag() }}
+        dragElastic={{ left: 1, right: done ? 0 : 1 }}
+        onPointerDown={handlePointerDown}
+        onPointerMove={handlePointerMove}
+        onDrag={handleSwipe}
         onDragEnd={handleSwipeEnd}
         animate={controls}
-        className={`relative flex items-center gap-3 ${reorderable ? 'pl-1.5 pr-4' : 'px-4'} py-3 border-b border-gray-200 dark:border-ink-700 bg-white dark:bg-ink-800 cursor-pointer transition-colors
+        className={`relative flex items-center gap-3 ${swipeable ? 'touch-pan-y select-none' : ''} ${reorderable ? 'pl-1.5 pr-4' : 'px-4'} py-3 border-b border-gray-200 dark:border-ink-700 bg-white dark:bg-ink-800 cursor-pointer transition-colors
           ${selected ? 'bg-orange-50 dark:bg-ink-750' : 'hover:bg-gray-50 dark:hover:bg-ink-750'}
           ${completing ? 'animate-fade-out' : ''}`}
         onClick={() => onOpen(task)}
@@ -124,7 +152,7 @@ export function TaskItem({ task, onToggleComplete, onDelete, onOpen, selected, d
           aria-label={done ? t('taskItem.markIncomplete' as MessageKey) : t('taskItem.markComplete' as MessageKey)}
           className={`flex-shrink-0 w-6 h-6 rounded-full border-2 flex items-center justify-center transition-all disabled:opacity-40 disabled:cursor-not-allowed
             ${done ? 'bg-orange-500 border-orange-500 animate-scale-check' : 'border-gray-400 dark:border-ink-400 hover:border-orange-500'}`}
-          style={{ minWidth: 24, minHeight: 24 }}
+          style={{ minWidth: 24, minHeight: 24, borderColor: (!done && task.color) || undefined }}
         >
           {done && <Check size={14} className="text-white" strokeWidth={3} />}
         </button>

@@ -1,6 +1,6 @@
 import { create } from 'zustand'
 import { persist } from 'zustand/middleware'
-import { api } from '../lib/api'
+import { api, ApiError } from '../lib/api'
 
 export interface QueuedAction {
   id: string
@@ -18,6 +18,8 @@ interface OfflineState {
   enqueue: (action: Omit<QueuedAction, 'id' | 'createdAt'>) => void
   flush: () => Promise<void>
 }
+
+let flushing = false
 
 export const useOfflineStore = create<OfflineState>()(
   persist(
@@ -40,20 +42,22 @@ export const useOfflineStore = create<OfflineState>()(
       },
 
       flush: async () => {
-        const { queue } = get()
-        if (queue.length === 0) return
-
-        const remaining: QueuedAction[] = []
-        for (const action of queue) {
+        // two flushes at once would send everything twice
+        if (flushing) return
+        flushing = true
+        for (const action of get().queue) {
           try {
             if (action.method === 'POST') await api.post(action.path, action.body)
             else if (action.method === 'PATCH') await api.patch(action.path, action.body)
             else if (action.method === 'DELETE') await api.delete(action.path)
-          } catch {
-            remaining.push(action)
+          } catch (e) {
+            // a refused action would be refused forever
+            const refused = e instanceof ApiError && e.status < 500 && ![401, 408, 429].includes(e.status)
+            if (!refused) continue
           }
+          set({ queue: get().queue.filter((item) => item.id !== action.id) })
         }
-        set({ queue: remaining })
+        flushing = false
       },
     }),
     { name: 'orangtask-offline-queue', partialize: (s) => ({ queue: s.queue }) }

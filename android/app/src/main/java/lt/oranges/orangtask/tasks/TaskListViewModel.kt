@@ -2,6 +2,7 @@ package lt.oranges.orangtask.tasks
 
 import android.content.Context
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
@@ -17,6 +18,8 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.filterIsInstance
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
@@ -31,6 +34,8 @@ import lt.oranges.orangtask.core.db.TagEntity
 import lt.oranges.orangtask.core.db.TaskEntity
 import lt.oranges.orangtask.core.network.MemberDto
 import lt.oranges.orangtask.core.network.ApiErrorBody
+import lt.oranges.orangtask.core.ws.RealtimeClient
+import lt.oranges.orangtask.core.ws.RealtimeSignal
 import lt.oranges.orangtask.lists.ListRepository
 import lt.oranges.orangtask.notifications.ReminderScheduler
 import lt.oranges.orangtask.ui.format.DAY_MILLIS
@@ -58,12 +63,13 @@ private fun Throwable.localizedErrorMessage(context: Context): String = when (th
 @OptIn(ExperimentalCoroutinesApi::class)
 @HiltViewModel
 class TaskListViewModel @Inject constructor(
-    savedState: SavedStateHandle,
+    private val savedState: SavedStateHandle,
     @ApplicationContext private val context: Context,
     private val taskRepository: TaskRepository,
     private val listRepository: ListRepository,
     private val undoableTaskDelete: UndoableTaskDeleteCoordinator,
     private val reminders: ReminderScheduler,
+    realtime: RealtimeClient,
     authRepository: AuthRepository,
 ) : ViewModel() {
 
@@ -82,8 +88,18 @@ class TaskListViewModel @Inject constructor(
     val calendarMonth = MutableStateFlow(YearMonth.now())
     val selectedDay = MutableStateFlow(LocalDate.now())
 
-    val tasks: StateFlow<List<TaskEntity>> = combine(taskFlow(), undoableTaskDelete.pendingIds) { tasks, pendingIds ->
-        tasks.filterNot { it.id in pendingIds }
+    private val prefs = context.getSharedPreferences("orangtask_preferences", Context.MODE_PRIVATE)
+    val upcomingList = MutableStateFlow(prefs.getBoolean("upcoming_list", false))
+
+    // edits of repeating tasks that wait for the answer, one per task and field
+    private val waitingEdits = linkedMapOf<String, suspend (String?) -> Unit>()
+    var askScope by mutableStateOf(false)
+        private set
+    var cancelledEdits by mutableIntStateOf(0)
+        private set
+
+    val tasks: StateFlow<List<TaskEntity>> = combine(taskFlow(), undoableTaskDelete.pending) { tasks, pending ->
+        tasks.withPending(pending, showsDone = listId != null || kind == "all")
     }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
 
@@ -96,18 +112,19 @@ class TaskListViewModel @Inject constructor(
     val tags: StateFlow<List<TagEntity>> = listRepository.tags
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
 
-    private val selectedId = MutableStateFlow<String?>(null)
+    // in the saved state so an open task and its typed text survive when android ends the app
+    private val selectedId = savedState.getStateFlow<String?>("open", null)
 
     val selectedTask: StateFlow<TaskEntity?> = combine(
         selectedId.flatMapLatest { id -> if (id == null) flowOf(null) else taskRepository.observeById(id) },
-        undoableTaskDelete.pendingIds,
-    ) { task, pendingIds -> task?.takeUnless { it.id in pendingIds } }
+        undoableTaskDelete.pending,
+    ) { task, pending -> listOfNotNull(task).withPending(pending, showsDone = true).firstOrNull() }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
     val subtasks: StateFlow<List<TaskEntity>> = combine(
         selectedId.flatMapLatest { id -> if (id == null) flowOf(emptyList()) else taskRepository.observeSubtasks(id) },
-        undoableTaskDelete.pendingIds,
-    ) { tasks, pendingIds -> tasks.filterNot { it.id in pendingIds } }
+        undoableTaskDelete.pending,
+    ) { tasks, pending -> tasks.withPending(pending, showsDone = true) }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
 
     var members by mutableStateOf<List<MemberDto>>(emptyList())
@@ -121,13 +138,25 @@ class TaskListViewModel @Inject constructor(
             }
             initialLoading = false
         }
+        viewModelScope.launch {
+            // the full refresh skips subtasks, so the open task catches up here
+            realtime.signals.filterIsInstance<RealtimeSignal.Connected>().collect {
+                selectedTask.value?.let { task -> runCatching { taskRepository.refreshSubtasks(task.listId, task.id) } }
+            }
+        }
         if (initialTaskId != null && listId != null) {
-            selectedId.value = initialTaskId
+            select(initialTaskId)
             viewModelScope.launch {
                 runCatching { taskRepository.refreshSubtasks(listId, initialTaskId) }
                 runCatching { members = listRepository.members(listId) }
             }
+        } else selectedId.value?.let { id ->
+            viewModelScope.launch { taskRepository.observeById(id).first()?.let { loadDetails(it) } }
         }
+    }
+
+    private fun select(id: String?) {
+        savedState["open"] = id
     }
 
     private fun taskFlow(): Flow<List<TaskEntity>> {
@@ -135,7 +164,10 @@ class TaskListViewModel @Inject constructor(
         val dayStart = dayStartMillis()
         return when (kind) {
             "today" -> taskRepository.observeToday(dayStart, dayStart + DAY_MILLIS - 1)
-            "upcoming" -> combine(calendarMonth, snapshotFlow { WeekStart.current }) { month, _ -> month }.flatMapLatest { month ->
+            "upcoming" -> combine(upcomingList, calendarMonth, snapshotFlow { WeekStart.current }) { all, month, _ ->
+                month.takeUnless { all }
+            }.flatMapLatest { month ->
+                if (month == null) return@flatMapLatest taskRepository.observeWeek(Long.MIN_VALUE, Long.MAX_VALUE)
                 val zone = ZoneId.systemDefault()
                 val start = calendarGridStart(month)
                 val end = start.plusDays(calendarWeeks(month) * 7L)
@@ -155,16 +187,23 @@ class TaskListViewModel @Inject constructor(
     }
 
     fun openTask(task: TaskEntity) {
-        selectedId.value = task.id
+        select(task.id)
         members = emptyList()
-        viewModelScope.launch {
-            runCatching { taskRepository.refreshSubtasks(task.listId, task.id) }
-            runCatching { members = listRepository.members(task.listId) }
-        }
+        viewModelScope.launch { loadDetails(task) }
+    }
+
+    private suspend fun loadDetails(task: TaskEntity) {
+        runCatching { taskRepository.refreshSubtasks(task.listId, task.id) }
+        runCatching { members = listRepository.members(task.listId) }
+    }
+
+    fun toggleUpcomingList() {
+        upcomingList.value = !upcomingList.value
+        prefs.edit().putBoolean("upcoming_list", upcomingList.value).apply()
     }
 
     fun closeTask() {
-        selectedId.value = null
+        select(null)
     }
 
     fun quickAdd(title: String) {
@@ -176,7 +215,7 @@ class TaskListViewModel @Inject constructor(
         // same end of day default as the web
         val due = parsed.dueAt ?: when (kind) {
             "today" -> LocalDate.now()
-            "upcoming" -> selectedDay.value
+            "upcoming" -> if (upcomingList.value) LocalDate.now() else selectedDay.value
             else -> null
         }?.atTime(23, 59)?.atZone(ZoneId.systemDefault())?.toInstant()
         viewModelScope.launch {
@@ -194,27 +233,47 @@ class TaskListViewModel @Inject constructor(
     }
 
     fun toggleComplete(task: TaskEntity) = launchMutation {
-        taskRepository.setCompleted(task.id, !task.done)
+        if (!undoableTaskDelete.undoComplete(task.id)) taskRepository.setCompleted(task.id, !task.done)
     }
 
+    fun completeWithUndo(task: TaskEntity) = undoableTaskDelete.stage(task, complete = true)
+
     fun deleteTask(task: TaskEntity) {
-        if (selectedId.value == task.id) selectedId.value = null
-        undoableTaskDelete.stage(task)
+        if (selectedId.value == task.id) select(null)
+        undoableTaskDelete.stage(task, complete = false)
     }
 
     fun reorder(ids: List<String>) = launchMutation { taskRepository.reorder(ids) }
 
-    fun setTitle(id: String, title: String) = launchMutation {
-        if (title.isNotBlank()) taskRepository.setTitle(id, title.trim())
+    private fun edit(id: String, field: String, save: suspend (scope: String?) -> Unit) = launchMutation {
+        if (taskRepository.repeats(id)) {
+            waitingEdits["$id $field"] = save
+            askScope = true
+        } else save(null)
     }
 
-    fun setNotes(id: String, notes: String) = launchMutation { taskRepository.setNotes(id, notes) }
+    fun answerScope(scope: String?) {
+        val edits = waitingEdits.values.toList()
+        waitingEdits.clear()
+        askScope = false
+        if (scope == null) cancelledEdits++
+        else viewModelScope.launch { edits.forEach { save -> mutate { save(scope) } } }
+    }
 
-    fun setPriority(id: String, priority: String) = launchMutation { taskRepository.setPriority(id, priority) }
+    fun setTitle(id: String, title: String) {
+        if (title.isNotBlank()) edit(id, "title") { taskRepository.setTitle(id, title.trim(), it) }
+    }
 
-    fun setDueDate(id: String, due: Instant?) = launchMutation { taskRepository.setDueDate(id, due) }
+    fun setNotes(id: String, notes: String) = edit(id, "notes") { taskRepository.setNotes(id, notes, it) }
 
-    fun setReminder(id: String, at: Instant?) = launchMutation { taskRepository.setReminder(id, at) }
+    fun setPriority(id: String, priority: String) =
+        edit(id, "priority") { taskRepository.setPriority(id, priority, it) }
+
+    fun setColor(id: String, color: String?) = edit(id, "color") { taskRepository.setColor(id, color, it) }
+
+    fun setDueDate(id: String, due: Instant?) = edit(id, "due") { taskRepository.setDueDate(id, due, it) }
+
+    fun setReminder(id: String, at: Instant?) = edit(id, "reminder") { taskRepository.setReminder(id, at, it) }
 
     fun canRingExactly(): Boolean = reminders.canRingExactly()
 
@@ -222,9 +281,8 @@ class TaskListViewModel @Inject constructor(
         taskRepository.setRecurrence(id, rule.trim().ifEmpty { null })
     }
 
-    fun setAssignees(id: String, members: List<MemberDto>) = launchMutation {
-        taskRepository.setAssignees(id, members)
-    }
+    fun setAssignees(id: String, members: List<MemberDto>) =
+        edit(id, "assignees") { taskRepository.setAssignees(id, members, it) }
 
     fun addSubtask(parent: TaskEntity, title: String) = launchMutation {
         if (title.isNotBlank()) {

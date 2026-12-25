@@ -1,13 +1,16 @@
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { ApiError, api, fetchAllPages, Task } from '../lib/api'
+import type { RepeatScope } from '../stores/repeatScope'
 import { requireListEdit, requireTaskEdit } from '../lib/taskAccess'
 import { useOfflineStore } from '../stores/offline'
-import { usePendingTaskDeletionIds, useUndoableDeleteTask } from '../components/UndoableTaskDelete'
+import { useUndoableTaskActions } from '../components/UndoableTaskDelete'
 
-export type SmartView = 'today' | 'week' | 'overdue' | 'all' | 'assigned'
+export type TaskPatch = { id: string; scope?: RepeatScope } & Partial<Task>
 
-export function useTasks(opts: { listId?: string; smart?: SmartView; parentId?: string }) {
-  const pendingDeletionIds = usePendingTaskDeletionIds()
+export type SmartView = 'today' | 'week' | 'upcoming' | 'overdue' | 'all' | 'assigned'
+
+export function useTasks(opts: { listId?: string; smart?: SmartView; parentId?: string }, enabled = true) {
+  const { applyPending } = useUndoableTaskActions()
   const params = new URLSearchParams()
   if (opts.listId) params.set('listId', opts.listId)
   if (opts.smart) params.set('smart', opts.smart)
@@ -15,20 +18,22 @@ export function useTasks(opts: { listId?: string; smart?: SmartView; parentId?: 
 
   return useQuery({
     queryKey: ['tasks', opts],
+    enabled,
     queryFn: () => fetchAllPages<Task>('/tasks', 'tasks', params),
-    select: (tasks) => tasks.filter((task) => !pendingDeletionIds.has(task.id)),
+    select: (tasks) => applyPending(tasks, opts.smart),
   })
 }
 
-export function useCalendarTasks(from: Date, to: Date) {
-  const pendingDeletionIds = usePendingTaskDeletionIds()
+export function useCalendarTasks(from: Date, to: Date, enabled = true) {
+  const { applyPending } = useUndoableTaskActions()
   const range = { smart: 'calendar', from: from.toISOString(), to: to.toISOString() }
 
   return useQuery({
     // under tasks so every task mutation refreshes the calendar too
     queryKey: ['tasks', range],
+    enabled,
     queryFn: () => fetchAllPages<Task>('/tasks', 'tasks', new URLSearchParams(range)),
-    select: (tasks) => tasks.filter((task) => !pendingDeletionIds.has(task.id)),
+    select: (tasks) => applyPending(tasks),
     placeholderData: (previous) => previous,
   })
 }
@@ -56,11 +61,12 @@ export function useCreateTask() {
 export function useUpdateTask() {
   const qc = useQueryClient()
   return useMutation({
-    mutationFn: ({ id, ...body }: { id: string } & Partial<Task>) => {
+    mutationFn: ({ id, ...body }: TaskPatch) => {
       requireTaskEdit(qc, id)
       return api.patch<{ task: Task }>(`/tasks/${id}`, body).then((d) => d.task)
     },
-    onMutate: async ({ id, ...body }) => {
+    onMutate: async ({ id, scope, ...body }) => {
+      if (scope === 'this') body.recurrence_rule = null
       requireTaskEdit(qc, id)
       await qc.cancelQueries({ queryKey: ['tasks'] })
       const previous = qc.getQueriesData<Task[]>({ queryKey: ['tasks'] })
@@ -82,7 +88,8 @@ export function useUpdateTask() {
 
 export function useCompleteTask() {
   const qc = useQueryClient()
-  return useMutation({
+  const { undoComplete } = useUndoableTaskActions()
+  const mutation = useMutation({
     mutationFn: ({ id, complete }: { id: string; complete: boolean }) => {
       requireTaskEdit(qc, id)
       return api.post<{ task: Task }>(`/tasks/${id}/${complete ? 'complete' : 'uncomplete'}`)
@@ -115,10 +122,16 @@ export function useCompleteTask() {
       qc.invalidateQueries({ queryKey: ['lists'] })
     },
   })
+  type Change = Parameters<typeof mutation.mutate>[0]
+  return {
+    mutate: (change: Change) => {
+      if (!undoComplete(change.id)) mutation.mutate(change)
+    },
+  }
 }
 
 export function useDeleteTask() {
-  return useUndoableDeleteTask()
+  return { mutate: useUndoableTaskActions().mutate }
 }
 
 export function useReorderTasks() {

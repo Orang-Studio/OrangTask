@@ -31,6 +31,7 @@ data class TaskEntity(
     val recurrenceRule: String?,
     val remindAt: String? = null,
     val remindAtMillis: Long? = null,
+    val color: String? = null,
     val tagIds: List<String>,
     val tagNames: List<String>,
     val subtaskCount: Int,

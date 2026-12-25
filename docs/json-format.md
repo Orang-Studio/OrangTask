@@ -62,6 +62,7 @@ A file with only tasks is fine too:
 | `parent_id` | The `id` of another task in the file. Makes this one its subtask, in the same list |
 | `notes` | Text, up to 20,000 characters |
 | `priority` | `none`, `low`, `medium` or `high` |
+| `color` | A colour like `#f97316` |
 | `status` | `todo`, `doing` or `done` |
 | `due_date`, `start_date`, `remind_at` | A date, see below. The phone rings at `remind_at` |
 | `recurrence_rule` | An iCalendar RRULE, see below |

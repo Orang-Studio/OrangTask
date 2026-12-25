@@ -1,5 +1,5 @@
 import { expect, test } from 'bun:test'
-import { recurrenceError, rollForward } from './recurrence.js'
+import { moveRule, recurrenceError, rollForward } from './recurrence.js'
 import { formatInZone, parseHumanDate, parseInZone } from './timezone.js'
 
 const TZ = 'Europe/Vilnius'
@@ -88,6 +88,24 @@ test('impossible dates end fast instead of blocking the server', () => {
   expect(recurrenceError('FREQ=YEARLY;BYMONTH=2;BYMONTHDAY=29')).toBeNull()
   expect(performance.now() - started).toBeLessThan(1500)
   expect(parseInZone('2027-02-30T09:00', TZ)).toBeNull()
+})
+
+test('a rule follows its date to another day', () => {
+  const move = (rule: string, from: string, to: string, tz = TZ) => moveRule(rule, parseInZone(from, tz)!, parseInZone(to, tz)!, tz)
+  // 2027-01-04 is a monday
+  expect(move('FREQ=WEEKLY;BYDAY=MO', '2027-01-04T09:00', '2027-01-05T09:00')).toBe('FREQ=WEEKLY;BYDAY=TU')
+  expect(move('FREQ=WEEKLY;BYDAY=MO', '2027-01-04T09:00', '2027-01-04T18:00')).toBe('FREQ=WEEKLY;BYDAY=MO')
+  expect(move('FREQ=WEEKLY;BYDAY=MO,TH;COUNT=5', '2027-01-04T09:00', '2027-01-05T09:00')).toBe('FREQ=WEEKLY;BYDAY=TU,TH;COUNT=5')
+  expect(move('FREQ=WEEKLY;BYDAY=MO,TH', '2027-01-04T09:00', '2027-01-07T09:00')).toBe('FREQ=WEEKLY;BYDAY=MO,TH')
+  expect(move('RRULE:FREQ=WEEKLY;INTERVAL=2', '2027-01-04T09:00', '2027-01-05T09:00')).toBe('RRULE:FREQ=WEEKLY;INTERVAL=2')
+  expect(move('FREQ=MONTHLY;BYMONTHDAY=15', '2027-01-15T09:00', '2027-01-20T09:00')).toBe('FREQ=MONTHLY;BYMONTHDAY=20')
+  expect(move('FREQ=MONTHLY;BYMONTHDAY=-1', '2027-01-31T09:00', '2027-02-05T09:00')).toBe('FREQ=MONTHLY;BYMONTHDAY=5')
+  expect(move('FREQ=MONTHLY;BYMONTHDAY=-1', '2027-01-31T09:00', '2027-02-28T09:00')).toBe('FREQ=MONTHLY;BYMONTHDAY=-1')
+  expect(move('FREQ=MONTHLY;BYDAY=1MO', '2027-01-04T09:00', '2027-01-12T09:00')).toBe('FREQ=MONTHLY;BYDAY=2TU')
+  expect(move('FREQ=MONTHLY;BYDAY=MO;BYSETPOS=-1', '2027-01-25T09:00', '2027-01-29T09:00')).toBe('FREQ=MONTHLY;BYDAY=FR;BYSETPOS=-1')
+  expect(move('FREQ=YEARLY;BYMONTH=1;BYMONTHDAY=4', '2027-01-04T09:00', '2027-02-06T09:00')).toBe('FREQ=YEARLY;BYMONTH=2;BYMONTHDAY=6')
+  // still monday in new york while utc says tuesday
+  expect(move('FREQ=WEEKLY;BYDAY=MO', '2027-01-04T09:00', '2027-01-04T23:30', 'America/New_York')).toBe('FREQ=WEEKLY;BYDAY=MO')
 })
 
 test('spoken dates use the users clock', () => {

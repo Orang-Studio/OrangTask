@@ -46,6 +46,7 @@
     <string name="continue_with_google">Tęsti su „Google“</string>
     <string name="copy_key">Kopijuoti raktą</string>
     <string name="copy_url">Kopijuoti URL</string>
+    <string name="could_not_complete_task">Nepavyko atlikti užduoties</string>
     <string name="could_not_delete_task">Nepavyko ištrinti užduoties</string>
     <string name="could_not_read_keep_zip">Nepavyko perskaityti failo. Pasirinkite iš „Google Takeout“ gautą .zip failą (jo neišskleiskite).</string>
     <string name="create">Sukurti</string>
@@ -402,6 +403,7 @@
     </plurals>
     <string name="task_due_soon_description">Likus 1 valandai iki užduoties termino</string>
     <string name="task_due_soon_label">Artėja užduoties terminas</string>
+    <string name="task_completed">Atlikta „%1$s“</string>
     <string name="task_deleted">Ištrinta „%1$s“</string>
     <string name="teammate_email_placeholder">komandos.narys@example.com</string>
     <string name="theme">Tema</string>
@@ -417,7 +419,7 @@
     <string name="unlock">Atrakinti</string>
     <string name="unlock_your_tasks">Atrakinkite savo užduotis</string>
     <string name="upcoming">Būsimos</string>
-    <string name="upcoming_empty_description">Per ateinančias 7 dienas nieko nesuplanuota.</string>
+    <string name="upcoming_empty_description">Čia matysite užduotis su data.</string>
     <string name="use_different_email">Naudoti kitą el. pašto adresą</string>
     <string name="use_password_instead">Naudoti slaptažodį</string>
     <string name="valid_email_error">Įveskite tinkamą el. pašto adresą</string>
@@ -485,6 +487,12 @@
     <string name="open_settings">Atverti nustatymus</string>
     <string name="not_now">Ne dabar</string>
     <string name="language_spanish">Español</string>
+    <string name="list_view">Sąrašas</string>
+    <string name="calendar_view">Kalendorius</string>
+    <string name="no_color">Be spalvos</string>
+    <string name="repeat_scope_title">Keisti kartojamą užduotį</string>
+    <string name="repeat_scope_this">Tik šią</string>
+    <string name="repeat_scope_later">Šią ir vėlesnes</string>
     <string name="import_data">Importuoti OrangTask duomenis</string>
     <string name="import_data_description">Viskas iš failo pridedama prie to, ką jau turite.</string>
     <string name="import_json">Importuoti JSON</string>
@@ -502,4 +510,12 @@
     <string name="alarm_volume">Žadintuvo garsumas</string>
     <string name="sound_and_vibration">Garsas ir vibracija</string>
     <string name="alarm_reminder_channel">Tikslūs priminimai žadintuvo garsumu</string>
+    <string name="color_orange">Oranžinė</string>
+    <string name="color_red">Raudona</string>
+    <string name="color_yellow">Geltona</string>
+    <string name="color_green">Žalia</string>
+    <string name="color_blue">Mėlyna</string>
+    <string name="color_purple">Violetinė</string>
+    <string name="color_pink">Rožinė</string>
+    <string name="color_gray">Pilka</string>
 </resources>
