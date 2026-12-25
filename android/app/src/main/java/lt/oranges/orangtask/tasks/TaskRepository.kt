@@ -123,6 +123,9 @@ class TaskRepository @Inject constructor(
             localDraft(request, revision)
         }
         session.write(revision) {
+            // the live event can be faster than this answer, then it is counted already
+            val counted = taskDao.getById(entity.id) != null
+            if (counted) return@write
             taskDao.upsert(entity)
             if (parentId != null) taskDao.adjustSubtaskCount(parentId, +1)
             listDao.adjustTaskCount(entity.listId, +1)

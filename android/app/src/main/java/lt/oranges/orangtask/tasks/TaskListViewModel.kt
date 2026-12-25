@@ -17,6 +17,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.filterIsInstance
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
@@ -31,6 +32,8 @@ import lt.oranges.orangtask.core.db.TagEntity
 import lt.oranges.orangtask.core.db.TaskEntity
 import lt.oranges.orangtask.core.network.MemberDto
 import lt.oranges.orangtask.core.network.ApiErrorBody
+import lt.oranges.orangtask.core.ws.RealtimeClient
+import lt.oranges.orangtask.core.ws.RealtimeSignal
 import lt.oranges.orangtask.lists.ListRepository
 import lt.oranges.orangtask.notifications.ReminderScheduler
 import lt.oranges.orangtask.ui.format.DAY_MILLIS
@@ -64,6 +67,7 @@ class TaskListViewModel @Inject constructor(
     private val listRepository: ListRepository,
     private val undoableTaskDelete: UndoableTaskDeleteCoordinator,
     private val reminders: ReminderScheduler,
+    realtime: RealtimeClient,
     authRepository: AuthRepository,
 ) : ViewModel() {
 
@@ -120,6 +124,12 @@ class TaskListViewModel @Inject constructor(
                 else taskRepository.refreshAllTasks()
             }
             initialLoading = false
+        }
+        viewModelScope.launch {
+            // the full refresh skips subtasks, so the open task catches up here
+            realtime.signals.filterIsInstance<RealtimeSignal.Connected>().collect {
+                selectedTask.value?.let { task -> runCatching { taskRepository.refreshSubtasks(task.listId, task.id) } }
+            }
         }
         if (initialTaskId != null && listId != null) {
             selectedId.value = initialTaskId
