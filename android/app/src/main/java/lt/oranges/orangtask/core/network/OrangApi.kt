@@ -1,6 +1,7 @@
 package lt.oranges.orangtask.core.network
 
 import kotlinx.serialization.json.JsonObject
+import okhttp3.RequestBody
 import okhttp3.ResponseBody
 import retrofit2.http.Body
 import retrofit2.http.DELETE
@@ -149,6 +150,9 @@ interface OrangApi {
 
     @PUT("api/user/notification-prefs")
     suspend fun putNotificationPrefs(@Body body: NotificationPrefs): NotificationPrefs
+
+    @POST("api/user/import/orangtask")
+    suspend fun importData(@Body body: RequestBody): ImportResult
 
     @POST("api/user/import/google-keep")
     suspend fun importGoogleKeep(@Body body: KeepImportRequest): KeepImportResult

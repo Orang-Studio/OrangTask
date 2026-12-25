@@ -18,6 +18,7 @@ import lt.oranges.orangtask.core.network.CreateApiKeyRequest
 import lt.oranges.orangtask.core.network.CreateWebhookRequest
 import lt.oranges.orangtask.core.network.CreatedApiKeyDto
 import lt.oranges.orangtask.core.network.DeleteAccountRequest
+import lt.oranges.orangtask.core.network.ImportResult
 import lt.oranges.orangtask.core.network.KeepImportRequest
 import lt.oranges.orangtask.core.network.KeepImportResult
 import lt.oranges.orangtask.core.network.NotificationDto
@@ -31,6 +32,8 @@ import lt.oranges.orangtask.core.network.UpdateWebhookRequest
 import lt.oranges.orangtask.core.network.UserDto
 import lt.oranges.orangtask.core.network.WebhookDeliveryDto
 import lt.oranges.orangtask.core.network.WebhookDto
+import okhttp3.MediaType.Companion.toMediaType
+import okhttp3.RequestBody.Companion.toRequestBody
 import java.io.File
 import lt.oranges.orangtask.notifications.ReminderScheduler
 import javax.inject.Inject
@@ -148,6 +151,9 @@ class SettingsRepository @Inject constructor(
             }
         }
     }
+
+    suspend fun importData(export: String): ImportResult =
+        api.importData(export.toRequestBody("application/json".toMediaType()))
 
     suspend fun importGoogleKeep(
         notes: List<JsonObject>,
