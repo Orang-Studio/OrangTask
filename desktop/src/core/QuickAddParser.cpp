@@ -53,18 +53,34 @@ const QList<Pattern> &recurrencePatterns()
     static const QList<Pattern> list = {
         {rx(R"(\bevery day\b|\bdaily\b)"), QStringLiteral("FREQ=DAILY")},
         {rx(R"(\bevery week\b|\bweekly\b)"), QStringLiteral("FREQ=WEEKLY")},
+        {rx(R"(\b(?:(?:on )?the )?last day of (?:every|each) month\b|\bevery (?:last day of the month|month on the last day)\b)"),
+         QStringLiteral("FREQ=MONTHLY;BYMONTHDAY=-1")},
         {rx(R"(\bevery month\b|\bmonthly\b)"), QStringLiteral("FREQ=MONTHLY")},
         {rx(R"(\bevery year\b|\byearly\b|\bannually\b)"), QStringLiteral("FREQ=YEARLY")},
-        {rx(R"(\bevery monday\b)"), QStringLiteral("FREQ=WEEKLY;BYDAY=MO")},
-        {rx(R"(\bevery tuesday\b)"), QStringLiteral("FREQ=WEEKLY;BYDAY=TU")},
-        {rx(R"(\bevery wednesday\b)"), QStringLiteral("FREQ=WEEKLY;BYDAY=WE")},
-        {rx(R"(\bevery thursday\b)"), QStringLiteral("FREQ=WEEKLY;BYDAY=TH")},
-        {rx(R"(\bevery friday\b)"), QStringLiteral("FREQ=WEEKLY;BYDAY=FR")},
-        {rx(R"(\bevery saturday\b)"), QStringLiteral("FREQ=WEEKLY;BYDAY=SA")},
-        {rx(R"(\bevery sunday\b)"), QStringLiteral("FREQ=WEEKLY;BYDAY=SU")},
         {rx(R"(\bweekdays\b|\bevery weekday\b)"), QStringLiteral("FREQ=WEEKLY;BYDAY=MO,TU,WE,TH,FR")},
     };
     return list;
+}
+
+const QStringList DAY_CODES = {QStringLiteral("MO"), QStringLiteral("TU"), QStringLiteral("WE"), QStringLiteral("TH"),
+                               QStringLiteral("FR"), QStringLiteral("SA"), QStringLiteral("SU")};
+
+std::optional<QString> takeEveryDays(QString &title)
+{
+    static const QString day = QStringLiteral(
+        "(?:mon|tues?|wed|thu(?:rs?)?|fri|sat|sun|(?:mon|tues|wednes|thurs|fri|satur|sun)day)");
+    static const QRegularExpression regex = rx(QStringLiteral(R"(\bevery )") + day
+        + QStringLiteral(R"((?:(?:\s*,\s*|\s+and\s+)(?:every\s+)?)") + day + QStringLiteral(R"()*\b)"));
+    const auto m = regex.match(title);
+    if (!m.hasMatch())
+        return std::nullopt;
+    QStringList named;
+    for (const QString &code : DAY_CODES) {
+        if (m.captured(0).contains(rx(QStringLiteral(R"(\b)") + code)))
+            named.append(code);
+    }
+    title = title.remove(m.capturedStart(0), m.capturedLength(0)).trimmed();
+    return QStringLiteral("FREQ=WEEKLY;BYDAY=") + named.join(QLatin1Char(','));
 }
 
 const QHash<QString, int> &weekdays()
@@ -106,8 +122,59 @@ const QString WEEKDAY_ALT = QStringLiteral(
 const QString MONTH_ALT = QStringLiteral(
     "january|jan|february|feb|march|mar|april|apr|may|june|jun|july|jul|august|aug|"
     "september|sept|sep|october|oct|november|nov|december|dec");
+const QString MONTH_LONG = QStringLiteral(
+    "january|february|march|april|may|june|july|august|september|sept|october|november|december");
 const QString PREP = QStringLiteral(R"((?:(?:on|by|due)\s+)?)");
 const QString TIME_CORE = QStringLiteral(R"((?:(\d{1,2}):(\d{2})\s*(am|pm)?|(\d{1,2})\s*(am|pm)|noon|midnight))");
+
+bool isDate(const QString &word, const QString &before, const QString &after)
+{
+    static const QRegularExpression dayBefore = rx(R"((?:^|\s)(?:on|by|due|next|this|every|until|before)$)");
+    static const QRegularExpression noDayBefore = rx(
+        R"((?:^|\s)(?:the|a|an|in|of|from|for|to|full|direct|el|la|al|del|en)$)");
+    static const QRegularExpression timeAfter = rx(
+        QStringLiteral(R"(^,?\s+(?:(?:at\s+)?(?:\d{1,2}(?::\d|\s*[ap]m\b)|noon|midnight)|)"
+                       R"((?:morning|afternoon|evening|night)\b|\d{1,2}(?:st|nd|rd|th)?\s+(?:)")
+        + MONTH_ALT + QStringLiteral(R"()\b|(?:)") + MONTH_ALT + QStringLiteral(R"()\s+\d))"));
+    static const QRegularExpression dayAfter = rx(R"(^(?:\s*$|[.,;:!?]|\s+(?:at|with)\s))");
+    static const QRegularExpression monthBefore = rx(R"((?:(?:^|\s)(?:in|by)|\d(?:st|nd|rd|th)?(?:\s+of)?)$)");
+    static const QRegularExpression numberAfter = rx(R"(^\s+\d)");
+
+    if (word == QLatin1String("second"))
+        return false;
+    if (!weekdays().contains(word))
+        return before.contains(monthBefore) || after.contains(numberAfter);
+    return before.contains(dayBefore) || after.contains(timeAfter)
+        || (after.contains(dayAfter) && !before.contains(noDayBefore));
+}
+
+// same length as the input so positions stay valid
+QString hidePlainWords(const QString &text)
+{
+    static const QRegularExpression maybeDate = rx(B0 + QStringLiteral("(?:sun|mon|wed|sat|second|") + MONTH_LONG
+        + QStringLiteral(")") + B1);
+    QString out = text;
+    for (auto it = maybeDate.globalMatch(text); it.hasNext();) {
+        const auto m = it.next();
+        if (!isDate(m.captured(0).toLower(), text.left(m.capturedStart(0)).trimmed(), text.mid(m.capturedEnd(0))))
+            out.replace(m.capturedStart(0), m.capturedLength(0), QString(m.capturedLength(0), QLatin1Char('x')));
+    }
+    return out;
+}
+
+QDateTime firstDate(const QString &rule, const QTime &time, const QDateTime &now)
+{
+    const QString days = rule.section(QStringLiteral("BYDAY="), 1);
+    const auto fits = [&](const QDate &date) {
+        if (rule.contains(QLatin1String("BYMONTHDAY")))
+            return date.day() == date.daysInMonth();
+        return days.isEmpty() || days.contains(DAY_CODES.at(date.dayOfWeek() - 1));
+    };
+    QDate date = now.date();
+    while (!fits(date) || QDateTime(date, time, now.timeZone()) <= now)
+        date = date.addDays(1);
+    return QDateTime(date, time, now.timeZone());
+}
 
 struct DateHit
 {
@@ -139,8 +206,8 @@ std::optional<DateHit> monthDayHit(const QRegularExpressionMatch &m, const QDate
     if (!month)
         return std::nullopt;
     bool ok = false;
-    const int day = m.captured(dayGroup).toInt(&ok);
-    if (!ok)
+    const int day = dayGroup ? m.captured(dayGroup).toInt(&ok) : 1;
+    if (dayGroup && !ok)
         return std::nullopt;
     bool hasYear = false;
     const int year = m.captured(yearGroup).toInt(&hasYear);
@@ -154,6 +221,7 @@ std::optional<DateHit> monthDayHit(const QRegularExpressionMatch &m, const QDate
 
 const QList<DateRule> &dateRules()
 {
+    static const QString weekday = QStringLiteral("(?:(?:") + WEEKDAY_ALT + QStringLiteral(R"(),?\s+)?)");
     static const QList<DateRule> rules = {
         {rx(B0 + PREP + QStringLiteral("today") + B1),
          [](const auto &m, const auto &now) { return std::optional(hitOf(m, now.date())); }},
@@ -201,12 +269,14 @@ const QList<DateRule> &dateRules()
                  diff = 7;
              return hitOf(m, now.date().addDays(diff));
          }},
-        {rx(B0 + PREP + QStringLiteral("(") + MONTH_ALT
+        {rx(B0 + PREP + weekday + QStringLiteral("(") + MONTH_ALT
             + QStringLiteral(R"()\s+(\d{1,2})(?:st|nd|rd|th)?(?:,?\s+(\d{4}))?)") + B1),
          [](const auto &m, const auto &now) { return monthDayHit(m, now, 1, 2, 3); }},
-        {rx(B0 + PREP + QStringLiteral(R"((\d{1,2})(?:st|nd|rd|th)?\s+()") + MONTH_ALT
+        {rx(B0 + PREP + weekday + QStringLiteral(R"((\d{1,2})(?:st|nd|rd|th)?\s+()") + MONTH_ALT
             + QStringLiteral(R"()(?:,?\s+(\d{4}))?)") + B1),
          [](const auto &m, const auto &now) { return monthDayHit(m, now, 2, 1, 3); }},
+        {rx(B0 + QStringLiteral(R"((?:in|by)\s+()") + MONTH_LONG + QStringLiteral(R"()(?:,?\s+(\d{4}))?)") + B1),
+         [](const auto &m, const auto &now) { return monthDayHit(m, now, 1, 0, 2); }},
     };
     return rules;
 }
@@ -275,11 +345,14 @@ ParsedQuickAdd QuickAddParser::parse(const QString &input, const QDateTime &now)
     }
 
     if (out.recurrenceRule.isEmpty())
+        out.recurrenceRule = takeEveryDays(title).value_or(QString());
+    if (out.recurrenceRule.isEmpty())
         out.recurrenceRule = QuickAddSpanish::takeRepeat(title).value_or(QString());
 
+    const QString shown = hidePlainWords(title);
     std::optional<DateHit> best;
     for (const auto &rule : dateRules()) {
-        const auto m = rule.regex.match(title);
+        const auto m = rule.regex.match(shown);
         if (!m.hasMatch())
             continue;
         const auto hit = rule.resolve(m, now);
@@ -289,9 +362,11 @@ ParsedQuickAdd QuickAddParser::parse(const QString &input, const QDateTime &now)
             best = hit;
     }
 
+    const bool repeatUndated = !best && !out.recurrenceRule.isEmpty();
     if (!best) {
-        if (const auto due = QuickAddSpanish::takeDate(title, now)) {
-            out.dueAt = *due;
+        bool hasDay = false;
+        if (const auto due = QuickAddSpanish::takeDate(title, now, hasDay)) {
+            out.dueAt = repeatUndated && !hasDay ? firstDate(out.recurrenceRule, due->time(), now) : *due;
             out.title = title;
             return out;
         }
@@ -329,6 +404,9 @@ ParsedQuickAdd QuickAddParser::parse(const QString &input, const QDateTime &now)
         else
             out.dueAt = QDateTime(best->date, best->time.value_or(QTime(23, 59)), now.timeZone());
     }
+
+    if (repeatUndated)
+        out.dueAt = firstDate(out.recurrenceRule, best && best->time ? *best->time : QTime(23, 59), now);
 
     static const QRegularExpression trailingPrep(QStringLiteral(R"(\s+(on|at|by|in|every)\s*$)"), IC);
     static const QRegularExpression spaces(QStringLiteral(R"(\s{2,})"));

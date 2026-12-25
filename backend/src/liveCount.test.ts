@@ -166,6 +166,22 @@ suite('subtask count on another device', () => {
     other.close()
   })
 
+  test('a Google Keep import reaches the people of a shared list', async () => {
+    const { api, other } = await setup()
+    const friend = await demo()
+    const { list } = (await api('/lists', 'POST', { name: 'Notes' })).data
+    await api(`/lists/${list.id}/members`, 'POST', { email: friend.user.email, role: 'viewer' })
+    await Bun.sleep(300)
+    const theirs = await watch(friend.token)
+    other.lists.length = theirs.lists.length = 0
+    await api('/user/import/google-keep', 'POST', { listName: 'Notes', notes: [{ title: 'Milk', listContent: [{ text: 'Oat' }] }] })
+    await Bun.sleep(300)
+    expect(other.lists).toEqual([list.id])
+    expect(theirs.lists).toEqual([list.id])
+    other.close()
+    theirs.close()
+  })
+
   test('a shared list comes and goes, and its tasks lose the person', async () => {
     const { person, api, add, list } = await setup()
     const friend = await demo()

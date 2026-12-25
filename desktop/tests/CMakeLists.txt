@@ -7,6 +7,8 @@ function(orangtask_add_test name)
 endfunction()
 
 orangtask_add_test(tst_quickaddparser)
+target_compile_definitions(tst_quickaddparser PRIVATE
+    EXAMPLES="${CMAKE_CURRENT_SOURCE_DIR}/../../frontend/src/lib/quickAddExamples.txt")
 orangtask_add_test(tst_i18n)
 orangtask_add_test(tst_offlinequeue MockServer.h)
 orangtask_add_test(tst_syncengine MockServer.h)

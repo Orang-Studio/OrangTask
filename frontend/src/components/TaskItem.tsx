@@ -6,6 +6,7 @@ import { Task } from '../lib/api'
 import { Avatar } from './Avatar'
 import { PriorityDot } from './PriorityDot'
 import { formatDueDate, isOverdue } from '../lib/date'
+import { useIsInbox } from '../hooks/useLists'
 import { useHaptics } from '../hooks/useHaptics'
 import { useIsMobile } from '../hooks/useMediaQuery'
 import { startsTaskSwipe, taskSwipeAction } from '../lib/swipeThreshold'
@@ -25,6 +26,7 @@ interface Props {
 
 export function TaskItem({ task, onToggleComplete, onDelete, onOpen, selected, dragging = false, reorderable = false, dragHandleProps }: Props) {
   const canEdit = useTaskAccess(task.list_id)
+  const isInbox = useIsInbox()
   const haptics = useHaptics()
   const isMobile = useIsMobile()
   const controls = useAnimation()
@@ -134,7 +136,7 @@ export function TaskItem({ task, onToggleComplete, onDelete, onOpen, selected, d
             type="button"
             {...dragHandleProps}
             onClick={(e) => e.stopPropagation()}
-            aria-label="Reorder task"
+            aria-label={t('taskItem.reorder' as MessageKey)}
             className={`flex-shrink-0 flex items-center justify-center w-6 h-8 -mr-1 text-gray-400 dark:text-gray-500 hover:text-gray-600 dark:hover:text-ink-300 touch-none transition-opacity ${
               dragging ? 'opacity-100 cursor-grabbing' : 'opacity-35 group-hover:opacity-100 cursor-grab'
             }`}
@@ -209,7 +211,7 @@ export function TaskItem({ task, onToggleComplete, onDelete, onOpen, selected, d
               )}
               {task.list_name && (
                 <span className="text-xs text-gray-400 dark:text-gray-500 truncate">
-                  {task.list_name}
+                  {isInbox(task.list_id) ? t('lists.inbox' as MessageKey) : task.list_name}
                 </span>
               )}
             </div>

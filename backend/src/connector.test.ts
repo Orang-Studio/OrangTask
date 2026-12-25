@@ -368,6 +368,13 @@ suite('connector tools', () => {
     expect((await bulk()).results[0].task.status).toBe('done')
     expect((await use('update_tasks', { task_ids: [plain], status: 'todo' })).value.results[0].task.completed_at).toBeNull()
     expect((await use('create_task', { title: 'x', recurrence_rule: 'FREQ=DAILY;BYMONTH=2;BYMONTHDAY=30' })).error).toBe(true)
+    const undated = { title: 'gym', recurrence_rule: 'FREQ=MONTHLY;BYMONTHDAY=-1', client_key: 'undated-0001' }
+    const gym = (await use('create_task', undated)).value.task
+    expect(gym.due_date).toContain('T23:59')
+    expect((await use('create_task', undated)).value).toMatchObject({ already_existed: true, task: { id: gym.id } })
+    const later = (await use('update_task', { id: (await use('create_task', { title: 'later' })).value.task.id, recurrence_rule: 'FREQ=DAILY' })).value.task
+    expect(later.due_date).toContain('T23:59')
+    expect((await use('update_task', { id: later.id, due_date: null })).value.task.due_date).toBeNull()
   })
 
   test('editing keeps what was not sent', async () => {

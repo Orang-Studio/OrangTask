@@ -74,6 +74,18 @@ function DateField({ icon: Icon, label, clearLabel, value, onChange }: {
   )
 }
 
+// follows changes from other devices, only text being typed stays
+function useDraft(id: string | undefined, value: string) {
+  const [draft, setDraft] = useState(value)
+  const seen = useRef({ id, value })
+  useEffect(() => {
+    const before = seen.current
+    seen.current = { id, value }
+    setDraft((now) => (before.id !== id || now === before.value ? value : now))
+  }, [id, value])
+  return [draft, setDraft] as const
+}
+
 const PRIORITIES = ['none', 'low', 'medium', 'high'] as const
 
 function SubtaskRow({
@@ -84,11 +96,7 @@ function SubtaskRow({
   onRename: (title: string) => void
   onDelete: () => void
 }) {
-  const [draft, setDraft] = useState(subtask.title)
-
-  useEffect(() => {
-    setDraft(subtask.title)
-  }, [subtask.title])
+  const [draft, setDraft] = useDraft(subtask.id, subtask.title)
 
   const commit = () => {
     const next = draft.trim()
@@ -103,6 +111,7 @@ function SubtaskRow({
     <div className="flex items-center gap-2 py-1">
       <button
         onClick={onToggle}
+        aria-label={t((subtask.status === 'done' ? 'taskItem.markIncomplete' : 'taskItem.markComplete') as MessageKey)}
         className={`w-5 h-5 rounded-full border-2 flex items-center justify-center flex-shrink-0 ${
           subtask.status === 'done' ? 'bg-orange-500 border-orange-500' : 'border-gray-400 dark:border-ink-400'
         }`}
@@ -125,7 +134,7 @@ function SubtaskRow({
           subtask.status === 'done' ? 'line-through text-gray-400' : ''
         }`}
       />
-      <button onClick={onDelete} className="text-gray-400 hover:text-red-500">
+      <button onClick={onDelete} aria-label={t('common.deleteTask' as MessageKey)} className="text-gray-400 hover:text-red-500">
         <Trash2 size={14} />
       </button>
     </div>
@@ -147,8 +156,8 @@ export function TaskDetail({ task, onClose, onUpdate, onDelete }: Props) {
   const reorderTasks = useReorderTasks()
   const { data: subtasks } = useTasks({ listId: task?.list_id, parentId: task?.id })
   const { data: members } = useListMembers(task?.list_id)
-  const [title, setTitle] = useState('')
-  const [notes, setNotes] = useState('')
+  const [title, setTitle] = useDraft(task?.id, task?.title ?? '')
+  const [notes, setNotes] = useDraft(task?.id, task?.notes ?? '')
   const noteLink = safeHttpUrl(notes.match(/https?:\/\/\S+/)?.[0])
   const [newSubtask, setNewSubtask] = useState('')
   const [showTagPicker, setShowTagPicker] = useState(false)
@@ -189,8 +198,6 @@ export function TaskDetail({ task, onClose, onUpdate, onDelete }: Props) {
 
   useEffect(() => {
     if (task) {
-      setTitle(task.title)
-      setNotes(task.notes || '')
       setShowTagPicker(false)
       setShowAssignPicker(false)
       setNewSubtask('')

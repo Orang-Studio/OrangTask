@@ -5,7 +5,7 @@ import java.time.LocalDate
 import java.time.LocalTime
 import java.time.ZonedDateTime
 
-internal class SpanishDate(val title: String, val due: ZonedDateTime)
+internal class SpanishDate(val title: String, val due: ZonedDateTime, val hasDay: Boolean)
 
 private const val DAY = "lunes|martes|miercoles|jueves|viernes|sabado|domingo"
 private const val DAY_REPEAT = "(?:lunes|martes|miercoles|jueves|viernes|sabados?|domingos?)"
@@ -39,6 +39,7 @@ private val REPEATS = listOf(
     rx("""(?:cada\s+(?:dia|manana|tarde|noche)|todos\s+los\s+dias|todas\s+las\s+(?:mananas|tardes|noches)|diariamente|a\s+diario)""") to
         "FREQ=DAILY",
     rx("""(?:cada\s+semana|todas\s+las\s+semanas|semanalmente)""") to "FREQ=WEEKLY",
+    rx("""(?:(?:el\s+)?ultimo\s+dia\s+de\s+(?:cada\s+mes|todos\s+los\s+meses)|(?:cada\s+ultimo\s+dia|todos\s+los\s+ultimos\s+dias)\s+del\s+mes)""") to "FREQ=MONTHLY;BYMONTHDAY=-1",
     rx("""(?:cada\s+mes|todos\s+los\s+meses|mensualmente)""") to "FREQ=MONTHLY",
     rx("""(?:cada\s+ano|todos\s+los\s+anos|anualmente)""") to "FREQ=YEARLY",
 )
@@ -159,7 +160,7 @@ internal fun spanishDate(input: String, now: ZonedDateTime): SpanishDate? {
             n.startsWith("m", ignoreCase = true) -> if (hours) 30 else 1
             else -> count(n) * if (hours) 60 else 1
         }
-        return SpanishDate(tidy(input.removeRange(m.range)), now.plusMinutes(minutes))
+        return SpanishDate(tidy(input.removeRange(m.range)), now.plusMinutes(minutes), true)
     }
 
     var title = input
@@ -194,6 +195,7 @@ internal fun spanishDate(input: String, now: ZonedDateTime): SpanishDate? {
     if (date == null && clock == null) return null
 
     var due = (date ?: today).atTime(clock ?: LocalTime.of(23, 59)).atZone(now.zone)
-    if (date == null && part?.groupValues?.get(1).isNullOrEmpty() && due <= now) due = due.plusDays(1)
-    return SpanishDate(tidy(title), due)
+    val hasDay = date != null || !part?.groupValues?.get(1).isNullOrEmpty()
+    if (!hasDay && due <= now) due = due.plusDays(1)
+    return SpanishDate(tidy(title), due, hasDay)
 }

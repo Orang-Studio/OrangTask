@@ -36,17 +36,23 @@ private val PRIORITY_PATTERNS: List<Pair<Regex, String>> = listOf(
 private val RECURRENCE_PATTERNS: List<Pair<Regex, String>> = listOf(
     Regex("""\bevery day\b|\bdaily\b""", IC) to "FREQ=DAILY",
     Regex("""\bevery week\b|\bweekly\b""", IC) to "FREQ=WEEKLY",
+    Regex("""\b(?:(?:on )?the )?last day of (?:every|each) month\b|\bevery (?:last day of the month|month on the last day)\b""", IC) to
+        "FREQ=MONTHLY;BYMONTHDAY=-1",
     Regex("""\bevery month\b|\bmonthly\b""", IC) to "FREQ=MONTHLY",
     Regex("""\bevery year\b|\byearly\b|\bannually\b""", IC) to "FREQ=YEARLY",
-    Regex("""\bevery monday\b""", IC) to "FREQ=WEEKLY;BYDAY=MO",
-    Regex("""\bevery tuesday\b""", IC) to "FREQ=WEEKLY;BYDAY=TU",
-    Regex("""\bevery wednesday\b""", IC) to "FREQ=WEEKLY;BYDAY=WE",
-    Regex("""\bevery thursday\b""", IC) to "FREQ=WEEKLY;BYDAY=TH",
-    Regex("""\bevery friday\b""", IC) to "FREQ=WEEKLY;BYDAY=FR",
-    Regex("""\bevery saturday\b""", IC) to "FREQ=WEEKLY;BYDAY=SA",
-    Regex("""\bevery sunday\b""", IC) to "FREQ=WEEKLY;BYDAY=SU",
     Regex("""\bweekdays\b|\bevery weekday\b""", IC) to "FREQ=WEEKLY;BYDAY=MO,TU,WE,TH,FR",
 )
+
+private val DAY_CODES = listOf("MO", "TU", "WE", "TH", "FR", "SA", "SU")
+private const val DAY = """(?:mon|tues?|wed|thu(?:rs?)?|fri|sat|sun|(?:mon|tues|wednes|thurs|fri|satur|sun)day)"""
+private val EVERY_DAYS = Regex("""\bevery $DAY(?:(?:\s*,\s*|\s+and\s+)(?:every\s+)?$DAY)*\b""", IC)
+
+private fun repeatOf(title: String): Pair<IntRange, String>? {
+    for ((regex, rule) in RECURRENCE_PATTERNS) regex.find(title)?.let { return it.range to rule }
+    val match = EVERY_DAYS.find(title) ?: return spanishRepeat(title)
+    val named = DAY_CODES.filter { Regex("\\b$it", IC).containsMatchIn(match.value) }
+    return match.range to "FREQ=WEEKLY;BYDAY=" + named.joinToString(",")
+}
 
 private val WEEKDAYS = mapOf(
     "monday" to DayOfWeek.MONDAY, "mon" to DayOfWeek.MONDAY,
@@ -71,6 +77,44 @@ private const val WEEKDAY_ALT =
 private const val MONTH_ALT =
     "january|jan|february|feb|march|mar|april|apr|may|june|jun|july|jul|august|aug|" +
         "september|sept|sep|october|oct|november|nov|december|dec"
+
+private val MONTH_LONG = MONTHS.keys.filter { it.length > 3 || it == "may" }.joinToString("|")
+
+private val MAYBE_DATE = Regex("""$B0(?:sun|mon|wed|sat|second|$MONTH_LONG)$B1""", IC)
+private val DAY_BEFORE = Regex("""(?:^|\s)(?:on|by|due|next|this|every|until|before)$""", IC)
+private val NO_DAY_BEFORE = Regex("""(?:^|\s)(?:the|a|an|in|of|from|for|to|full|direct|el|la|al|del|en)$""", IC)
+private val TIME_AFTER = Regex(
+    """^,?\s+(?:(?:at\s+)?(?:\d{1,2}(?::\d|\s*[ap]m\b)|noon|midnight)|(?:morning|afternoon|evening|night)\b|""" +
+        """\d{1,2}(?:st|nd|rd|th)?\s+(?:$MONTH_ALT)\b|(?:$MONTH_ALT)\s+\d)""",
+    IC,
+)
+private val DAY_AFTER = Regex("""^(?:\s*$|[.,;:!?]|\s+(?:at|with)\s)""", IC)
+private val MONTH_BEFORE = Regex("""(?:(?:^|\s)(?:in|by)|\d(?:st|nd|rd|th)?(?:\s+of)?)$""", IC)
+private val NUMBER_AFTER = Regex("""^\s+\d""")
+
+private fun isDate(word: String, before: String, after: String) = when (word.lowercase()) {
+    "second" -> false
+    "sun", "mon", "wed", "sat" -> DAY_BEFORE.containsMatchIn(before) || TIME_AFTER.containsMatchIn(after) ||
+        (DAY_AFTER.containsMatchIn(after) && !NO_DAY_BEFORE.containsMatchIn(before))
+    else -> MONTH_BEFORE.containsMatchIn(before) || NUMBER_AFTER.containsMatchIn(after)
+}
+
+// same length as the input so positions stay valid
+private fun hidePlainWords(text: String) = MAYBE_DATE.replace(text) { m ->
+    val before = text.substring(0, m.range.first).trimEnd()
+    if (isDate(m.value, before, text.substring(m.range.last + 1))) m.value else "x".repeat(m.value.length)
+}
+
+private fun firstDate(rule: String, time: LocalTime, now: ZonedDateTime, from: LocalDate): ZonedDateTime {
+    val days = rule.substringAfter("BYDAY=", "")
+    return generateSequence(maxOf(from, now.toLocalDate())) { it.plusDays(1) }
+        .filter {
+            if ("BYMONTHDAY" in rule) it.dayOfMonth == it.lengthOfMonth()
+            else days.isEmpty() || DAY_CODES[it.dayOfWeek.value - 1] in days
+        }
+        .map { it.atTime(time).atZone(now.zone) }
+        .first { it > now }
+}
 
 private const val PREP = """(?:(?:on|by|due)\s+)?"""
 
@@ -121,17 +165,20 @@ private val DATE_RULES = listOf(
         if (diff == 0 && m.groupValues[1].isNotEmpty()) diff = 7
         m.hit(now.toLocalDate().plusDays(diff.toLong()))
     },
-    DateRule("""$PREP($MONTH_ALT)\s+(\d{1,2})(?:st|nd|rd|th)?(?:,?\s+(\d{4}))?""") { m, now ->
+    DateRule("""$PREP(?:(?:$WEEKDAY_ALT),?\s+)?($MONTH_ALT)\s+(\d{1,2})(?:st|nd|rd|th)?(?:,?\s+(\d{4}))?""") { m, now ->
         monthDayHit(m, now, monthGroup = 1, dayGroup = 2, yearGroup = 3)
     },
-    DateRule("""$PREP(\d{1,2})(?:st|nd|rd|th)?\s+($MONTH_ALT)(?:,?\s+(\d{4}))?""") { m, now ->
+    DateRule("""$PREP(?:(?:$WEEKDAY_ALT),?\s+)?(\d{1,2})(?:st|nd|rd|th)?\s+($MONTH_ALT)(?:,?\s+(\d{4}))?""") { m, now ->
         monthDayHit(m, now, monthGroup = 2, dayGroup = 1, yearGroup = 3)
+    },
+    DateRule("""(?:in|by)\s+($MONTH_LONG)(?:,?\s+(\d{4}))?""") { m, now ->
+        monthDayHit(m, now, monthGroup = 1, dayGroup = null, yearGroup = 2)
     },
 )
 
-private fun monthDayHit(m: MatchResult, now: ZonedDateTime, monthGroup: Int, dayGroup: Int, yearGroup: Int): DateHit? {
+private fun monthDayHit(m: MatchResult, now: ZonedDateTime, monthGroup: Int, dayGroup: Int?, yearGroup: Int): DateHit? {
     val month = MONTHS[m.groupValues[monthGroup].lowercase()] ?: return null
-    val day = m.groupValues[dayGroup].toIntOrNull() ?: return null
+    val day = if (dayGroup == null) 1 else m.groupValues[dayGroup].toIntOrNull() ?: return null
     val year = m.groupValues[yearGroup].toIntOrNull()
     var date = runCatching { LocalDate.of(year ?: now.year, month, day) }.getOrNull() ?: return null
 
@@ -156,7 +203,12 @@ private fun resolveTime(m: MatchResult): LocalTime? {
     return runCatching { LocalTime.of(hour, minute) }.getOrNull()
 }
 
-fun parseQuickAdd(input: String, now: ZonedDateTime = ZonedDateTime.now()): ParsedQuickAdd {
+/** from is the day a repeat may start on */
+fun parseQuickAdd(
+    input: String,
+    now: ZonedDateTime = ZonedDateTime.now(),
+    from: LocalDate = now.toLocalDate(),
+): ParsedQuickAdd {
     var title = input
     var priority = "none"
 
@@ -173,21 +225,15 @@ fun parseQuickAdd(input: String, now: ZonedDateTime = ZonedDateTime.now()): Pars
     }
 
     var recurrenceRule: String? = null
-    for ((regex, rule) in RECURRENCE_PATTERNS) {
-        val match = regex.find(title) ?: continue
-        recurrenceRule = rule
-        title = title.removeRange(match.range).trim()
-        break
-    }
-
-    if (recurrenceRule == null) spanishRepeat(title)?.let { (range, rule) ->
+    repeatOf(title)?.let { (range, rule) ->
         recurrenceRule = rule
         title = title.removeRange(range).trim()
     }
 
+    val shown = hidePlainWords(title)
     var best: DateHit? = null
     for (rule in DATE_RULES) {
-        val match = rule.regex.find(title) ?: continue
+        val match = rule.regex.find(shown) ?: continue
         val hit = rule.resolve(match, now) ?: continue
         val current = best
         if (current == null || hit.start < current.start ||
@@ -198,7 +244,9 @@ fun parseQuickAdd(input: String, now: ZonedDateTime = ZonedDateTime.now()): Pars
     }
 
     if (best == null) spanishDate(title, now)?.let {
-        return ParsedQuickAdd(it.title, it.due.toInstant(), priority, recurrenceRule)
+        val rule = recurrenceRule
+        val due = if (rule == null || it.hasDay) it.due else firstDate(rule, it.due.toLocalTime(), now, from)
+        return ParsedQuickAdd(it.title, due.toInstant(), priority, rule)
     }
 
     val dated = best
@@ -226,13 +274,17 @@ fun parseQuickAdd(input: String, now: ZonedDateTime = ZonedDateTime.now()): Pars
     }
 
     val hit = best
-    val dueAt: Instant? = if (hit == null) null else {
+    var dueAt: Instant? = if (hit == null) null else {
         title = title.removeRange(hit.start, hit.end).trim()
         when {
             hit.exact != null -> hit.exact.toInstant()
 
             else -> hit.date!!.atTime(hit.time ?: LocalTime.of(23, 59)).atZone(now.zone).toInstant()
         }
+    }
+
+    if (dated == null) recurrenceRule?.let {
+        dueAt = firstDate(it, hit?.time ?: LocalTime.of(23, 59), now, from).toInstant()
     }
 
     title = title.replace(Regex("""\s+(on|at|by|in|every)\s*$""", IC), "").trim()

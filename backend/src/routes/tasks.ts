@@ -17,7 +17,7 @@ import {
   uuidField,
 } from '../lib/validate.js'
 import { clientKeyError, idFromKey } from '../lib/clientKey.js'
-import { recurrenceError } from '../lib/recurrence.js'
+import { firstDue, recurrenceError } from '../lib/recurrence.js'
 import { defaultTimezone } from '../lib/timezone.js'
 import { getInboxId } from '../services/inbox.js'
 import { finishTask, moveRepeat, splitRepeat, userTimezone } from '../services/taskCompletion.js'
@@ -270,6 +270,8 @@ app.post('/', async (c) => {
     clientKeyError(body.client_key),
   ) ?? recurrenceError(recurrence_rule, { due_date, start_date, remind_at }, c.get('user').timezone || defaultTimezone())
   if (invalid) return c.json({ error: invalid }, 400)
+  const undated = recurrence_rule && !due_date && !start_date && !remind_at
+  const due = undated ? firstDue(recurrence_rule, c.get('user').timezone || defaultTimezone()) : due_date
 
   let list_id: string = body.list_id
   if (!list_id && parent_id) {
@@ -304,7 +306,7 @@ app.post('/', async (c) => {
     VALUES (
       ${keyId ?? sql`gen_random_uuid()`}, ${list_id}, ${parent_id || null}, ${userId}, ${assigned_to}, ${assignee_ids ?? []},
       ${title}, ${notes || null}, ${priority || 'none'}, ${color || null},
-      ${due_date || null}, ${start_date || null}, ${remind_at || null}, ${maxPos.pos},
+      ${due || null}, ${start_date || null}, ${remind_at || null}, ${maxPos.pos},
       ${recurrence_rule || null}
     )
     ON CONFLICT (id) DO NOTHING
@@ -474,6 +476,10 @@ app.patch('/:id', async (c) => {
   if (body.recurrence_rule && body.recurrence_rule !== task.recurrence_rule) {
     const bad = recurrenceError(body.recurrence_rule, { ...task, ...body }, c.get('user').timezone || defaultTimezone())
     if (bad) return c.json({ error: bad }, 400)
+    const dates = { ...task, ...body }
+    if (!task.recurrence_rule && !('due_date' in body) && !dates.due_date && !dates.start_date && !dates.remind_at) {
+      body.due_date = firstDue(body.recurrence_rule, c.get('user').timezone || defaultTimezone())
+    }
   }
 
   let series: Record<string, any>[] = []

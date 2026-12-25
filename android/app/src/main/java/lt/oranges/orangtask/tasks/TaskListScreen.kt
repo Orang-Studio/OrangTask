@@ -310,7 +310,12 @@ fun TaskListScreen(
             }
 
             if (showQuickAdd) {
-                QuickAddBar(focusRequester = focusRequester, onAdd = viewModel::quickAdd)
+                val day by viewModel.selectedDay.collectAsStateWithLifecycle()
+                QuickAddBar(
+                    focusRequester = focusRequester,
+                    repeatFrom = if (isUpcoming && !upcomingList) day else LocalDate.now(),
+                    onAdd = viewModel::quickAdd,
+                )
             }
         }
 
@@ -498,7 +503,7 @@ private fun TaskLazyList(
 }
 
 @Composable
-private fun QuickAddBar(focusRequester: FocusRequester, onAdd: (String) -> Unit) {
+private fun QuickAddBar(focusRequester: FocusRequester, repeatFrom: LocalDate, onAdd: (String) -> Unit) {
     var text by rememberSaveable { mutableStateOf("") }
     val haptics = rememberHaptics()
 
@@ -510,7 +515,7 @@ private fun QuickAddBar(focusRequester: FocusRequester, onAdd: (String) -> Unit)
         }
     }
 
-    val parsed = remember(text) { if (text.isBlank()) null else parseQuickAdd(text) }
+    val parsed = remember(text, repeatFrom) { if (text.isBlank()) null else parseQuickAdd(text, from = repeatFrom) }
     val hasMeta = parsed != null &&
         (parsed.dueAt != null || parsed.priority != "none" || parsed.recurrenceRule != null)
 

@@ -1,5 +1,6 @@
 import sql from '../db/client.js'
 import { MAX, PRIORITIES, STATUSES } from '../lib/validate.js'
+import { firstDue } from '../lib/recurrence.js'
 import { parseInZone } from '../lib/timezone.js'
 import { getInboxId } from './inbox.js'
 import { userTimezone } from './taskCompletion.js'
@@ -52,6 +53,12 @@ export async function importAccount(userId: string, data: any) {
   const inbox = await getInboxId(userId)
   const tz = await userTimezone(userId)
   const date = (v: unknown) => (typeof v === 'string' ? parseInZone(v, tz) : null)
+  const firsts = new Map<string, Date | null>()
+  const first = (rule: string) => {
+    // odd rules are slow to work out, so a file gets only so many
+    if (!firsts.has(rule) && firsts.size < 200) firsts.set(rule, firstDue(rule, tz))
+    return firsts.get(rule) ?? null
+  }
   return await sql.begin(async (tx) => {
     const insert = async (table: string, items: Row[]) => {
       for (let i = 0; i < items.length; i += 500) {
@@ -118,6 +125,9 @@ export async function importAccount(userId: string, data: any) {
         completed_at: date(t.completed_at), position: whole(t.position),
         recurrence_rule: text(t.recurrence_rule, MAX.recurrenceRule),
         created_at: date(t.created_at) ?? new Date(), updated_at: date(t.updated_at) ?? new Date(),
+      }
+      if (task.recurrence_rule && task.status !== 'done' && !task.due_date && !task.start_date && !task.remind_at) {
+        task.due_date = first(task.recurrence_rule)
       }
       placed.set(t, task)
       ordered.push(task)

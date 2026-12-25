@@ -4,7 +4,7 @@ import { authMiddleware } from '../middleware/auth.js'
 import { resolvePrefs } from '../services/notificationPrefs.js'
 import { importKeepNotes, type KeepNote } from '../services/keepImport.js'
 import { alarmsOf, syncReminder } from '../services/reminders.js'
-import { publishToUser } from '../ws/pubsub.js'
+import { broadcastToListMembers, publishToUser } from '../ws/pubsub.js'
 import { firstError, textField, urlField } from '../lib/validate.js'
 import { BackupError, exportAccount, importAccount } from '../services/backup.js'
 import { validTimezone } from '../lib/timezone.js'
@@ -127,7 +127,7 @@ app.post('/import/google-keep', async (c) => {
     includeTrashed: body?.includeTrashed,
   })
 
-  publishToUser(userId, { type: 'list.updated', data: { id: result.list.id } }).catch(() => {})
+  broadcastToListMembers(result.list.id, { type: 'list.updated', data: { id: result.list.id } }).catch(() => {})
 
   return c.json(result)
 })
