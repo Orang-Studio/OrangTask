@@ -169,10 +169,17 @@ fun TaskDetailSheet(
         if (subtaskReorder.draggingKey == null) localSubtasks = null
     }
 
-    fun commitDrafts() {
+    fun commitText() {
         if (!canEdit) return
         if (title.trim() != task.title && title.isNotBlank()) viewModel.setTitle(task.id, title)
         if (notes != (task.notes ?: "")) viewModel.setNotes(task.id, notes)
+    }
+    // one question covers the typed text too
+    LaunchedEffect(viewModel.askScope) { if (viewModel.askScope) commitText() }
+
+    fun commitDrafts() {
+        if (!canEdit) return
+        commitText()
         subtasks.forEach { subtask ->
             val draft = subtaskDrafts[subtask.id] ?: return@forEach
             if (draft.trim() != subtask.title && draft.isNotBlank()) viewModel.setTitle(subtask.id, draft)
