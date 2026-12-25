@@ -360,7 +360,10 @@ export function buildServer(user: AppUser, scopes: string[]) {
     const body = { ...dates(args), ...hex(args.color) } as Json
     const { task, existing } = await call(user, '/tasks', 'POST', { ...body, client_key })
     const time = (v: unknown) => (v ? new Date(v as string).getTime() : 0)
-    if (existing && ['due_date', 'start_date', 'remind_at'].some((k) => time(task[k]) !== time(body[k]))) {
+    const fields = ['due_date', 'start_date', 'remind_at']
+    // the server picked the date of a repeat sent without one
+    const picked = body.recurrence_rule && !fields.some((k) => body[k])
+    if (existing && !picked && fields.some((k) => time(task[k]) !== time(body[k]))) {
       throw new ToolError('This client_key already made a task with this title and other dates. Nothing was added. Change that task with update_task or send a new client_key.')
     }
     await setTags(task, tags)

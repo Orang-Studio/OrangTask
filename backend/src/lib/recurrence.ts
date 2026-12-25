@@ -89,6 +89,14 @@ export function recurrenceError(rule: unknown, task: Dates = {}, tz = 'UTC'): st
   }
 }
 
+/** the first date of a repeat that was made without one */
+export function firstDue(raw: string, tz: string, now = new Date()): Date | null {
+  const rule = body(raw).split(';').filter((p) => !p.startsWith('INTERVAL=')).join(';')
+  let first: Date | null = null
+  walk(rule, anchorOf({}, tz, toWall(now, tz)), (date) => { first = date; return false })
+  return first && fromWall(first, tz)
+}
+
 // dates of the next occurrence, null once the rule has ended
 export function rollForward(task: RecurringTask, tz: string, now = new Date()): RolledDates | null {
   if (!task.recurrence_rule) return null
