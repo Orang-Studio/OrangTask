@@ -2,6 +2,7 @@ import { Hono } from 'hono'
 import sql from '../db/client.js'
 import { authMiddleware } from '../middleware/auth.js'
 import { publishToUser } from '../ws/pubsub.js'
+import { clientKeyError, idFromKey } from '../lib/clientKey.js'
 import { MAX, firstError, pageParams, textField } from '../lib/validate.js'
 import type { AppEnv } from '../types.js'
 
@@ -26,21 +27,30 @@ app.get('/', async (c) => {
 
 app.post('/', async (c) => {
   const userId = c.get('userId')
-  const { title = '', content = '' } = await c.req.json().catch(() => ({}))
+  const { title = '', content = '', client_key } = await c.req.json().catch(() => ({}))
 
   const invalid = firstError(
     textField(title, 'title', MAX_TITLE),
     textField(content, 'content', MAX_CONTENT),
+    clientKeyError(client_key),
   )
   if (invalid) return c.json({ error: invalid }, 400)
 
   const [maxPos] = await sql`SELECT COALESCE(MAX(position), -1) + 1 as pos FROM scratchpads WHERE user_id = ${userId}`
 
+  const keyId = client_key ? idFromKey('scratchpad', userId, client_key) : null
   const [scratchpad] = await sql`
-    INSERT INTO scratchpads (user_id, title, content, position)
-    VALUES (${userId}, ${title}, ${content}, ${maxPos.pos})
+    INSERT INTO scratchpads (id, user_id, title, content, position)
+    VALUES (${keyId ?? sql`gen_random_uuid()`}, ${userId}, ${title}, ${content}, ${maxPos.pos})
+    ON CONFLICT (id) DO NOTHING
     RETURNING *
   `
+  if (!scratchpad) {
+    const [saved] = await sql`SELECT * FROM scratchpads WHERE id = ${keyId} AND user_id = ${userId} AND title = ${title}`
+    return saved
+      ? c.json({ scratchpad: saved, existing: true })
+      : c.json({ error: 'client_key was already used for another scratchpad' }, 409)
+  }
 
   publishToUser(userId, { type: 'scratchpad.created', data: scratchpad }).catch(() => {})
   return c.json({ scratchpad }, 201)

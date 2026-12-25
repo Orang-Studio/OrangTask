@@ -15,6 +15,7 @@ import {
   textField,
   uuidField,
 } from '../lib/validate.js'
+import { clientKeyError, idFromKey } from '../lib/clientKey.js'
 import { recurrenceError } from '../lib/recurrence.js'
 import { getInboxId } from '../services/inbox.js'
 import { finishTask, userTimezone } from '../services/taskCompletion.js'
@@ -256,6 +257,7 @@ app.post('/', async (c) => {
     dateField(remind_at, 'remind_at'),
     uuidField(body.list_id, 'list_id'),
     uuidField(parent_id, 'parent_id'),
+    clientKeyError(body.client_key),
   )
   if (invalid) return c.json({ error: invalid }, 400)
 
@@ -286,16 +288,23 @@ app.post('/', async (c) => {
     WHERE list_id = ${list_id} AND parent_id IS NOT DISTINCT FROM ${parent_id || null}
   `
 
+  const keyId = body.client_key ? idFromKey('task', userId, body.client_key) : null
   const [task] = await sql`
-    INSERT INTO tasks (list_id, parent_id, created_by, assigned_to, assignee_ids, title, notes, priority, due_date, start_date, remind_at, position, recurrence_rule)
+    INSERT INTO tasks (id, list_id, parent_id, created_by, assigned_to, assignee_ids, title, notes, priority, due_date, start_date, remind_at, position, recurrence_rule)
     VALUES (
-      ${list_id}, ${parent_id || null}, ${userId}, ${assigned_to}, ${assignee_ids ?? []},
+      ${keyId ?? sql`gen_random_uuid()`}, ${list_id}, ${parent_id || null}, ${userId}, ${assigned_to}, ${assignee_ids ?? []},
       ${title}, ${notes || null}, ${priority || 'none'},
       ${due_date || null}, ${start_date || null}, ${remind_at || null}, ${maxPos.pos},
       ${recurrence_rule || null}
     )
+    ON CONFLICT (id) DO NOTHING
     RETURNING *
   `
+  if (!task) {
+    const saved = await canAccessTask(userId, keyId!)
+    if (!saved || saved.title !== title) return c.json({ error: 'client_key was already used for another task' }, 409)
+    return c.json({ task: saved, existing: true })
+  }
 
   await notifyAssignees(c.get('user'), userId, assignee_ids ?? [], title, {
     task_id: task.id,
@@ -549,6 +558,51 @@ app.post('/:id/uncomplete', async (c) => {
 
   broadcastToListMembers(task.list_id, { type: 'task.updated', data: updated }).catch(() => {})
   syncReminder(updated, task)
+  return c.json({ task: updated })
+})
+
+app.post('/:id/move', async (c) => {
+  const userId = c.get('userId')
+  const id = c.req.param('id')
+  const { list_id } = await c.req.json().catch(() => ({}))
+  const invalid = firstError(uuidField(id, 'id'), list_id ? uuidField(list_id, 'list_id') : 'list_id is required')
+  if (invalid) return c.json({ error: invalid }, 400)
+
+  const task = await canAccessTask(userId, id)
+  if (!task) return c.json({ error: 'Not found' }, 404)
+  if (task.my_role === 'viewer') return c.json({ error: 'Viewers cannot move tasks' }, 403)
+  const role = await getListRole(userId, list_id)
+  if (!role) return c.json({ error: 'List not found' }, 404)
+  if (role === 'viewer') return c.json({ error: 'Viewers cannot add tasks' }, 403)
+  if (task.list_id === list_id) return c.json({ task })
+
+  // people outside the new list cant stay assigned
+  const kept = sql`ARRAY(
+    SELECT a FROM unnest(tasks.assignee_ids) WITH ORDINALITY AS u(a, n)
+    WHERE a IN (SELECT owner_id FROM lists WHERE id = ${list_id} UNION SELECT user_id FROM list_members WHERE list_id = ${list_id})
+    ORDER BY n
+  )`
+  const moved = await sql`
+    WITH RECURSIVE tree AS (
+      SELECT id FROM tasks WHERE id = ${id}
+      UNION
+      SELECT t.id FROM tasks t JOIN tree ON t.parent_id = tree.id
+    )
+    UPDATE tasks SET list_id = ${list_id}, updated_at = now(),
+      parent_id = CASE WHEN id = ${id} THEN NULL ELSE parent_id END,
+      position = CASE WHEN id = ${id}
+        THEN (SELECT COALESCE(MAX(p.position), -1) + 1 FROM tasks p WHERE p.list_id = ${list_id} AND p.parent_id IS NULL)
+        ELSE position END,
+      assignee_ids = ${kept}, assigned_to = (${kept})[1]
+    WHERE id IN (SELECT id FROM tree)
+    RETURNING *
+  `
+  const updated = moved.find((t) => t.id === id)!
+
+  await broadcastManyToListMembers(task.list_id, moved.map((t) => ({ type: 'task.deleted', data: { id: t.id } }))).catch(() => {})
+  const parentsFirst = [updated, ...moved.filter((t) => t.id !== id)]
+  broadcastManyToListMembers(list_id, parentsFirst.map((data) => ({ type: 'task.created', data }))).catch(() => {})
+  fireWebhooks(userId, 'task.updated', updated).catch(() => {})
   return c.json({ task: updated })
 })
 

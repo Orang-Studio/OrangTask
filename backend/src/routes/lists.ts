@@ -6,6 +6,7 @@ import { createNotification } from '../services/notifications.js'
 import { fireWebhooks } from '../services/webhooks.js'
 import { broadcastToListMembers, publishToUser } from '../ws/pubsub.js'
 import { MAX, MEMBER_ROLES, enumField, firstError, pageParams, textField } from '../lib/validate.js'
+import { clientKeyError, idFromKey } from '../lib/clientKey.js'
 import { getInboxId } from '../services/inbox.js'
 import type { AppEnv } from '../types.js'
 
@@ -39,22 +40,31 @@ app.get('/', async (c) => {
 
 app.post('/', async (c) => {
   const userId = c.get('userId')
-  const { name, color, icon } = await c.req.json()
+  const { name, color, icon, client_key } = await c.req.json()
 
   const invalid = firstError(
     textField(name, 'name', MAX.listName, { required: true }),
     textField(color, 'color', MAX.listColor),
     textField(icon, 'icon', MAX.listIcon),
+    clientKeyError(client_key),
   )
   if (invalid) return c.json({ error: invalid }, 400)
 
   const [maxPos] = await sql`SELECT COALESCE(MAX(position), -1) + 1 as pos FROM lists WHERE owner_id = ${userId}`
 
+  const keyId = client_key ? idFromKey('list', userId, client_key) : null
   const [list] = await sql`
-    INSERT INTO lists (owner_id, name, color, icon, position)
-    VALUES (${userId}, ${name}, ${color || null}, ${icon || null}, ${maxPos.pos})
+    INSERT INTO lists (id, owner_id, name, color, icon, position)
+    VALUES (${keyId ?? sql`gen_random_uuid()`}, ${userId}, ${name}, ${color || null}, ${icon || null}, ${maxPos.pos})
+    ON CONFLICT (id) DO NOTHING
     RETURNING *
   `
+  if (!list) {
+    const [saved] = await sql`SELECT * FROM lists WHERE id = ${keyId} AND owner_id = ${userId} AND name = ${name}`
+    return saved
+      ? c.json({ list: saved, existing: true })
+      : c.json({ error: 'client_key was already used for another list' }, 409)
+  }
 
   publishToUser(userId, { type: 'list.updated', data: list }).catch(() => {})
   // no icon chosen Jev picks one from the name and it follows as a list updated

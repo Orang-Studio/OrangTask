@@ -50,6 +50,44 @@ suite('inbox', () => {
   })
 })
 
+suite('client keys', () => {
+  test('a repeated create returns the first row', async () => {
+    const [a, b] = [await demo(), await demo()]
+    for (const [path, body, kind] of [
+      ['/tasks', { title: 'once' }, 'task'], ['/lists', { name: 'once', icon: 'list' }, 'list'], ['/scratchpads', { title: 'once' }, 'scratchpad'],
+    ] as const) {
+      const send = (api: typeof a.api, extra = {}) => api(path, 'POST', { ...body, client_key: 'same-key-1', ...extra })
+      const [one, two] = await Promise.all([send(a.api), send(a.api)])
+      expect([one.status, two.status].sort()).toEqual([200, 201])
+      expect(one.data[kind].id).toBe(two.data[kind].id)
+      expect((await send(a.api, { title: 'other', name: 'other' })).status).toBe(409)
+      const theirs = await send(b.api)
+      expect(theirs.status).toBe(201)
+      expect(theirs.data[kind].id).not.toBe(one.data[kind].id)
+    }
+    expect((await a.api('/tasks', 'POST', { title: 'x', client_key: 'short' })).status).toBe(400)
+  })
+})
+
+suite('moving', () => {
+  test('a task takes its subtasks to the new list', async () => {
+    const { api } = await demo()
+    const list = async (name: string) => (await api('/lists', 'POST', { name, icon: 'list' })).data.list.id
+    const [from, to] = [await list('from'), await list('to')]
+    const add = async (title: string, parent_id?: string) => (await api('/tasks', 'POST', { title, list_id: from, parent_id })).data.task
+    const top = await add('top')
+    const child = await add('child', top.id)
+    const deep = await add('deep', child.id)
+    expect((await api(`/tasks/${child.id}/move`, 'POST', { list_id: to })).data.task).toMatchObject({ list_id: to, parent_id: null })
+    expect((await api(`/tasks/${deep.id}`)).data.task).toMatchObject({ list_id: to, parent_id: child.id })
+    expect((await api(`/tasks/${top.id}`)).data.task.list_id).toBe(from)
+    const other = await demo()
+    expect((await other.api(`/tasks/${top.id}/move`, 'POST', { list_id: to })).status).toBe(404)
+    const { data } = await other.api('/lists', 'POST', { name: 'theirs', icon: 'list' })
+    expect((await api(`/tasks/${top.id}/move`, 'POST', { list_id: data.list.id })).status).toBe(404)
+  })
+})
+
 suite('recurrence', () => {
   test('completing a yearly task moves it one year on', async () => {
     const { api } = await demo()
