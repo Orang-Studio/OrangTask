@@ -10,6 +10,7 @@ import {
   fetchViewer,
   githubOAuthClient,
   syncGithub,
+  tellLists,
 } from '../services/github.js'
 import {
   createNativeGithubState,
@@ -213,9 +214,10 @@ app.post('/disconnect', async (c) => {
   const { deleteTasks } = await c.req.json().catch(() => ({}))
 
   if (deleteTasks) {
-    const rows = await sql`SELECT task_id FROM github_items WHERE user_id = ${userId} AND task_id IS NOT NULL`
-    const taskIds = rows.map((r) => r.task_id as string)
-    if (taskIds.length > 0) await sql`DELETE FROM tasks WHERE id = ANY(${taskIds})`
+    const gone = await sql`
+      DELETE FROM tasks WHERE id IN (SELECT task_id FROM github_items WHERE user_id = ${userId}) RETURNING list_id
+    `
+    await tellLists(gone.map((t) => t.list_id))
   }
 
   await sql`DELETE FROM github_items WHERE user_id = ${userId}`
