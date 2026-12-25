@@ -1,4 +1,5 @@
 import * as chrono from 'chrono-node'
+import { cut, spanishDate, spanishPriority, spanishRepeat } from './spanish'
 
 export interface ParsedInput {
   title: string
@@ -45,29 +46,50 @@ function detectRecurrence(text: string): { rule: string | null; matched: string 
   return { rule: null, matched: null }
 }
 
-export function parseQuickAdd(input: string): ParsedInput {
+export function parseQuickAdd(input: string, now = new Date()): ParsedInput {
   let title = input
   let priority: ParsedInput['priority'] = 'none'
 
   for (const [word, level] of Object.entries(PRIORITY_WORDS)) {
-    const idx = title.toLowerCase().indexOf(word)
-    if (idx !== -1) {
+    // whole words only, "urgente" starts with "urgent"
+    const match = new RegExp(`(^|\\s)${word}(?=$|[\\s.,;:!?])`, 'i').exec(title)
+    if (match) {
       priority = level
-      title = (title.slice(0, idx) + title.slice(idx + word.length)).trim()
+      title = cut(title, match).trim()
       break
     }
   }
+  const spanish = priority === 'none' ? spanishPriority(title) : null
+  if (spanish) {
+    priority = spanish.level
+    title = cut(title, spanish.match).trim()
+  }
 
-  const { rule, matched } = detectRecurrence(title)
+  let { rule, matched } = detectRecurrence(title)
   if (matched) {
     const idx = title.toLowerCase().indexOf(matched)
     title = (title.slice(0, idx) + title.slice(idx + matched.length)).trim()
+  } else {
+    const repeat = spanishRepeat(title)
+    if (repeat) {
+      rule = repeat.rule
+      title = cut(title, repeat.match).trim()
+    }
   }
 
-  const results = chrono.parse(title, new Date(), { forwardDate: true })
+  // "3 días" is not "3 d"
+  const results = chrono.parse(title, now, { forwardDate: true })
+    .filter((r) => !/^\p{L}/u.test(title.slice(r.index + r.text.length)))
   let due_date: Date | null = null
 
-  if (results.length > 0) {
+  const start = results[0]?.start
+  const hasDay = start && (start.isCertain('day') || start.isCertain('weekday') || start.isCertain('month'))
+  const found = hasDay ? null : spanishDate(title, now)
+
+  if (found) {
+    due_date = found.due
+    title = found.title
+  } else if (results.length > 0) {
     const result = results[0]
     due_date = result.start.date()
 

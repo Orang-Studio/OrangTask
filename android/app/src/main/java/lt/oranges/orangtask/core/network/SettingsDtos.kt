@@ -127,6 +127,8 @@ data class KeepImportRequest(
     val includeTrashed: Boolean,
 )
 
+@Serializable data class ImportResult(val lists: Int = 0, val tasks: Int = 0)
+
 @Serializable data class KeepImportList(val id: String, val name: String)
 
 @Serializable

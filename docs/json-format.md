@@ -3,8 +3,8 @@
 OrangTask can save everything you own to one JSON file and read it back. You can also write a file
 yourself, or ask an assistant to write it, and import many tasks at once.
 
-- **Web**: Settings, Data has both the export and the import.
-- **Android**: Settings, Data has the export only. To import, open the website in the phone browser.
+- **Web and Android**: Settings, Data has both the export and the import.
+- **Android backups**: Settings, Data can also save the export to a folder every day or week.
 - **API**: `GET /api/user/export` and `POST /api/user/import/orangtask`, with an API key from
   Settings, Integrations.
 

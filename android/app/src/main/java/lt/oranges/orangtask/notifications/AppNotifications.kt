@@ -10,6 +10,7 @@ import android.content.pm.PackageManager
 import android.media.AudioAttributes
 import android.media.RingtoneManager
 import android.os.Build
+import android.provider.Settings
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
@@ -22,6 +23,11 @@ object AppNotifications {
 
     // separate since a channel can not gain vibration later
     private const val REMINDER_CHANNEL_ID = "orangtask_exact_reminders"
+
+    // sound can not change later either so alarm volume is a channel too
+    private const val LOUD_CHANNEL_ID = "orangtask_alarm_reminders"
+    private const val PREFS = "orangtask_alarms"
+    private const val ALARM_VOLUME = "alarm_volume"
 
     const val ACTION_DONE = "lt.oranges.orangtask.action.MARK_DONE"
     const val ACTION_SNOOZE = "lt.oranges.orangtask.action.SNOOZE"
@@ -47,13 +53,29 @@ object AppNotifications {
         )
     }
 
-    private fun ensureReminderChannel(context: Context) {
-        val mgr = context.getSystemService(NotificationManager::class.java) ?: return
-        if (mgr.getNotificationChannel(REMINDER_CHANNEL_ID) != null) return
+    fun alarmVolume(context: Context): Boolean =
+        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getBoolean(ALARM_VOLUME, false)
+
+    fun setAlarmVolume(context: Context, on: Boolean) =
+        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putBoolean(ALARM_VOLUME, on).apply()
+
+    fun openReminderSettings(context: Context) {
+        val intent = Intent(Settings.ACTION_CHANNEL_NOTIFICATION_SETTINGS)
+            .putExtra(Settings.EXTRA_APP_PACKAGE, context.packageName)
+            .putExtra(Settings.EXTRA_CHANNEL_ID, ensureReminderChannel(context))
+        runCatching { context.startActivity(intent) }
+    }
+
+    /** The channel exact reminders use now. */
+    private fun ensureReminderChannel(context: Context): String {
+        val loud = alarmVolume(context)
+        val id = if (loud) LOUD_CHANNEL_ID else REMINDER_CHANNEL_ID
+        val mgr = context.getSystemService(NotificationManager::class.java) ?: return id
+        if (mgr.getNotificationChannel(id) != null) return id
         mgr.createNotificationChannel(
             NotificationChannel(
-                REMINDER_CHANNEL_ID,
-                AppStrings.get(context, R.string.exact_reminder_channel),
+                id,
+                AppStrings.get(context, if (loud) R.string.alarm_reminder_channel else R.string.exact_reminder_channel),
                 NotificationManager.IMPORTANCE_HIGH,
             ).apply {
                 description = AppStrings.get(context, R.string.task_reminder_description)
@@ -62,12 +84,13 @@ object AppNotifications {
                 setSound(
                     RingtoneManager.getDefaultUri(RingtoneManager.TYPE_NOTIFICATION),
                     AudioAttributes.Builder()
-                        .setUsage(AudioAttributes.USAGE_NOTIFICATION_EVENT)
+                        .setUsage(if (loud) AudioAttributes.USAGE_ALARM else AudioAttributes.USAGE_NOTIFICATION_EVENT)
                         .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
                         .build(),
                 )
             }
         )
+        return id
     }
 
     fun show(context: Context, type: String, taskId: String?, title: String, body: String) =
@@ -81,11 +104,11 @@ object AppNotifications {
         context: Context, type: String, taskId: String?, title: String, body: String, choosing: Boolean,
     ) {
         val reminder = type == "task_reminder"
-        if (reminder) ensureReminderChannel(context) else ensureChannel(context)
+        val channel = if (reminder) ensureReminderChannel(context) else CHANNEL_ID.also { ensureChannel(context) }
         val text = body.ifBlank { if (reminder) AppStrings.get(context, R.string.reminder) else "" }
         val notifId = (taskId ?: title).hashCode()
 
-        val builder = NotificationCompat.Builder(context, if (reminder) REMINDER_CHANNEL_ID else CHANNEL_ID)
+        val builder = NotificationCompat.Builder(context, channel)
             .setSmallIcon(R.drawable.ic_notification)
             .setContentTitle(title)
             .setContentText(text)

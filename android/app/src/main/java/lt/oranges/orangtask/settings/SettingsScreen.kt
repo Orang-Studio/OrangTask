@@ -26,6 +26,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.ArrowBack
@@ -56,6 +57,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -68,6 +70,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.semantics.Role
 import lt.oranges.orangtask.core.i18n.tr
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
@@ -79,6 +82,7 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import kotlinx.coroutines.delay
 import lt.oranges.orangtask.BuildConfig
 import lt.oranges.orangtask.R
+import lt.oranges.orangtask.notifications.AppNotifications
 import lt.oranges.orangtask.tasks.openExactAlarmSettings
 import lt.oranges.orangtask.core.network.UserDto
 import lt.oranges.orangtask.ui.components.Avatar
@@ -88,6 +92,7 @@ import lt.oranges.orangtask.ui.components.OrangTextField
 import lt.oranges.orangtask.ui.components.SurfaceCard
 import lt.oranges.orangtask.ui.components.isDarkTheme
 import lt.oranges.orangtask.ui.components.rememberHaptics
+import lt.oranges.orangtask.ui.format.formatDueDate
 import lt.oranges.orangtask.ui.theme.Ink600
 import lt.oranges.orangtask.ui.theme.Ink700
 import lt.oranges.orangtask.ui.theme.Orange500
@@ -221,7 +226,11 @@ fun SettingsScreen(
                         SECTION_PROFILE -> ProfileSection(user, viewModel, onUserChanged)
                         SECTION_APPEARANCE -> AppearanceSection(viewModel)
                         SECTION_LANGUAGE -> LanguageSection()
-                        SECTION_NOTIFICATIONS -> NotificationPrefsSection(viewModel)
+                        SECTION_NOTIFICATIONS -> Column {
+                            NotificationPrefsSection(viewModel)
+                            Spacer(Modifier.height(24.dp))
+                            ReminderSoundBlock()
+                        }
 
                         SECTION_WEBHOOKS -> WebhooksSection(onError = { viewModel.errors.tryEmit(it) })
                         SECTION_GITHUB -> GithubSection(onError = { viewModel.errors.tryEmit(it) })
@@ -542,6 +551,56 @@ private fun NotificationPrefsSection(viewModel: SettingsViewModel) {
 }
 
 @Composable
+private fun ReminderSoundBlock() {
+    val haptics = rememberHaptics()
+    val context = LocalContext.current
+    var alarmVolume by remember { mutableStateOf(AppNotifications.alarmVolume(context)) }
+
+    fun setAlarmVolume(on: Boolean) {
+        haptics.tap()
+        AppNotifications.setAlarmVolume(context, on)
+        alarmVolume = on
+    }
+
+    Column {
+        FieldLabel(tr(R.string.exact_reminder_channel))
+        Spacer(Modifier.height(6.dp))
+        HorizontalDivider(color = if (isDarkTheme()) Ink700 else Color(0xFFE5E7EB))
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            modifier = Modifier
+                .fillMaxWidth()
+                .toggleable(alarmVolume, role = Role.Switch, onValueChange = ::setAlarmVolume)
+                .height(56.dp),
+        ) {
+            Text(tr(R.string.alarm_volume), fontSize = 14.sp, fontWeight = FontWeight.Medium, modifier = Modifier.weight(1f))
+            Switch(
+                checked = alarmVolume,
+                onCheckedChange = null,
+                colors = SwitchDefaults.colors(checkedTrackColor = Orange500),
+            )
+        }
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            modifier = Modifier
+                .fillMaxWidth()
+                .clickable {
+                    haptics.tap()
+                    AppNotifications.openReminderSettings(context)
+                }
+                .height(52.dp),
+        ) {
+            Text(tr(R.string.sound_and_vibration), fontSize = 14.sp, fontWeight = FontWeight.Medium, modifier = Modifier.weight(1f))
+            Icon(
+                Icons.AutoMirrored.Outlined.KeyboardArrowRight,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f),
+            )
+        }
+    }
+}
+
+@Composable
 private fun DataSection(user: UserDto?, viewModel: SettingsViewModel, onLogout: () -> Unit) {
     val haptics = rememberHaptics()
     val dark = isDarkTheme()
@@ -579,11 +638,94 @@ private fun DataSection(user: UserDto?, viewModel: SettingsViewModel, onLogout: 
 
         HorizontalDivider(color = if (dark) Ink700 else Color(0xFFE5E7EB))
 
+        JsonImportBlock(viewModel)
+
+        HorizontalDivider(color = if (dark) Ink700 else Color(0xFFE5E7EB))
+
+        BackupBlock(viewModel.backup)
+
+        HorizontalDivider(color = if (dark) Ink700 else Color(0xFFE5E7EB))
+
         KeepImportBlock(viewModel)
 
         HorizontalDivider(color = if (dark) Ink700 else Color(0xFFE5E7EB))
 
         DeleteAccountBlock(user, viewModel, onLogout)
+    }
+}
+
+@Composable
+private fun JsonImportBlock(viewModel: SettingsViewModel) {
+    val haptics = rememberHaptics()
+    val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri != null) viewModel.importJson(uri)
+    }
+
+    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        Text(tr(R.string.import_data), fontSize = 14.sp, fontWeight = FontWeight.Medium)
+        Text(
+            tr(R.string.import_data_description),
+            fontSize = 13.sp,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        BrandButton(
+            text = if (viewModel.jsonImporting) tr(R.string.importing) else tr(R.string.import_json),
+            icon = Icons.Outlined.Upload,
+            secondary = true,
+            enabled = !viewModel.jsonImporting,
+            onClick = {
+                haptics.tap()
+                // some file apps do not know the json type
+                picker.launch(arrayOf("application/json", "text/*", "application/octet-stream"))
+            },
+        )
+        viewModel.jsonResult?.let { Text(it, fontSize = 13.sp, color = Color(0xFF22C55E)) }
+        viewModel.jsonError?.let { Text(it, fontSize = 13.sp, color = Color(0xFFEF4444)) }
+    }
+}
+
+@Composable
+private fun BackupBlock(backup: AutoBackup) {
+    val stored by backup.state.collectAsState()
+    val state = remember(stored) { if (backup.isMine(stored)) stored else BackupState() }
+    var picking by rememberSaveable { mutableStateOf(BackupEvery.DAILY) }
+    val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocumentTree()) { uri ->
+        if (uri != null) backup.setFolder(uri, picking)
+    }
+    fun pick(every: BackupEvery) {
+        picking = every
+        picker.launch(null)
+    }
+
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Text(tr(R.string.auto_backup), fontSize = 14.sp, fontWeight = FontWeight.Medium)
+        Text(
+            tr(R.string.auto_backup_description, KEEP_BACKUPS),
+            fontSize = 13.sp,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        ChoiceRow(
+            listOf(
+                BackupEvery.OFF to tr(R.string.auto_backup_off),
+                BackupEvery.DAILY to tr(R.string.repeat_daily),
+                BackupEvery.WEEKLY to tr(R.string.repeat_weekly),
+            ),
+            state.every,
+        ) { if (it == BackupEvery.OFF || state.folder != null) backup.setEvery(it) else pick(it) }
+
+        if (state.every != BackupEvery.OFF) {
+            if (state.folderName.isNotEmpty()) Text(tr(R.string.backup_folder, state.folderName), fontSize = 13.sp)
+            state.lastAt?.let { Text(tr(R.string.last_backup, formatDueDate(it)), fontSize = 13.sp) }
+            state.problem?.let {
+                val reason = when (it) {
+                    BackupProblem.FOLDER -> R.string.backup_folder_error
+                    BackupProblem.NETWORK -> R.string.network_error
+                    BackupProblem.SERVER -> R.string.something_went_wrong
+                }
+                Text(tr(R.string.backup_failed, tr(reason)), fontSize = 13.sp, color = Color(0xFFEF4444))
+            }
+            BrandButton(text = tr(R.string.change_folder), secondary = true, onClick = { pick(state.every) })
+        }
     }
 }
 

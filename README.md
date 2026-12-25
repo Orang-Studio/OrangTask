@@ -24,7 +24,7 @@ Lists, smart views, sharing, natural language quick-add, offline queue and push<
 
 - Lists with icons and colors, plus smart views (today, week, overdue, assigned, all)
 - Share a list with anyone, roles for owner, editor and viewer
-- Quick-add that parses text like `report friday 5pm high priority`
+- Quick-add that parses text like `report friday 5pm high priority`, in English and Spanish
 - Recurring tasks via RRULE
 - Exact reminders that ring and vibrate on Android at the minute you set, also while locked
 - Claude and ChatGPT connectors to list, create, edit, complete and delete tasks

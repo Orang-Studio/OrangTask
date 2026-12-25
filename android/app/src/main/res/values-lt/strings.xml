@@ -493,4 +493,20 @@
     <string name="repeat_scope_title">Keisti kartojamą užduotį</string>
     <string name="repeat_scope_this">Tik šią</string>
     <string name="repeat_scope_later">Šią ir vėlesnes</string>
+    <string name="import_data">Importuoti OrangTask duomenis</string>
+    <string name="import_data_description">Viskas iš failo pridedama prie to, ką jau turite.</string>
+    <string name="import_json">Importuoti JSON</string>
+    <string name="import_done">Importuota užduočių: %1$d, sąrašų: %2$d</string>
+    <string name="import_invalid">Šis failas nėra OrangTask eksportas</string>
+    <string name="auto_backup">Automatinės kopijos</string>
+    <string name="auto_backup_description">Įrašo JSON eksportą į jūsų pasirinktą aplanką ir palieka paskutinius %1$d failų.</string>
+    <string name="auto_backup_off">Išjungta</string>
+    <string name="backup_folder">Aplankas: %1$s</string>
+    <string name="last_backup">Paskutinė kopija: %1$s</string>
+    <string name="backup_failed">Paskutinis bandymas nepavyko: %1$s</string>
+    <string name="backup_folder_error">Nepavyko įrašyti į šį aplanką</string>
+    <string name="change_folder">Keisti aplanką</string>
+    <string name="alarm_volume">Žadintuvo garsumas</string>
+    <string name="sound_and_vibration">Garsas ir vibracija</string>
+    <string name="alarm_reminder_channel">Tikslūs priminimai žadintuvo garsumu</string>
 </resources>

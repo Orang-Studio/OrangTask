@@ -467,4 +467,20 @@
     <string name="repeat_scope_title">Change repeating task</string>
     <string name="repeat_scope_this">Only this one</string>
     <string name="repeat_scope_later">This and later</string>
+    <string name="import_data">Import OrangTask data</string>
+    <string name="import_data_description">Everything in the file is added to what you already have.</string>
+    <string name="import_json">Import JSON</string>
+    <string name="import_done">Imported tasks: %1$d, lists: %2$d</string>
+    <string name="import_invalid">This file is not an OrangTask export</string>
+    <string name="auto_backup">Automatic backups</string>
+    <string name="auto_backup_description">Saves the JSON export to a folder you pick and keeps the last %1$d files.</string>
+    <string name="auto_backup_off">Off</string>
+    <string name="backup_folder">Folder: %1$s</string>
+    <string name="last_backup">Last backup: %1$s</string>
+    <string name="backup_failed">Last try failed: %1$s</string>
+    <string name="backup_folder_error">Could not save to this folder</string>
+    <string name="change_folder">Change folder</string>
+    <string name="alarm_volume">Alarm volume</string>
+    <string name="sound_and_vibration">Sound and vibration</string>
+    <string name="alarm_reminder_channel">Exact reminders at alarm volume</string>
 </resources>
