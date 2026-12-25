@@ -28,6 +28,19 @@ suite('inbox', () => {
   })
 })
 
+suite('task colour', () => {
+  test('stays when an older app sends an edit without it', async () => {
+    const { api } = await demo()
+    const { data } = await api('/tasks', 'POST', { title: 'red', color: '#ef4444' })
+    const edit = async (body: Json) => (await api(`/tasks/${data.task.id}`, 'PATCH', body)).data.task.color
+    expect(await edit({ title: 'still red', priority: 'high' })).toBe('#ef4444')
+    expect(await edit({ color: '#22c55e' })).toBe('#22c55e')
+    expect(await edit({ color: null })).toBeNull()
+    expect((await api('/tasks', 'POST', { title: 'plain' })).data.task.color).toBeNull()
+    expect((await api(`/tasks/${data.task.id}`, 'PATCH', { color: 'x'.repeat(40) })).status).toBe(400)
+  })
+})
+
 suite('client keys', () => {
   test('a repeated create returns the first row', async () => {
     const [a, b] = [await demo(), await demo()]
@@ -100,6 +113,7 @@ suite('backup', () => {
   test('export and import keep every field', async () => {
     const a = await demo()
     const b = await demo('es')
+    await a.api('/tasks', 'POST', { title: 'coloured', color: '#3b82f6' })
     const before = (await a.api('/user/export')).data
     const { status, data } = await b.api('/user/import/orangtask', 'POST', before)
     expect(status).toBe(200)

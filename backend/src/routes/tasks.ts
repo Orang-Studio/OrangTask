@@ -241,7 +241,7 @@ async function notifyAssignees(
 app.post('/', async (c) => {
   const userId = c.get('userId')
   const body = await c.req.json()
-  const { title, notes, priority, due_date, start_date, remind_at, parent_id, recurrence_rule } = body
+  const { title, notes, priority, color, due_date, start_date, remind_at, parent_id, recurrence_rule } = body
   const assignee_ids = normalizeAssignees(body)
   const assigned_to = assignee_ids?.[0] ?? null
 
@@ -252,6 +252,7 @@ app.post('/', async (c) => {
     textField(notes, 'notes', MAX.notes),
     textField(recurrence_rule, 'recurrence_rule', MAX.recurrenceRule),
     enumField(priority, 'priority', PRIORITIES),
+    textField(color, 'color', MAX.listColor),
     dateField(due_date, 'due_date'),
     dateField(start_date, 'start_date'),
     dateField(remind_at, 'remind_at'),
@@ -290,10 +291,10 @@ app.post('/', async (c) => {
 
   const keyId = body.client_key ? idFromKey('task', userId, body.client_key) : null
   const [task] = await sql`
-    INSERT INTO tasks (id, list_id, parent_id, created_by, assigned_to, assignee_ids, title, notes, priority, due_date, start_date, remind_at, position, recurrence_rule)
+    INSERT INTO tasks (id, list_id, parent_id, created_by, assigned_to, assignee_ids, title, notes, priority, color, due_date, start_date, remind_at, position, recurrence_rule)
     VALUES (
       ${keyId ?? sql`gen_random_uuid()`}, ${list_id}, ${parent_id || null}, ${userId}, ${assigned_to}, ${assignee_ids ?? []},
-      ${title}, ${notes || null}, ${priority || 'none'},
+      ${title}, ${notes || null}, ${priority || 'none'}, ${color || null},
       ${due_date || null}, ${start_date || null}, ${remind_at || null}, ${maxPos.pos},
       ${recurrence_rule || null}
     )
@@ -392,7 +393,7 @@ app.patch('/:id', async (c) => {
     textField(body.notes, 'notes', MAX.notes),
     textField(body.recurrence_rule, 'recurrence_rule', MAX.recurrenceRule),
     enumField(body.priority, 'priority', PRIORITIES),
-
+    textField(body.color, 'color', MAX.listColor),
     enumField(body.status, 'status', STATUSES),
     dateField(body.due_date, 'due_date'),
     dateField(body.start_date, 'start_date'),
@@ -449,14 +450,14 @@ app.patch('/:id', async (c) => {
 
   const finishing = body.status === 'done' && task.status !== 'done'
   if (finishing) delete body.status
-  for (const key of ['due_date', 'start_date', 'remind_at']) if (body[key] === '') body[key] = null
+  for (const key of ['due_date', 'start_date', 'remind_at', 'color']) if (body[key] === '') body[key] = null
 
   if (body.recurrence_rule && body.recurrence_rule !== task.recurrence_rule) {
     const bad = recurrenceError(body.recurrence_rule, { ...task, ...body }, c.get('user').timezone || defaultTimezone())
     if (bad) return c.json({ error: bad }, 400)
   }
 
-  const allowed = ['title', 'notes', 'priority', 'status', 'due_date', 'start_date', 'remind_at', 'assigned_to', 'assignee_ids', 'position', 'parent_id', 'recurrence_rule']
+  const allowed = ['title', 'notes', 'priority', 'color', 'status', 'due_date', 'start_date', 'remind_at', 'assigned_to', 'assignee_ids', 'position', 'parent_id', 'recurrence_rule']
 
   const sets: string[] = ['updated_at = now()']
   const values: unknown[] = []

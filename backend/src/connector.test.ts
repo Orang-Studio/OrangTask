@@ -465,6 +465,16 @@ suite('connector tools', () => {
     expect((await use('delete_tasks', { task_ids: [task], preview_id: one })).error).toBe(true)
   })
 
+  test('a task colour can be set, kept and cleared', async () => {
+    const { use } = await assistant(ALL)
+    const { id, color } = (await use('create_task', { title: 'c', color: 'blue' })).value.task
+    expect(color).toBe('#3b82f6')
+    expect((await use('update_task', { id, title: 'd' })).value.task.color).toBe('#3b82f6')
+    expect((await use('update_tasks', { task_ids: [id], color: 'red' })).value.results[0].task.color).toBe('#ef4444')
+    expect((await use('update_task', { id, color: 'nope' })).error).toBe(true)
+    expect((await use('update_task', { id, color: null })).value.task.color).toBeNull()
+  })
+
   test('done sent twice finishes a repeating task once', async () => {
     const { use } = await assistant(ALL)
     const make = async (due_date: string) => (await use('create_task', { title: 'r', due_date, recurrence_rule: 'FREQ=DAILY' })).value.task.id

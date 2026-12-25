@@ -92,8 +92,9 @@ const COLOR_NAMES: Record<string, string> = {
   purple: '#a855f7', pink: '#ec4899', brown: '#92400e', gray: '#6b7280', grey: '#6b7280', black: '#111827', white: '#f9fafb',
 }
 const COLOR = z.string().max(MAX.listColor).describe('hex colour like #f97316 or a plain name like orange')
-const hex = (color?: string) => {
+const hex = (color?: string | null) => {
   if (color === undefined) return {}
+  if (color === null) return { color }
   const value = COLOR_NAMES[color.trim().toLowerCase()] ?? color.trim()
   if (!/^#[0-9a-f]{6}$/i.test(value)) throw new ToolError(`Use a hex colour like #f97316 or one of ${Object.keys(COLOR_NAMES).join(', ')}`)
   return { color: value }
@@ -120,6 +121,7 @@ const taskOut = z.object({
   notes_truncated: z.boolean().optional().describe('true when get_task has more notes'),
   status: z.string(),
   priority: z.string(),
+  color: text,
   due_date: text,
   start_date: text,
   remind_at: text,
@@ -180,6 +182,7 @@ export function buildServer(user: AppUser, scopes: string[]) {
       ...(cut && { notes_truncated: true }),
       status: t.status,
       priority: t.priority,
+      color: t.color ?? null,
       due_date: show(t.due_date),
       start_date: show(t.start_date),
       remind_at: show(t.remind_at),
@@ -340,6 +343,7 @@ export function buildServer(user: AppUser, scopes: string[]) {
     notes: NOTES.optional(),
     list_id: ID.optional().describe('from list_lists, the inbox when left out'),
     priority: PRIORITY.optional(),
+    color: COLOR.optional(),
     due_date: z.string().optional().describe(DUE),
     start_date: z.string().optional().describe('when work can begin, same format as due_date'),
     remind_at: z.string().optional().describe(REMIND),
@@ -350,7 +354,7 @@ export function buildServer(user: AppUser, scopes: string[]) {
   }
 
   const addTask = async ({ tags, subtasks = [], client_key, ...args }: Json, dated = true) => {
-    const body = dates(args)
+    const body = { ...dates(args), ...hex(args.color) } as Json
     const { task, existing } = await call(user, '/tasks', 'POST', { ...body, client_key })
     const time = (v: unknown) => (v ? new Date(v as string).getTime() : 0)
     if (existing && ['due_date', 'start_date', 'remind_at'].some((k) => time(task[k]) !== time(body[k]))) {
@@ -549,6 +553,7 @@ export function buildServer(user: AppUser, scopes: string[]) {
       notes: NOTES.nullable().optional().describe('replaces all notes'),
       append_notes: NOTES.min(1).optional().describe('added on a new line under the old notes'),
       priority: PRIORITY.optional(),
+      color: COLOR.nullable().optional(),
       status: z.enum(STATUSES).optional().describe('done finishes it, a repeating task that is due moves to its next date'),
       due_date: z.string().nullable().optional().describe(DUE),
       start_date: z.string().nullable().optional(),
@@ -559,7 +564,7 @@ export function buildServer(user: AppUser, scopes: string[]) {
       remove_tags: TAGS.optional(),
       timezone: ZONE,
     }, savedOut, async ({ id, append_notes, add_tags, remove_tags, ...fields }) => {
-      const body = dates(fields)
+      const body = { ...dates(fields), ...hex(fields.color) } as Json
       if (!Object.keys(body).length && !append_notes && !add_tags && !remove_tags) throw new ToolError('Send at least one field to change')
       if (append_notes && body.notes !== undefined) throw new ToolError('Send notes or append_notes, not both')
       const task = await readTask(id)
@@ -574,10 +579,11 @@ export function buildServer(user: AppUser, scopes: string[]) {
     })
 
   tool('tasks:write', 'update_tasks', 'Edit several tasks', CHANGE,
-    `Use this when the same change goes to several tasks, at most ${MAX_BULK}: priority, status, tags or a reminder before each due date. Old values are replaced. Use reschedule_tasks for dates.`,
+    `Use this when the same change goes to several tasks, at most ${MAX_BULK}: priority, colour, status, tags or a reminder before each due date. Old values are replaced. Use reschedule_tasks for dates.`,
     {
       task_ids: IDS,
       priority: PRIORITY.optional(),
+      color: COLOR.nullable().optional(),
       status: z.enum(['todo', 'doing']).optional().describe('todo also reopens completed tasks'),
       add_tags: TAGS.optional(),
       remove_tags: TAGS.optional(),
@@ -585,7 +591,7 @@ export function buildServer(user: AppUser, scopes: string[]) {
     }, bulkOut, async ({ task_ids, add_tags, remove_tags, remind_minutes_before: early, ...fields }) => {
       if (!Object.keys(fields).length && !add_tags && !remove_tags && early === undefined) throw new ToolError('Send at least one field to change')
       return eachTask(task_ids, async (task) => {
-        const body: Json = { ...fields }
+        const body: Json = { ...fields, ...hex(fields.color) }
         if (early === null) body.remind_at = null
         else if (early !== undefined) {
           if (!task.due_date) throw new ToolError('This task has no due date to count back from')

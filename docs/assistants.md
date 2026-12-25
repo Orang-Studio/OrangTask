@@ -42,7 +42,7 @@ ChatGPT asks before it changes something. You can [change that per app](https://
 ### What you can ask
 
 - See today, this week, overdue, one list, one tag or one priority. Search by words.
-- Add one task or up to 50 at once, with notes, subtasks, tags and priority.
+- Add one task or up to 50 at once, with notes, subtasks, tags, priority and a colour.
 - Set a reminder for an exact minute, and repeats such as the last day of each month.
 - Reschedule, move, edit or complete up to 50 tasks at once.
 - Delete. Several tasks or a whole list need a preview first.
