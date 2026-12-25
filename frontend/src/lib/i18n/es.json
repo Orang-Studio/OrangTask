@@ -578,5 +578,13 @@
   "connect.signedInAs": "Sesión iniciada como {name}",
   "connect.warning": "Permítelo solo si lo acabas de iniciar tú. Puedes desconectarlo cuando quieras en Ajustes → Integraciones.",
   "connect.allow": "Permitir",
-  "connect.failed": "Esta solicitud ha caducado. Empieza de nuevo desde la aplicación."
+  "connect.failed": "Esta solicitud ha caducado. Empieza de nuevo desde la aplicación.",
+  "upcoming.calendarView": "Calendario",
+  "upcoming.listView": "Lista",
+  "upcoming.listEmpty": "No hay tareas con fecha",
+  "repeat.scopeTitle": "Cambiar tarea que se repite",
+  "repeat.scopeThis": "Solo esta",
+  "repeat.scopeLater": "Esta y las siguientes",
+  "taskDetail.dueDate": "Fecha límite",
+  "taskDetail.noColor": "Sin color"
 }

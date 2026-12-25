@@ -50,6 +50,7 @@ const slimTask = (t) => ({
   title: t.title,
   status: t.status,
   priority: t.priority,
+  color: t.color,
   due_date: t.due_date,
   remind_at: t.remind_at,
   recurrence_rule: t.recurrence_rule,
@@ -168,6 +169,7 @@ server.registerTool(
         .describe('id of the parent task, must live in the same list; omit for a top level task'),
       notes: z.string().optional(),
       priority: z.enum(['none', 'low', 'medium', 'high']).optional(),
+      color: z.string().optional().describe('hex like #f97316'),
       due_date: z.string().optional().describe(DATE),
       start_date: z.string().optional().describe(DATE),
       remind_at: z.string().optional().describe(`exact minute the phone rings, ${DATE}`),
@@ -197,12 +199,17 @@ server.registerTool(
       title: z.string().optional(),
       notes: z.string().optional(),
       priority: z.enum(['none', 'low', 'medium', 'high']).optional(),
+      color: z.string().nullable().optional().describe('hex like #f97316'),
       status: z.enum(['todo', 'doing', 'done']).optional(),
       due_date: z.string().nullable().optional().describe(DATE),
       start_date: z.string().nullable().optional(),
       remind_at: z.string().nullable().optional().describe('does not follow due_date by itself'),
       assigned_to: z.string().nullable().optional(),
       recurrence_rule: z.string().nullable().optional().describe(REPEAT),
+      scope: z
+        .enum(['this', 'later'])
+        .optional()
+        .describe('for a repeating task, this changes only the current date and later changes the following ones too'),
     },
   },
   wrap(async ({ id, ...body }) => {

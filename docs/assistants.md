@@ -42,13 +42,14 @@ ChatGPT asks before it changes something. You can [change that per app](https://
 ### What you can ask
 
 - See today, this week, overdue, one list, one tag or one priority. Search by words.
-- Add one task or up to 50 at once, with notes, subtasks, tags and priority.
+- Add one task or up to 50 at once, with notes, subtasks, tags, priority and a colour.
 - Set a reminder for an exact minute, and repeats such as the last day of each month.
 - Reschedule, move, edit or complete up to 50 tasks at once.
+- Change only one date of a repeating task, or that date and all later ones.
 - Delete. Several tasks or a whole list need a preview first.
 - Use lists, tags and scratchpads.
 
-It cannot attach files, assign people, share lists or change only one date of a repeating task.
+It cannot attach files, assign people or share lists.
 Changing several tasks at once, moving tasks, scratchpads and previews need OrangTask server 3.0.1 or newer.
 
 ### Privacy

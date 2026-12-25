@@ -92,8 +92,9 @@ const COLOR_NAMES: Record<string, string> = {
   purple: '#a855f7', pink: '#ec4899', brown: '#92400e', gray: '#6b7280', grey: '#6b7280', black: '#111827', white: '#f9fafb',
 }
 const COLOR = z.string().max(MAX.listColor).describe('hex colour like #f97316 or a plain name like orange')
-const hex = (color?: string) => {
+const hex = (color?: string | null) => {
   if (color === undefined) return {}
+  if (color === null) return { color }
   const value = COLOR_NAMES[color.trim().toLowerCase()] ?? color.trim()
   if (!/^#[0-9a-f]{6}$/i.test(value)) throw new ToolError(`Use a hex colour like #f97316 or one of ${Object.keys(COLOR_NAMES).join(', ')}`)
   return { color: value }
@@ -110,6 +111,9 @@ const DUE = 'When it is due, ISO 8601. Without an offset it means the clock of t
 const REMIND = 'Exact minute the phone rings, same format as due_date. It does not follow due_date by itself.'
 const REPEAT = 'iCalendar RRULE, like FREQ=DAILY;INTERVAL=2, FREQ=WEEKLY;BYDAY=MO,TH, FREQ=MONTHLY;BYMONTHDAY=15 or FREQ=YEARLY. ' +
   'The last day of each month is FREQ=MONTHLY;BYMONTHDAY=-1. Day 29, 30 or 31 skips shorter months. Set due_date to the first date.'
+const SCOPE = z.enum(['this', 'later']).optional().describe(
+  'For a repeating task. this changes only the current date, it becomes a normal task and the repeat goes on in a new task. ' +
+  'later changes it and every later one, and moves the repeat to the new day. Ask the user when it is not clear.')
 const ZONE = z.string().optional().describe('IANA timezone for the times in this call when the user names another place, like America/New_York')
 
 const text = z.string().nullable()
@@ -120,6 +124,7 @@ const taskOut = z.object({
   notes_truncated: z.boolean().optional().describe('true when get_task has more notes'),
   status: z.string(),
   priority: z.string(),
+  color: text,
   due_date: text,
   start_date: text,
   remind_at: text,
@@ -180,6 +185,7 @@ export function buildServer(user: AppUser, scopes: string[]) {
       ...(cut && { notes_truncated: true }),
       status: t.status,
       priority: t.priority,
+      color: t.color ?? null,
       due_date: show(t.due_date),
       start_date: show(t.start_date),
       remind_at: show(t.remind_at),
@@ -236,7 +242,7 @@ export function buildServer(user: AppUser, scopes: string[]) {
     if (sent.recurrence_rule && /BYMONTHDAY=(29|30|31)\b/i.test(sent.recurrence_rule)) {
       out.push('This day does not exist in every month, those months are skipped. BYMONTHDAY=-1 means the last day.')
     }
-    if ('due_date' in sent && !('remind_at' in sent) && t.remind_at) out.push(`The reminder did not move, it still rings at ${show(t.remind_at)}.`)
+    if ('due_date' in sent && !('remind_at' in sent) && !sent.scope && t.remind_at) out.push(`The reminder did not move, it still rings at ${show(t.remind_at)}.`)
     if (!user.timezone && (sent.due_date || sent.remind_at || sent.start_date)) {
       out.push(`This account has no timezone yet, so ${zone} was used. Opening the OrangTask app sets it.`)
     }
@@ -340,6 +346,7 @@ export function buildServer(user: AppUser, scopes: string[]) {
     notes: NOTES.optional(),
     list_id: ID.optional().describe('from list_lists, the inbox when left out'),
     priority: PRIORITY.optional(),
+    color: COLOR.optional(),
     due_date: z.string().optional().describe(DUE),
     start_date: z.string().optional().describe('when work can begin, same format as due_date'),
     remind_at: z.string().optional().describe(REMIND),
@@ -350,7 +357,7 @@ export function buildServer(user: AppUser, scopes: string[]) {
   }
 
   const addTask = async ({ tags, subtasks = [], client_key, ...args }: Json, dated = true) => {
-    const body = dates(args)
+    const body = { ...dates(args), ...hex(args.color) } as Json
     const { task, existing } = await call(user, '/tasks', 'POST', { ...body, client_key })
     const time = (v: unknown) => (v ? new Date(v as string).getTime() : 0)
     if (existing && ['due_date', 'start_date', 'remind_at'].some((k) => time(task[k]) !== time(body[k]))) {
@@ -549,6 +556,7 @@ export function buildServer(user: AppUser, scopes: string[]) {
       notes: NOTES.nullable().optional().describe('replaces all notes'),
       append_notes: NOTES.min(1).optional().describe('added on a new line under the old notes'),
       priority: PRIORITY.optional(),
+      color: COLOR.nullable().optional(),
       status: z.enum(STATUSES).optional().describe('done finishes it, a repeating task that is due moves to its next date'),
       due_date: z.string().nullable().optional().describe(DUE),
       start_date: z.string().nullable().optional(),
@@ -557,13 +565,14 @@ export function buildServer(user: AppUser, scopes: string[]) {
       parent_id: ID.nullable().optional().describe('new parent in the same list, null for top level'),
       add_tags: TAGS.optional(),
       remove_tags: TAGS.optional(),
+      scope: SCOPE,
       timezone: ZONE,
     }, savedOut, async ({ id, append_notes, add_tags, remove_tags, ...fields }) => {
-      const body = dates(fields)
-      if (!Object.keys(body).length && !append_notes && !add_tags && !remove_tags) throw new ToolError('Send at least one field to change')
+      const body = { ...dates(fields), ...hex(fields.color) } as Json
+      if (!Object.keys(body).some((k) => k !== 'scope') && !append_notes && !add_tags && !remove_tags) throw new ToolError('Send at least one field to change')
       if (append_notes && body.notes !== undefined) throw new ToolError('Send notes or append_notes, not both')
       const task = await readTask(id)
-      await spend(body.recurrence_rule || (body.status === 'done' && task.recurrence_rule) ? REPEAT_COST : 1)
+      await spend(body.recurrence_rule || (body.scope && task.recurrence_rule) || (body.status === 'done' && task.recurrence_rule) ? REPEAT_COST : 1)
       if (body.status === 'done' && body.recurrence_rule !== null) await guardRepeat(task)
       const present = !!append_notes && endsWithLines(task.notes ?? '', append_notes)
       if (append_notes && !present) body.notes = task.notes ? `${task.notes}\n${append_notes}` : append_notes
@@ -574,10 +583,11 @@ export function buildServer(user: AppUser, scopes: string[]) {
     })
 
   tool('tasks:write', 'update_tasks', 'Edit several tasks', CHANGE,
-    `Use this when the same change goes to several tasks, at most ${MAX_BULK}: priority, status, tags or a reminder before each due date. Old values are replaced. Use reschedule_tasks for dates.`,
+    `Use this when the same change goes to several tasks, at most ${MAX_BULK}: priority, colour, status, tags or a reminder before each due date. Old values are replaced. Use reschedule_tasks for dates.`,
     {
       task_ids: IDS,
       priority: PRIORITY.optional(),
+      color: COLOR.nullable().optional(),
       status: z.enum(['todo', 'doing']).optional().describe('todo also reopens completed tasks'),
       add_tags: TAGS.optional(),
       remove_tags: TAGS.optional(),
@@ -585,7 +595,7 @@ export function buildServer(user: AppUser, scopes: string[]) {
     }, bulkOut, async ({ task_ids, add_tags, remove_tags, remind_minutes_before: early, ...fields }) => {
       if (!Object.keys(fields).length && !add_tags && !remove_tags && early === undefined) throw new ToolError('Send at least one field to change')
       return eachTask(task_ids, async (task) => {
-        const body: Json = { ...fields }
+        const body: Json = { ...fields, ...hex(fields.color) }
         if (early === null) body.remind_at = null
         else if (early !== undefined) {
           if (!task.due_date) throw new ToolError('This task has no due date to count back from')
@@ -608,7 +618,8 @@ export function buildServer(user: AppUser, scopes: string[]) {
       shift_days: z.number().int().min(-3650).max(3650).optional(),
       shift_minutes: z.number().int().min(-1440).max(1440).optional(),
       move_reminder: z.boolean().optional().describe('false leaves reminders where they are'),
-    }, bulkOut, async ({ task_ids, to_date, to_time, shift_days = 0, shift_minutes = 0, move_reminder = true }) => {
+      scope: SCOPE,
+    }, bulkOut, async ({ task_ids, scope, to_date, to_time, shift_days = 0, shift_minutes = 0, move_reminder = true }) => {
       const shift = shift_days * DAY + shift_minutes * 60_000
       if ((to_date || to_time) && shift) throw new ToolError('Send a new date and time or a shift, not both')
       if (!to_date && !to_time && !shift) throw new ToolError('Send to_date, to_time, shift_days or shift_minutes')
@@ -627,9 +638,11 @@ export function buildServer(user: AppUser, scopes: string[]) {
         if (task.due_date) body.due_date = move(task.due_date)
         if (task.start_date) body.start_date = move(task.start_date)
         if (task.remind_at && move_reminder) body.remind_at = move(task.remind_at)
+        if (scope && task.remind_at && !move_reminder) body.remind_at = task.remind_at.toISOString()
         if (!Object.keys(body).length) throw new ToolError('This task only has a reminder, so move_reminder cannot be false')
-        await call(user, `/tasks/${task.id}`, 'PATCH', body)
-        return body
+        if (scope && task.recurrence_rule) await spend(REPEAT_COST)
+        await call(user, `/tasks/${task.id}`, 'PATCH', { ...body, scope })
+        return { ...body, scope }
       })
     })
 

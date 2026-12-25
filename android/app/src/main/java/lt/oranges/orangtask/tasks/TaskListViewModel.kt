@@ -2,6 +2,7 @@ package lt.oranges.orangtask.tasks
 
 import android.content.Context
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
@@ -86,6 +87,16 @@ class TaskListViewModel @Inject constructor(
     val calendarMonth = MutableStateFlow(YearMonth.now())
     val selectedDay = MutableStateFlow(LocalDate.now())
 
+    private val prefs = context.getSharedPreferences("orangtask_preferences", Context.MODE_PRIVATE)
+    val upcomingList = MutableStateFlow(prefs.getBoolean("upcoming_list", false))
+
+    // edits of repeating tasks that wait for the answer, one per task and field
+    private val waitingEdits = linkedMapOf<String, suspend (String?) -> Unit>()
+    var askScope by mutableStateOf(false)
+        private set
+    var cancelledEdits by mutableIntStateOf(0)
+        private set
+
     val tasks: StateFlow<List<TaskEntity>> = combine(taskFlow(), undoableTaskDelete.pending) { tasks, pending ->
         tasks.withPending(pending, showsDone = listId != null || kind == "all")
     }
@@ -145,7 +156,10 @@ class TaskListViewModel @Inject constructor(
         val dayStart = dayStartMillis()
         return when (kind) {
             "today" -> taskRepository.observeToday(dayStart, dayStart + DAY_MILLIS - 1)
-            "upcoming" -> combine(calendarMonth, snapshotFlow { WeekStart.current }) { month, _ -> month }.flatMapLatest { month ->
+            "upcoming" -> combine(upcomingList, calendarMonth, snapshotFlow { WeekStart.current }) { all, month, _ ->
+                month.takeUnless { all }
+            }.flatMapLatest { month ->
+                if (month == null) return@flatMapLatest taskRepository.observeWeek(Long.MIN_VALUE, Long.MAX_VALUE)
                 val zone = ZoneId.systemDefault()
                 val start = calendarGridStart(month)
                 val end = start.plusDays(calendarWeeks(month) * 7L)
@@ -173,6 +187,11 @@ class TaskListViewModel @Inject constructor(
         }
     }
 
+    fun toggleUpcomingList() {
+        upcomingList.value = !upcomingList.value
+        prefs.edit().putBoolean("upcoming_list", upcomingList.value).apply()
+    }
+
     fun closeTask() {
         selectedId.value = null
     }
@@ -186,7 +205,7 @@ class TaskListViewModel @Inject constructor(
         // same end of day default as the web
         val due = parsed.dueAt ?: when (kind) {
             "today" -> LocalDate.now()
-            "upcoming" -> selectedDay.value
+            "upcoming" -> if (upcomingList.value) LocalDate.now() else selectedDay.value
             else -> null
         }?.atTime(23, 59)?.atZone(ZoneId.systemDefault())?.toInstant()
         viewModelScope.launch {
@@ -216,17 +235,35 @@ class TaskListViewModel @Inject constructor(
 
     fun reorder(ids: List<String>) = launchMutation { taskRepository.reorder(ids) }
 
-    fun setTitle(id: String, title: String) = launchMutation {
-        if (title.isNotBlank()) taskRepository.setTitle(id, title.trim())
+    private fun edit(id: String, field: String, save: suspend (scope: String?) -> Unit) = launchMutation {
+        if (taskRepository.repeats(id)) {
+            waitingEdits["$id $field"] = save
+            askScope = true
+        } else save(null)
     }
 
-    fun setNotes(id: String, notes: String) = launchMutation { taskRepository.setNotes(id, notes) }
+    fun answerScope(scope: String?) {
+        val edits = waitingEdits.values.toList()
+        waitingEdits.clear()
+        askScope = false
+        if (scope == null) cancelledEdits++
+        else viewModelScope.launch { edits.forEach { save -> mutate { save(scope) } } }
+    }
 
-    fun setPriority(id: String, priority: String) = launchMutation { taskRepository.setPriority(id, priority) }
+    fun setTitle(id: String, title: String) {
+        if (title.isNotBlank()) edit(id, "title") { taskRepository.setTitle(id, title.trim(), it) }
+    }
 
-    fun setDueDate(id: String, due: Instant?) = launchMutation { taskRepository.setDueDate(id, due) }
+    fun setNotes(id: String, notes: String) = edit(id, "notes") { taskRepository.setNotes(id, notes, it) }
 
-    fun setReminder(id: String, at: Instant?) = launchMutation { taskRepository.setReminder(id, at) }
+    fun setPriority(id: String, priority: String) =
+        edit(id, "priority") { taskRepository.setPriority(id, priority, it) }
+
+    fun setColor(id: String, color: String?) = edit(id, "color") { taskRepository.setColor(id, color, it) }
+
+    fun setDueDate(id: String, due: Instant?) = edit(id, "due") { taskRepository.setDueDate(id, due, it) }
+
+    fun setReminder(id: String, at: Instant?) = edit(id, "reminder") { taskRepository.setReminder(id, at, it) }
 
     fun canRingExactly(): Boolean = reminders.canRingExactly()
 
@@ -234,9 +271,8 @@ class TaskListViewModel @Inject constructor(
         taskRepository.setRecurrence(id, rule.trim().ifEmpty { null })
     }
 
-    fun setAssignees(id: String, members: List<MemberDto>) = launchMutation {
-        taskRepository.setAssignees(id, members)
-    }
+    fun setAssignees(id: String, members: List<MemberDto>) =
+        edit(id, "assignees") { taskRepository.setAssignees(id, members, it) }
 
     fun addSubtask(parent: TaskEntity, title: String) = launchMutation {
         if (title.isNotBlank()) {

@@ -487,4 +487,10 @@
     <string name="open_settings">Atverti nustatymus</string>
     <string name="not_now">Ne dabar</string>
     <string name="language_spanish">Español</string>
+    <string name="list_view">Sąrašas</string>
+    <string name="calendar_view">Kalendorius</string>
+    <string name="no_color">Be spalvos</string>
+    <string name="repeat_scope_title">Keisti kartojamą užduotį</string>
+    <string name="repeat_scope_this">Tik šią</string>
+    <string name="repeat_scope_later">Šią ir vėlesnes</string>
 </resources>

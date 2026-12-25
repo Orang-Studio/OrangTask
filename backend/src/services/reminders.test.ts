@@ -37,6 +37,19 @@ describe.skipIf(!url)('who gets reminders', async () => {
   const minutes = (n: number) => new Date(Date.now() + n * 60_000).toISOString()
   const pushed = async () => { await Bun.sleep(300); return pushes.splice(0) }
 
+  test('both halves of a split repeat ring', async () => {
+    const me = await person('me')
+    const l = await list(me)
+    const { task } = await call(tasks, me, '/', 'POST', {
+      title: 'daily', list_id: l, due_date: minutes(60), remind_at: minutes(30), recurrence_rule: 'FREQ=DAILY',
+    })
+    await pushed()
+    const { task: one, series } = await call(tasks, me, `/${task.id}`, 'PATCH', { scope: 'this', remind_at: minutes(45) })
+    const rings = Object.fromEntries((await pushed()).map((p) => [p.task_id, Number(p.remind_at)]))
+    expect(rings).toEqual({ [one.id]: Date.parse(one.remind_at), [series.id]: Date.parse(series.remind_at) })
+    expect(Date.parse(series.remind_at)).toBeGreaterThan(Date.now() + 20 * 3600_000)
+  })
+
   test('a moved task stops telling the people it left', async () => {
     const [a, b, c] = [await person('A'), await person('B'), await person('C')]
     const shared = await list(a, b, c)

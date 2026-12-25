@@ -19,6 +19,10 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.BasicTextField
@@ -28,6 +32,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.outlined.Add
+import androidx.compose.material.icons.outlined.Block
 import androidx.compose.material.icons.outlined.CalendarMonth
 import androidx.compose.material.icons.outlined.Close
 import androidx.compose.ui.text.style.TextOverflow
@@ -37,6 +42,7 @@ import androidx.compose.material.icons.outlined.Delete
 import androidx.compose.material.icons.outlined.Flag
 import androidx.compose.material.icons.outlined.LocalOffer
 import androidx.compose.material.icons.outlined.Notifications
+import androidx.compose.material.icons.outlined.Palette
 import androidx.compose.material.icons.outlined.Person
 import androidx.compose.material.icons.outlined.Repeat
 import androidx.compose.material3.AlertDialog
@@ -70,6 +76,9 @@ import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import lt.oranges.orangtask.core.i18n.tr
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextDecoration
@@ -81,9 +90,11 @@ import lt.oranges.orangtask.core.db.TaskEntity
 import lt.oranges.orangtask.core.network.MemberDto
 import lt.oranges.orangtask.ui.components.Avatar
 import lt.oranges.orangtask.ui.components.FieldLabel
+import lt.oranges.orangtask.ui.components.LIST_COLORS
 import lt.oranges.orangtask.ui.components.OrangTextField
 import lt.oranges.orangtask.ui.components.PRIORITIES
 import lt.oranges.orangtask.ui.components.isDarkTheme
+import lt.oranges.orangtask.ui.components.parseHexColor
 import lt.oranges.orangtask.ui.components.priorityColor
 import lt.oranges.orangtask.ui.components.priorityLabel
 import lt.oranges.orangtask.ui.components.rememberHaptics
@@ -111,8 +122,9 @@ fun TaskDetailSheet(
     val dark = isDarkTheme()
     val muted = MaterialTheme.colorScheme.onSurfaceVariant
 
-    var title by rememberSaveable(task.id) { mutableStateOf(task.title) }
-    var notes by rememberSaveable(task.id) { mutableStateOf(task.notes ?: "") }
+    // a cancelled question puts the saved text back
+    var title by rememberSaveable(task.id, viewModel.cancelledEdits) { mutableStateOf(task.title) }
+    var notes by rememberSaveable(task.id, viewModel.cancelledEdits) { mutableStateOf(task.notes ?: "") }
     var newSubtask by rememberSaveable(task.id) { mutableStateOf("") }
     var newTagName by rememberSaveable(task.id) { mutableStateOf("") }
     var showTagPicker by rememberSaveable(task.id) { mutableStateOf(false) }
@@ -336,10 +348,35 @@ fun TaskDetailSheet(
                                 .alpha(if (canEdit) 1f else 0.4f)
                                 .clickable(enabled = canEdit) {
                                     haptics.tap()
-                                    viewModel.setPriority(task.id, p)
+                                    if (!selected) viewModel.setPriority(task.id, p)
                                 }
                                 .padding(horizontal = 10.dp, vertical = 8.dp),
                         )
+                    }
+                }
+            }
+
+            DetailRow(icon = Icons.Outlined.Palette) {
+                Row(modifier = Modifier.widthIn(max = 400.dp).selectableGroup()) {
+                    (listOf(null) + LIST_COLORS).forEachIndexed { index, hex ->
+                        val selected = task.color == hex
+                        val label = if (hex == null) tr(R.string.no_color) else "${tr(R.string.color_label)} $index"
+                        Box(
+                            contentAlignment = Alignment.Center,
+                            modifier = Modifier
+                                .weight(1f)
+                                .height(44.dp)
+                                .alpha(if (canEdit) 1f else 0.4f)
+                                .selectable(selected = selected, enabled = canEdit, role = Role.RadioButton) {
+                                    haptics.tap()
+                                    if (!selected) viewModel.setColor(task.id, hex)
+                                }
+                                .semantics { contentDescription = label },
+                        ) {
+                            if (selected) Box(Modifier.size(30.dp).border(2.dp, muted, CircleShape))
+                            if (hex == null) Icon(Icons.Outlined.Block, contentDescription = null, tint = muted, modifier = Modifier.size(22.dp))
+                            else Box(Modifier.size(22.dp).background(parseHexColor(hex, Orange500), CircleShape))
+                        }
                     }
                 }
             }

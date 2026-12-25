@@ -24,10 +24,19 @@ import lt.oranges.orangtask.core.network.SessionRequest
 import lt.oranges.orangtask.core.network.fetchAllPages
 import lt.oranges.orangtask.core.sync.OfflineQueue
 import java.io.IOException
+import java.time.Duration
 import java.time.Instant
+import java.time.ZoneId
 import java.util.UUID
 import javax.inject.Inject
 import javax.inject.Singleton
+
+// same local time apart as before, the server moves it the same way
+internal fun movedReminder(remindAt: Long?, from: Long?, to: Long?, zone: ZoneId = ZoneId.systemDefault()): Long? {
+    if (remindAt == null || from == null || to == null) return remindAt
+    fun local(millis: Long) = Instant.ofEpochMilli(millis).atZone(zone).toLocalDateTime()
+    return (local(remindAt) + Duration.between(local(from), local(to))).atZone(zone).toInstant().toEpochMilli()
+}
 
 @Singleton
 class TaskRepository @Inject constructor(
@@ -235,14 +244,29 @@ class TaskRepository @Inject constructor(
         }
     }
 
-    suspend fun patchTask(id: String, fields: JsonObject, optimistic: (TaskEntity) -> TaskEntity) {
+    suspend fun repeats(id: String): Boolean =
+        taskDao.getById(id)?.let { it.recurrenceRule != null && !it.done } == true
+
+    // scope is this or later for a repeating task, null for any other
+    suspend fun patchTask(
+        id: String, changes: JsonObject, scope: String? = null, optimistic: (TaskEntity) -> TaskEntity,
+    ) {
+        val fields = if (scope == null) changes else JsonObject(changes + ("scope" to JsonPrimitive(scope)))
         val revision = session.capture()
         val before = taskDao.getById(id) ?: return
         requireEditableList(before.listId)
-        session.write(revision) { taskDao.upsert(optimistic(before)) }
+        session.write(revision) {
+            taskDao.upsert(optimistic(before).let { if (scope == "this") it.copy(recurrenceRule = null) else it })
+        }
         try {
-            val dto = api.updateTask(id, fields, SessionRequest(revision)).task
-            session.write(revision) { taskDao.upsert(dto.toEntity(taskDao.getById(id))) }
+            val response = api.updateTask(id, fields, SessionRequest(revision))
+            session.write(revision) {
+                taskDao.upsert(response.task.toEntity(taskDao.getById(id)))
+                response.series?.let {
+                    taskDao.upsert(it.toEntity(taskDao.getById(it.id)))
+                    listDao.adjustTaskCount(it.listId, +1)
+                }
+            }
         } catch (e: IOException) {
             offlineQueue.enqueue("PATCH", "api/tasks/$id", fields, expectedRevision = revision)
         } catch (e: Exception) {
@@ -274,25 +298,34 @@ class TaskRepository @Inject constructor(
         }
     }
 
-    suspend fun setTitle(id: String, title: String) =
-        patchTask(id, fieldsOf("title" to JsonPrimitive(title))) { it.copy(title = title) }
+    suspend fun setTitle(id: String, title: String, scope: String? = null) =
+        patchTask(id, fieldsOf("title" to JsonPrimitive(title)), scope) { it.copy(title = title) }
 
-    suspend fun setNotes(id: String, notes: String) =
-        patchTask(id, fieldsOf("notes" to JsonPrimitive(notes))) { it.copy(notes = notes) }
+    suspend fun setNotes(id: String, notes: String, scope: String? = null) =
+        patchTask(id, fieldsOf("notes" to JsonPrimitive(notes)), scope) { it.copy(notes = notes) }
 
-    suspend fun setPriority(id: String, priority: String) =
-        patchTask(id, fieldsOf("priority" to JsonPrimitive(priority))) { it.copy(priority = priority) }
+    suspend fun setPriority(id: String, priority: String, scope: String? = null) =
+        patchTask(id, fieldsOf("priority" to JsonPrimitive(priority)), scope) { it.copy(priority = priority) }
 
-    suspend fun setDueDate(id: String, due: Instant?) {
+    suspend fun setColor(id: String, color: String?, scope: String? = null) =
+        patchTask(id, fieldsOf("color" to (color?.let(::JsonPrimitive) ?: JsonNull)), scope) { it.copy(color = color) }
+
+    suspend fun setDueDate(id: String, due: Instant?, scope: String? = null) {
         val iso = due?.toString()
-        patchTask(id, fieldsOf("due_date" to (iso?.let(::JsonPrimitive) ?: JsonNull))) {
-            it.copy(dueDate = iso, dueAtMillis = isoToMillis(iso))
+        patchTask(id, fieldsOf("due_date" to (iso?.let(::JsonPrimitive) ?: JsonNull)), scope) {
+            val remind = if (scope == null) it.remindAtMillis else movedReminder(it.remindAtMillis, it.dueAtMillis, due?.toEpochMilli())
+            it.copy(
+                dueDate = iso,
+                dueAtMillis = isoToMillis(iso),
+                remindAt = remind?.let { at -> Instant.ofEpochMilli(at).toString() },
+                remindAtMillis = remind,
+            )
         }
     }
 
-    suspend fun setReminder(id: String, at: Instant?) {
+    suspend fun setReminder(id: String, at: Instant?, scope: String? = null) {
         val iso = at?.toString()
-        patchTask(id, fieldsOf("remind_at" to (iso?.let(::JsonPrimitive) ?: JsonNull))) {
+        patchTask(id, fieldsOf("remind_at" to (iso?.let(::JsonPrimitive) ?: JsonNull)), scope) {
             it.copy(remindAt = iso, remindAtMillis = at?.toEpochMilli())
         }
     }
@@ -307,7 +340,7 @@ class TaskRepository @Inject constructor(
             it.copy(recurrenceRule = rule)
         }
 
-    suspend fun setAssignees(id: String, members: List<MemberDto>) {
+    suspend fun setAssignees(id: String, members: List<MemberDto>, scope: String? = null) {
         val first = members.firstOrNull()
         patchTask(
             id,
@@ -315,6 +348,7 @@ class TaskRepository @Inject constructor(
                 "assignee_ids" to JsonArray(members.map { JsonPrimitive(it.id) }),
                 "assigned_to" to (first?.id?.let(::JsonPrimitive) ?: JsonNull),
             ),
+            scope,
         ) {
             it.copy(
                 assigneeIds = members.map { m -> m.id },

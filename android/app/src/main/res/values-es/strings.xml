@@ -474,4 +474,10 @@
     <string name="open_settings">Abrir ajustes</string>
     <string name="not_now">Ahora no</string>
     <string name="language_spanish">Español</string>
+    <string name="list_view">Lista</string>
+    <string name="calendar_view">Calendario</string>
+    <string name="no_color">Sin color</string>
+    <string name="repeat_scope_title">Cambiar tarea que se repite</string>
+    <string name="repeat_scope_this">Solo esta</string>
+    <string name="repeat_scope_later">Esta y las siguientes</string>
 </resources>

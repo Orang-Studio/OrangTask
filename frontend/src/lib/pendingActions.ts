@@ -5,7 +5,7 @@ export interface PendingAction {
   task: Task
 }
 
-const HIDES_DONE = ['today', 'week', 'overdue', 'assigned']
+const HIDES_DONE = ['today', 'week', 'upcoming', 'overdue', 'assigned']
 
 // what the list looks like once the waiting actions are sent
 export function applyActions(tasks: Task[], actions: readonly PendingAction[], smart?: string): Task[] {

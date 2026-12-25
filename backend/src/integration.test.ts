@@ -28,6 +28,19 @@ suite('inbox', () => {
   })
 })
 
+suite('task colour', () => {
+  test('stays when an older app sends an edit without it', async () => {
+    const { api } = await demo()
+    const { data } = await api('/tasks', 'POST', { title: 'red', color: '#ef4444' })
+    const edit = async (body: Json) => (await api(`/tasks/${data.task.id}`, 'PATCH', body)).data.task.color
+    expect(await edit({ title: 'still red', priority: 'high' })).toBe('#ef4444')
+    expect(await edit({ color: '#22c55e' })).toBe('#22c55e')
+    expect(await edit({ color: null })).toBeNull()
+    expect((await api('/tasks', 'POST', { title: 'plain' })).data.task.color).toBeNull()
+    expect((await api(`/tasks/${data.task.id}`, 'PATCH', { color: 'x'.repeat(40) })).status).toBe(400)
+  })
+})
+
 suite('client keys', () => {
   test('a repeated create returns the first row', async () => {
     const [a, b] = [await demo(), await demo()]
@@ -83,6 +96,104 @@ suite('recurrence', () => {
   })
 })
 
+suite('one date of a repeating task', () => {
+  const start = async (body: Json, timezone?: string) => {
+    const { api } = await demo('en', timezone)
+    const { data } = await api('/tasks', 'POST', { title: 'series', ...body })
+    const id: string = data.task.id
+    return { api, id, edit: (patch: Json) => api(`/tasks/${id}`, 'PATCH', patch) }
+  }
+
+  test('only this one leaves a normal task and the series goes on', async () => {
+    const { api, id, edit } = await start({
+      due_date: '2099-01-31T10:00:00Z', remind_at: '2099-01-31T09:30:00Z', color: '#ef4444',
+      recurrence_rule: 'FREQ=MONTHLY;BYMONTHDAY=-1',
+    })
+    const child = (await api('/tasks', 'POST', { title: 'child', parent_id: id, remind_at: '2099-01-30T10:00:00Z' })).data.task
+    await api('/tasks', 'POST', { title: 'grandchild', parent_id: child.id })
+    const tag = (await api('/tags', 'POST', { name: 'home' })).data.tag
+    await api(`/tasks/${id}/tags/${tag.id}`, 'POST')
+    await api(`/tasks/${child.id}/complete`, 'POST')
+
+    const { data } = await edit({ scope: 'this', due_date: '2099-02-02T11:00:00Z' })
+    expect(data.task).toMatchObject({
+      id, recurrence_rule: null, due_date: '2099-02-02T11:00:00.000Z', remind_at: '2099-02-02T10:30:00.000Z',
+    })
+    expect(data.series).toMatchObject({
+      title: 'series', color: '#ef4444', status: 'todo', recurrence_rule: 'FREQ=MONTHLY;BYMONTHDAY=-1',
+      due_date: '2099-02-28T10:00:00.000Z', remind_at: '2099-02-28T09:30:00.000Z',
+    })
+    expect((await api(`/tasks/${data.series.id}`)).data.task.tag_names).toEqual(['home'])
+    const below = async (parent: string) =>
+      (await api(`/tasks?listId=${data.series.list_id}&parentId=${parent}`)).data.tasks as Json[]
+    const [copy] = await below(data.series.id)
+    expect(copy).toMatchObject({ title: 'child', status: 'todo', remind_at: '2099-02-27T10:00:00.000Z' })
+    expect((await below(copy.id)).map((t) => t.title)).toEqual(['grandchild'])
+    expect((await below(id))[0].status).toBe('done')
+
+    // the same edit sent twice must not split again
+    const again = await edit({ scope: 'this', due_date: '2099-02-02T11:00:00Z' })
+    expect(again.data.series).toBeUndefined()
+    const all = (await api('/tasks?smart=upcoming')).data.tasks.filter((t: Json) => t.title === 'series')
+    expect(all.map((t: Json) => t.due_date)).toEqual(['2099-02-02T11:00:00.000Z', '2099-02-28T10:00:00.000Z'])
+    const later = await api(`/tasks/${data.series.id}/complete`, 'POST')
+    expect(later.data.task.due_date).toBe('2099-03-31T09:00:00.000Z')
+  })
+
+  test('two edits at once split only once', async () => {
+    const { api, edit } = await start({ due_date: '2099-01-05T10:00:00Z', recurrence_rule: 'FREQ=DAILY' })
+    const got = await Promise.all([edit({ scope: 'this', title: 'a' }), edit({ scope: 'this', title: 'b' })])
+    expect(got.filter((r) => r.data.series)).toHaveLength(1)
+    expect(got.every((r) => [200, 409].includes(r.status))).toBe(true)
+    const { data } = await api('/tasks?smart=upcoming')
+    expect(data.tasks.filter((t: Json) => t.recurrence_rule === 'FREQ=DAILY')).toHaveLength(1)
+  })
+
+  test('this and later moves the rule and the reminder', async () => {
+    // a monday
+    const { api, id, edit } = await start({
+      due_date: '2099-01-05T07:00:00Z', remind_at: '2099-01-05T06:45:00Z', recurrence_rule: 'FREQ=WEEKLY;BYDAY=MO',
+    })
+    const { data } = await edit({ scope: 'later', due_date: '2099-01-06T08:00:00Z' })
+    expect(data.series).toBeUndefined()
+    expect(data.task).toMatchObject({ recurrence_rule: 'FREQ=WEEKLY;BYDAY=TU', remind_at: '2099-01-06T07:45:00.000Z' })
+    expect((await api(`/tasks/${id}/complete`, 'POST')).data.task.due_date).toBe('2099-01-13T08:00:00.000Z')
+    expect((await edit({ scope: 'later', title: 'renamed' })).data.task).toMatchObject({ title: 'renamed', recurrence_rule: 'FREQ=WEEKLY;BYDAY=TU' })
+  })
+
+  test('local time holds across zones and clock changes', async () => {
+    // the last saturday in march 2099 in vilnius, clocks change that night
+    const spring = await start({
+      due_date: '2099-03-28T07:00:00Z', remind_at: '2099-03-28T06:00:00Z', recurrence_rule: 'FREQ=DAILY',
+    })
+    expect((await spring.edit({ scope: 'this', title: 'x' })).data.series).toMatchObject({
+      due_date: '2099-03-29T06:00:00.000Z', remind_at: '2099-03-29T05:00:00.000Z',
+    })
+    // the evening of january 31 in buenos aires is already february in utc
+    const south = await start(
+      { due_date: '2099-02-01T01:00:00Z', recurrence_rule: 'FREQ=MONTHLY;BYMONTHDAY=-1' }, 'America/Argentina/Buenos_Aires')
+    expect((await south.edit({ scope: 'this', title: 'x' })).data.series.due_date).toBe('2099-03-01T01:00:00.000Z')
+  })
+
+  test('the end of a series and older apps', async () => {
+    const last = await start({ due_date: '2099-01-05T10:00:00Z', recurrence_rule: 'FREQ=DAILY;COUNT=2' })
+    const { data } = await last.edit({ scope: 'this', title: 'x' })
+    expect(data.series.recurrence_rule).toBe('FREQ=DAILY;COUNT=1')
+    const end = await last.api(`/tasks/${data.series.id}`, 'PATCH', { scope: 'this', title: 'end' })
+    expect(end.data.series).toBeUndefined()
+    expect(end.data.task).toMatchObject({ title: 'end', recurrence_rule: null })
+
+    const old = await start({
+      due_date: '2099-01-05T10:00:00Z', remind_at: '2099-01-05T09:00:00Z', recurrence_rule: 'FREQ=WEEKLY;BYDAY=MO',
+    })
+    expect((await old.edit({ due_date: '2099-01-06T10:00:00Z' })).data.task).toMatchObject({
+      recurrence_rule: 'FREQ=WEEKLY;BYDAY=MO', remind_at: '2099-01-05T09:00:00.000Z',
+    })
+    expect((await old.edit({ scope: 'this', recurrence_rule: 'FREQ=DAILY' })).status).toBe(400)
+    expect((await old.edit({ scope: 'all', title: 'x' })).status).toBe(400)
+  })
+})
+
 suite('reminders', () => {
   test('fires once at the exact time', async () => {
     const { api } = await demo()
@@ -100,6 +211,7 @@ suite('backup', () => {
   test('export and import keep every field', async () => {
     const a = await demo()
     const b = await demo('es')
+    await a.api('/tasks', 'POST', { title: 'coloured', color: '#3b82f6' })
     const before = (await a.api('/user/export')).data
     const { status, data } = await b.api('/user/import/orangtask', 'POST', before)
     expect(status).toBe(200)
