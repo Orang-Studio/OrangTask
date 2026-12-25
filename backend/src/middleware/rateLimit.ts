@@ -1,4 +1,5 @@
 import { Context, Next } from 'hono'
+import { ipKey } from '../lib/ipKey.js'
 import redis from '../services/redis.js'
 
 interface RateLimitOptions {
@@ -10,12 +11,12 @@ interface RateLimitOptions {
 
 export function clientIp(c: Context): string {
   const real = c.req.header('x-real-ip')?.trim()
-  if (real) return real
+  if (real) return ipKey(real)
 
   const forwarded = c.req.header('x-forwarded-for')
   if (forwarded) {
     const hops = forwarded.split(',').map((h) => h.trim()).filter(Boolean)
-    if (hops.length > 0) return hops[hops.length - 1]
+    if (hops.length > 0) return ipKey(hops[hops.length - 1])
   }
 
   return 'unknown'
