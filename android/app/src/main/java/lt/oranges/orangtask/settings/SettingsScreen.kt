@@ -508,7 +508,7 @@ private fun LockSettings(lock: AppLock, askPin: (() -> Unit) -> Unit) {
                 .fillMaxWidth()
                 .toggleable(lock.biometrics, role = Role.Switch) {
                     haptics.tap()
-                    lock.changeBiometrics(it)
+                    if (it) askPin { lock.changeBiometrics(true) } else lock.changeBiometrics(false)
                 }
                 .height(56.dp),
         ) {

@@ -151,14 +151,16 @@ class AuthRepository @Inject constructor(
                 false
             } else known ?: throw e
         }
-        if (right) check(tokenStore.markPinVerified(revision, hash, version)) { "Session changed during PIN verification" }
-        else lock.wrongTry()
+        if (right) {
+            withContext(Dispatchers.Default) { trustFingers() }
+            check(tokenStore.markPinVerified(revision, hash, version)) { "Session changed during PIN verification" }
+        } else lock.wrongTry()
         return right
     }
 
     /** Only for somebody who already typed the PIN on this phone. */
     fun canUseBiometrics(): Boolean =
-        tokenStore.appLock.let { it.biometrics && it.knowsPin } && canUseBiometrics(context)
+        tokenStore.appLock.let { it.biometrics && it.knowsPin } && canUseBiometrics(context) && fingersAreTrusted()
 
     val sessionRevision: Long get() = tokenStore.sessionRevision
 

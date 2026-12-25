@@ -8,6 +8,7 @@ import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
 import lt.oranges.orangtask.R
 import lt.oranges.orangtask.auth.hashPin
+import lt.oranges.orangtask.auth.trustFingers
 import lt.oranges.orangtask.core.i18n.AppStrings
 import lt.oranges.orangtask.core.network.ApiKeyDto
 import lt.oranges.orangtask.core.network.GithubConnectionDto
@@ -65,7 +66,7 @@ class SettingsRepository @Inject constructor(
     suspend fun setPin(pin: String) {
         val revision = tokenStore.sessionRevision
         val version = api.setPin(PinRequest(pin)).pinVersion
-        tokenStore.markPinVerified(revision, withContext(Dispatchers.Default) { hashPin(pin) }, version)
+        tokenStore.markPinVerified(revision, withContext(Dispatchers.Default) { trustFingers(); hashPin(pin) }, version)
         cacheUserPinEnabled(true)
     }
 

@@ -85,6 +85,7 @@ fun PinScreen(
     val promptTitle = tr(R.string.unlock_your_tasks)
     val usePin = tr(R.string.use_pin)
     var asked by rememberSaveable { mutableStateOf(false) }
+    val biometrics = remember(asked) { viewModel.canUseBiometrics }
     fun typePin() { runCatching { focus.requestFocus() } }
     fun ask() = viewModel.askBiometrics(activity, promptTitle, usePin, ::typePin)
 
@@ -93,7 +94,7 @@ fun PinScreen(
             try {
                 // android refuses the dialog before the app is in front
                 lifecycle.withResumed {
-                    if (!asked) if (viewModel.canUseBiometrics) ask() else typePin()
+                    if (!asked) if (biometrics) ask() else typePin()
                     asked = true
                 }
                 awaitCancellation()
@@ -222,7 +223,7 @@ fun PinScreen(
                     modifier = Modifier.fillMaxWidth(),
                 )
 
-                if (viewModel.canUseBiometrics) {
+                if (biometrics) {
                     BrandButton(
                         text = tr(R.string.fingerprint_or_face),
                         secondary = true,
