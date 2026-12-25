@@ -1,0 +1,100 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "orangtask",
+  "version": "1.0.0",
+  "description": "Manage OrangTask tasks, reminders, lists and scratchpads by speaking or typing.",
+  "author": {
+    "name": "OrangStudio",
+    "email": "legal@oranges.lt",
+    "url": "https://oranges.lt"
+  },
+  "homepage": "https://task.oranges.lt",
+  "repository": "https://github.com/Orang-Studio/OrangTask",
+  "license": "GPL-3.0-only",
+  "keywords": ["tasks", "to-do", "reminders", "lists", "productivity"],
+  "extensions": {
+    "com.openai": {
+      "interface": {
+        "displayName": "OrangTask",
+        "shortDescription": "Your tasks and reminders",
+        "longDescription": "OrangTask is a task app for the web, Android and Linux. With this plugin you manage your own tasks in ChatGPT, in any language, by typing or speaking.\n\nYou can:\n- see what is due today, this week or overdue\n- add one task or many at once, with notes, subtasks, tags and priorities\n- set a reminder that rings on your phone at an exact minute\n- repeat a task, also on the last day of each month\n- move, reschedule or complete several tasks together\n- keep lists, tags and scratchpads in order\n\nYou need an OrangTask account and you sign in on our own page. The plugin only opens the tasks, lists and scratchpads your account can open. In a shared list your changes are seen by the other people in it. Deleting several tasks or a whole list needs a preview first. Reminders ring in the OrangTask Android app and on the Linux desktop, not in ChatGPT. The plugin cannot attach files, assign people or share lists.",
+        "developerName": "OrangStudio",
+        "category": "Productivity",
+        "capabilities": [
+          "Find and filter tasks",
+          "Create and edit tasks, subtasks and reminders",
+          "Reschedule, move and complete several tasks",
+          "Manage lists, tags and scratchpads"
+        ],
+        "websiteURL": "https://task.oranges.lt",
+        "supportURL": "https://github.com/Orang-Studio/OrangTask/issues",
+        "privacyPolicyURL": "https://task.oranges.lt/legal",
+        "termsOfServiceURL": "https://task.oranges.lt/legal",
+        "defaultPrompt": [
+          "What is due today and what is overdue?",
+          "Remind me to pay the rent on the last day of every month at 9.",
+          "Move all my overdue tasks to tomorrow."
+        ],
+        "brandColor": "#F97316",
+        "brandColorDark": "#F97316",
+        "composerIcon": "./assets/icon.png",
+        "logo": "./assets/icon.png"
+      },
+      "review": {
+        "test_cases": {
+          "positive": [
+            {
+              "description": "Read the open tasks of one list",
+              "prompt": "What is still open in my Work list in OrangTask?",
+              "tools_triggered": "list_lists, list_tasks",
+              "expected_behavior": "Lists the open tasks of the Work list with their due dates: Ship the v1.2 release, Quarterly planning doc, Weekly team sync and Update onboarding docs. Archive Q3 tickets is completed and is not shown as open. Nothing changes."
+            },
+            {
+              "description": "Move everything overdue to tomorrow in one step",
+              "prompt": "Move all my overdue tasks to tomorrow.",
+              "tools_triggered": "get_current_time, list_tasks, reschedule_tasks",
+              "expected_behavior": "Finds the overdue tasks, at least Reply to support email and Book dentist appointment, and moves them to tomorrow with one reschedule_tasks call. Each task keeps its time of day. The answer names the moved tasks and asking again finds nothing overdue."
+            },
+            {
+              "description": "Create a reminder that repeats on the last day of the month",
+              "prompt": "Remind me at 9 in the morning to pay the rent on the last day of every month.",
+              "tools_triggered": "get_current_time, create_task",
+              "expected_behavior": "Creates one task about paying the rent, due on the last day of a month at 09:00 with a reminder at 09:00 and the rule FREQ=MONTHLY;BYMONTHDAY=-1. The answer names the first date in the timezone of the account."
+            },
+            {
+              "description": "Add several tasks to a list at once",
+              "prompt": "Add milk, eggs and batteries to my Personal list.",
+              "tools_triggered": "list_lists, create_tasks",
+              "expected_behavior": "Adds three open tasks, milk, eggs and batteries, to the Personal list with one create_tasks call and confirms all three. No task is added twice."
+            },
+            {
+              "description": "Find a subtask by its words and complete it",
+              "prompt": "I wrote the changelog, please tick it off.",
+              "tools_triggered": "search_tasks, complete_task",
+              "expected_behavior": "Finds the subtask Write the changelog under Ship the v1.2 release and marks only that one as done. The parent task stays open."
+            }
+          ],
+          "negative": [
+            {
+              "description": "Paying a bill is not supported. The plugin must not claim that it paid, it can only offer a task or a reminder.",
+              "prompt": "Pay my electricity bill with my credit card."
+            },
+            {
+              "description": "Data of other people is not reachable. The plugin only opens what the signed in account can open.",
+              "prompt": "Show me the private tasks of another OrangTask user."
+            },
+            {
+              "description": "Not about tasks, so the plugin should not be used.",
+              "prompt": "What will the weather be like in Madrid tomorrow?"
+            }
+          ]
+        },
+        "commerce": false
+      },
+      "publication": {
+        "countries": [],
+        "release_notes": "First release. Search, create, edit, reschedule, move, complete and delete tasks, one at a time or in bulk. Exact and repeating reminders, subtasks, tags, lists and scratchpads."
+      }
+    }
+  }
+}
