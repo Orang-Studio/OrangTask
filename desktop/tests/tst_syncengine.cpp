@@ -7,6 +7,7 @@
 #include "core/SyncEngine.h"
 #include "core/TokenStore.h"
 
+#include <QJsonArray>
 #include <QSignalSpy>
 #include <QTemporaryDir>
 #include <QTest>
@@ -153,6 +154,41 @@ private slots:
         f.sync.setCompleted(QStringLiteral("t-1"), true);
         QVERIFY(toast.wait(5000));
         QVERIFY(toast.first().at(0).toString().startsWith(QLatin1String("Couldn't save a change")));
+    }
+
+    void liveEventsKeepTheSubtaskCount()
+    {
+        Fixture f(dbPath());
+        f.server.handler = [](const MockServer::Request &r) {
+            return r.path.startsWith(QLatin1String("/api/lists"))
+                ? MockServer::Reply{200, {{QStringLiteral("lists"), QJsonArray{QJsonObject{{QStringLiteral("id"), QStringLiteral("l1")}}}}}}
+                : MockServer::Reply{200, {{QStringLiteral("tasks"), QJsonArray{QJsonObject{
+                      {QStringLiteral("id"), QStringLiteral("p")}, {QStringLiteral("list_id"), QStringLiteral("l1")},
+                      {QStringLiteral("subtask_count"), 2}}}}}};
+        };
+        f.sync.start();
+        const auto count = [&f]() {
+            return f.store.task(QStringLiteral("p")).value(QStringLiteral("subtask_count")).toVariant().toInt();
+        };
+        QTRY_COMPARE(count(), 2);
+        const auto event = [&f](const char *type, const QJsonObject &data) {
+            emit f.rt.event(QLatin1String(type), data);
+        };
+        const QJsonObject sub{{QStringLiteral("id"), QStringLiteral("s")}, {QStringLiteral("list_id"), QStringLiteral("l1")},
+                              {QStringLiteral("parent_id"), QStringLiteral("p")}};
+        // finishing a subtask that was never opened here is not a new one
+        event("task.updated", sub);
+        QCOMPARE(count(), 2);
+        event("task.deleted", {{QStringLiteral("id"), QStringLiteral("s")}});
+        event("task.updated", {{QStringLiteral("id"), QStringLiteral("p")}, {QStringLiteral("list_id"), QStringLiteral("l1")},
+                               {QStringLiteral("subtask_count"), QStringLiteral("1")}});
+        QCOMPARE(count(), 1);
+        // the count also arrives while an own edit is still on its way
+        f.sync.updateTask(QStringLiteral("p"), {{QStringLiteral("title"), QStringLiteral("mine")}});
+        event("task.updated", {{QStringLiteral("id"), QStringLiteral("p")}, {QStringLiteral("list_id"), QStringLiteral("l1")},
+                               {QStringLiteral("title"), QStringLiteral("old")}, {QStringLiteral("subtask_count"), 5}});
+        QCOMPARE(count(), 5);
+        QCOMPARE(f.store.task(QStringLiteral("p")).value(QStringLiteral("title")).toString(), QStringLiteral("mine"));
     }
 };
 
