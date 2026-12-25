@@ -162,7 +162,8 @@ class AuthRepository @Inject constructor(
 
     val sessionRevision: Long get() = tokenStore.sessionRevision
 
-    fun unlockWithBiometrics(revision: Long): Boolean = tokenStore.markPinVerified(revision)
+    // the PIN may have changed elsewhere while the dialog was open
+    fun unlockWithBiometrics(revision: Long): Boolean = canUseBiometrics() && tokenStore.markPinVerified(revision)
 
     fun pinWaitLeft(): Long = tokenStore.appLock.waitLeft()
 
