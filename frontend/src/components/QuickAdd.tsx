@@ -63,7 +63,7 @@ export const QuickAdd = forwardRef<HTMLInputElement, Props>(function QuickAdd(
           {preview.priority !== 'none' && (
             <span className="flex items-center gap-1 px-2 py-1 bg-gray-100 text-gray-700 dark:bg-ink-700 dark:text-ink-300 rounded capitalize">
               <Flag size={11} />
-              {preview.priority}
+              {t(`priority.${preview.priority}` as MessageKey)}
             </span>
           )}
           {preview.recurrence_rule && (
