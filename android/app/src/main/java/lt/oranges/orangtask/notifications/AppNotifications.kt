@@ -117,7 +117,12 @@ object AppNotifications {
             .setPriority(NotificationCompat.PRIORITY_HIGH)
             .setContentIntent(openIntent(context, taskId))
 
-        if (reminder) builder.setCategory(NotificationCompat.CATEGORY_REMINDER)
+        if (reminder) {
+            // new android versions play at alarm volume only in the alarm category
+            builder.setCategory(
+                if (channel == LOUD_CHANNEL_ID) NotificationCompat.CATEGORY_ALARM else NotificationCompat.CATEGORY_REMINDER,
+            )
+        }
 
         if (taskId != null && type in TASK_TYPES) {
             val actions =
