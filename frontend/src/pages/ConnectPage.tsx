@@ -13,6 +13,13 @@ interface ConnectRequest {
   scopes: string[]
 }
 
+const SCOPE_TEXT = [
+  ['tasks:read', 'connect.scopeRead'],
+  ['tasks:write', 'connect.scopeWrite'],
+  ['scratchpads:read', 'connect.scopePadsRead'],
+  ['scratchpads:write', 'connect.scopePadsWrite'],
+]
+
 export function ConnectPage() {
   const [params] = useSearchParams()
   const id = params.get('request') ?? ''
@@ -36,7 +43,7 @@ export function ConnectPage() {
   const answer = async (choice: 'approve' | 'deny') => {
     setBusy(true)
     try {
-      const { url } = await api.post<{ url: string }>(`/oauth/requests/${encodeURIComponent(id)}/${choice}`)
+      const { url } = await api.post<{ url: string }>(`/oauth/requests/${encodeURIComponent(id)}/${choice}`, { scopes: request?.scopes })
       window.location.assign(url)
     } catch {
       setFailed(true)
@@ -64,10 +71,9 @@ export function ConnectPage() {
               {tNodes('connect.asks' as MessageKey, { host: <strong className="break-all">{request.host}</strong> })}
             </p>
             <ul className="mt-5 space-y-2 text-sm">
-              <li className="flex gap-2"><Check size={16} className="text-orange-500 flex-shrink-0 mt-0.5" />{t('connect.scopeRead' as MessageKey)}</li>
-              {request.scopes.includes('tasks:write') && (
-                <li className="flex gap-2"><Check size={16} className="text-orange-500 flex-shrink-0 mt-0.5" />{t('connect.scopeWrite' as MessageKey)}</li>
-              )}
+              {SCOPE_TEXT.filter(([scope]) => request.scopes.includes(scope)).map(([scope, key]) => (
+                <li key={scope} className="flex gap-2"><Check size={16} className="text-orange-500 flex-shrink-0 mt-0.5" />{t(key as MessageKey)}</li>
+              ))}
             </ul>
             <p className="mt-5 text-xs text-gray-500 dark:text-gray-400">{t('connect.warning' as MessageKey)}</p>
             <div className="mt-5 flex gap-2">

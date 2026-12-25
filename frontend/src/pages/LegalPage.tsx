@@ -6,7 +6,7 @@ import { t, tNodes, type MessageKey } from '../lib/i18n'
 export function LegalPage() {
   const navigate = useNavigate()
   const { user } = useAuthStore()
-  const updated = 'October 13, 2026'
+  const updated = 'December 25, 2026'
   return (
     <div className="min-h-screen bg-gray-50 dark:bg-ink-900 px-4 py-10">
       <div className="max-w-2xl mx-auto">
@@ -84,12 +84,17 @@ export function LegalPage() {
             <p className="mb-3">
               {t('legal.storageParagraph' as MessageKey)}
             </p>
+            <p className="mb-3">
+              {t('legal.retentionParagraph' as MessageKey)}
+            </p>
 
             <h3 className="font-semibold text-gray-900 dark:text-white mt-5 mb-2">{t('legal.thirdParty' as MessageKey)}</h3>
             <ul className="list-disc pl-5 space-y-1">
               <li>{tNodes('legal.oauthItem' as MessageKey, { oauth: <strong>{t('legal.oauth' as MessageKey)}</strong> })}</li>
               <li>{tNodes('legal.emailDeliveryItem' as MessageKey, { emailDelivery: <strong>{t('legal.emailDelivery' as MessageKey)}</strong> })}</li>
               <li>{tNodes('legal.fcmItem' as MessageKey, { fcm: <strong>{t('legal.fcm' as MessageKey)}</strong> })}</li>
+              <li>{tNodes('legal.assistantsItem' as MessageKey, { assistants: <strong>{t('legal.assistants' as MessageKey)}</strong> })}</li>
+              <li>{tNodes('legal.listIconsItem' as MessageKey, { listIcons: <strong>{t('legal.listIcons' as MessageKey)}</strong> })}</li>
             </ul>
 
             <h3 className="font-semibold text-gray-900 dark:text-white mt-5 mb-2">{t('legal.gdprRights' as MessageKey)}</h3>
