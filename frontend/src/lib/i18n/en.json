@@ -523,7 +523,7 @@
   "undo.deleted": "Deleted \"{title}\"",
   "undo.dismiss": "Dismiss",
   "undo.undo": "Undo",
-  "upcoming.emptyDescription": "Nothing scheduled for the next 7 days.",
+  "upcoming.emptyDescription": "Tasks with a date show up here.",
   "upcoming.emptyTitle": "No upcoming tasks",
   "upcoming.title": "Upcoming",
   "webhook.addWebhook": "Add webhook",
