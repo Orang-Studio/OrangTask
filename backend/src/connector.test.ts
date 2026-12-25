@@ -466,6 +466,34 @@ suite('connector tools', () => {
     expect(many.some((r) => r.error)).toBe(true)
   }, 60_000)
 
+  test.skipIf(!process.env.TEST_DATABASE_URL)('many people searching at once do not block the rest', async () => {
+    const people = await Promise.all(Array.from({ length: 24 }, () => assistant(ALL)))
+    const other = await assistant(ALL)
+    const list = (await people[0].use('create_list', { name: 'Big' })).value.list.id
+    const db = postgres(process.env.TEST_DATABASE_URL!)
+    await db`INSERT INTO tasks (list_id, title, notes, position)
+      SELECT ${list}, 'Big ' || n, repeat(md5(n::text) || ' a ', 550), n FROM generate_series(1, 2000) n`
+    for (const p of people.slice(1)) await db`INSERT INTO list_members (list_id, user_id, role) VALUES (${list}, ${p.user.id}, 'viewer')`
+    let worst = 0
+    let busy = true
+    const watch = (async () => {
+      while (busy) {
+        const from = performance.now()
+        expect((await other.use('list_lists')).error).toBeFalsy()
+        worst = Math.max(worst, performance.now() - from)
+        await Bun.sleep(100)
+      }
+    })()
+    const all = await Promise.all(people.map((p) => p.use('search_tasks', { query: 'a a a a a a a a nothere' })))
+    busy = false
+    await watch
+    expect(all.filter((r) => r.error && r.value.includes('busy')).length).toBeGreaterThanOrEqual(18)
+    expect(worst).toBeLessThan(700)
+    await db`DELETE FROM lists WHERE id = ${list}`
+    await db.end()
+    expect((await other.use('search_tasks', { query: 'zebra' })).error).toBeFalsy()
+  }, 60_000)
+
   test('impossible repeats do not hold up others', async () => {
     const { use } = await assistant(ALL)
     let worst = 0

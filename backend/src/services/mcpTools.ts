@@ -34,15 +34,24 @@ const DAY = 86_400_000
 const SEARCH_COST = 15
 const SEARCH_MS = 2000
 const MAX_SEARCHES = 4
+let running = 0
 
-// one search at a time for each person, a few more may wait
+// one search at a time for each person and four for everybody
 const searching = new Map<string, { last: Promise<unknown>; count: number }>()
 async function oneSearch<T>(userId: string, run: () => Promise<T>): Promise<T> {
   const line = searching.get(userId) ?? { last: Promise.resolve(), count: 0 }
   if (line.count >= MAX_SEARCHES) throw new ToolError('Your other searches are still running, try again in a moment.')
   line.count++
   searching.set(userId, line)
-  const mine = line.last.then(run)
+  const mine = line.last.then(async () => {
+    if (running >= MAX_SEARCHES) throw new ToolError('Search is busy right now, try again in a few seconds.')
+    running++
+    try {
+      return await run()
+    } finally {
+      running--
+    }
+  })
   line.last = mine.catch(() => {})
   try {
     return await mine
