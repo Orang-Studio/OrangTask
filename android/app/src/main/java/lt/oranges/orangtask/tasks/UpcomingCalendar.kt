@@ -43,14 +43,13 @@ import java.time.LocalDate
 import java.time.YearMonth
 import java.time.ZoneId
 import java.time.format.TextStyle
-import java.time.temporal.WeekFields
 import java.util.Locale
 
 private const val MAX_DOTS = 3
 
 fun calendarGridStart(month: YearMonth): LocalDate {
     val first = month.atDay(1)
-    val weekStart = WeekFields.of(Locale.getDefault()).firstDayOfWeek
+    val weekStart = WeekStart.firstDay()
     return first.minusDays(((first.dayOfWeek.value - weekStart.value + 7) % 7).toLong())
 }
 

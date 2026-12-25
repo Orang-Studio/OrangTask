@@ -1,0 +1,9 @@
+Pirmoji F-Droid versija.
+
+* Nėra Google bibliotekų, pakeitimai iš kitų įrenginių fone ateina maždaug kas 15 minučių
+* Tikslūs priminimai, kurie skamba ir kai telefonas užrakintas
+* Demo paskyra prisijungimo ekrane
+* Vertimas į ispanų kalbą
+* Daugiau atidėjimo laikų: 10 minučių, 1 valanda, rytoj ryte
+* Kartojimas paskutinę mėnesio dieną, pasirenkama pirmoji savaitės diena
+* Atidėjus nebepasislenka kartojamas priminimas

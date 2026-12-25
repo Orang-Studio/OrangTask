@@ -1,0 +1,9 @@
+First F-Droid release.
+
+* No Google libraries, changes from other devices arrive about every 15 minutes in the background
+* Exact reminders that ring while the phone is locked
+* Demo account on the sign-in screen
+* Spanish translation
+* More snooze times: 10 minutes, 1 hour, tomorrow morning
+* Repeat on the last day of the month, choose the first day of the week
+* Snoozing no longer moves a repeating reminder

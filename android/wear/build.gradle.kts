@@ -14,8 +14,8 @@ val keystoreProps = Properties().apply {
     val file = rootProject.file("keystore.properties")
     if (file.exists()) file.inputStream().use { load(it) }
 }
-val appVersionName = (findProperty("versionName") as String?) ?: "3.0.0"
-val appVersionCode = (findProperty("versionCode") as String?)?.toInt() ?: 30000
+val appVersionName = (findProperty("versionName") as String?) ?: "3.0.1"
+val appVersionCode = (findProperty("versionCode") as String?)?.toInt() ?: 30001
 
 android {
     // The shared domain sources refer to this R, BuildConfig and MainActivity.
@@ -98,7 +98,7 @@ android {
 // existing sources with one entry point removed, so every compiler sees the
 // same files. Sync tracks changes and deletes stale staged files on rebuild.
 val sharedWatchSources by tasks.registering(Sync::class) {
-    from("../app/src/main/java") { exclude("**/MainActivity.kt") }
+    from(files("../app/src/main/java", "../app/src/full/java")) { exclude("**/MainActivity.kt") }
     into(layout.buildDirectory.dir("generated/sharedWatchSources"))
 }
 kotlin.sourceSets.getByName("main").kotlin.srcDir(sharedWatchSources.map { it.destinationDir })

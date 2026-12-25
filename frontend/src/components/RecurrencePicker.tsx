@@ -5,6 +5,7 @@ import { useHaptics } from '../hooks/useHaptics'
 import { t, tCount, type MessageKey } from '../lib/i18n'
 import {
   FREQUENCIES,
+  LAST_MONTH_DAY,
   LAST_WEEK_ORDINAL,
   MAX_COUNT,
   MAX_INTERVAL,
@@ -13,6 +14,7 @@ import {
   type RecurrenceFreq,
   defaultRecurrence,
   describeRecurrence,
+  monthDayLabel,
   ordinalLabel,
   parseRecurrence,
   recurrenceEnd,
@@ -29,7 +31,7 @@ const FREQ_LABEL_KEYS: Record<RecurrenceFreq, MessageKey> = {
   YEARLY: 'repeat.yearly' as MessageKey,
 }
 
-const MONTH_DAYS = Array.from({ length: 31 }, (_, i) => i + 1)
+const MONTH_DAYS = [...Array.from({ length: 31 }, (_, i) => i + 1), LAST_MONTH_DAY]
 const ORDINALS = [1, 2, 3, 4, LAST_WEEK_ORDINAL]
 
 const chipClass = (selected: boolean) =>
@@ -148,7 +150,7 @@ function MonthlySelector({
           onClick={() => onChange({ ...draft, monthlyMode: 'dayOfMonth' })}
           className={chipClass(draft.monthlyMode === 'dayOfMonth')}
         >
-          {t('repeat.monthlyDayOption' as MessageKey, { day: draft.monthDay })}
+          {monthDayLabel(draft.monthDay)}
         </button>
         <button
           type="button"
@@ -171,7 +173,7 @@ function MonthlySelector({
         >
           {MONTH_DAYS.map((day) => (
             <option key={day} value={day}>
-              {t('repeat.monthlyDayOption' as MessageKey, { day })}
+              {monthDayLabel(day)}
             </option>
           ))}
         </select>

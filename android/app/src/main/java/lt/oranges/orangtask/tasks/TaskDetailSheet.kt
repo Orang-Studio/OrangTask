@@ -40,7 +40,6 @@ import androidx.compose.material.icons.outlined.Notifications
 import androidx.compose.material.icons.outlined.Person
 import androidx.compose.material.icons.outlined.Repeat
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.DatePicker
 import androidx.compose.material3.DatePickerDialog
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
@@ -650,7 +649,7 @@ fun TaskDetailSheet(
                 TextButton(onClick = { showDatePicker = false }) { Text(tr(R.string.cancel)) }
             },
         ) {
-            DatePicker(state = dateState)
+            WeekStartDatePicker(dateState)
         }
     }
 

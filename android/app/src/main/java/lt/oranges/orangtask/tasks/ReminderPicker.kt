@@ -6,7 +6,6 @@ import android.net.Uri
 import android.os.Build
 import android.provider.Settings
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.DatePicker
 import androidx.compose.material3.DatePickerDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Text
@@ -53,7 +52,7 @@ internal fun ReminderPicker(initial: Long?, onDismiss: () -> Unit, onPicked: (In
             },
             dismissButton = { TextButton(onClick = onDismiss) { Text(tr(R.string.cancel)) } },
         ) {
-            DatePicker(state = dateState)
+            WeekStartDatePicker(dateState)
         }
     } else {
         AlertDialog(

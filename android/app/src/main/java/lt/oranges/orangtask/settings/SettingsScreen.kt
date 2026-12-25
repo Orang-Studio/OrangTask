@@ -15,6 +15,8 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -90,6 +92,10 @@ import lt.oranges.orangtask.ui.theme.Ink600
 import lt.oranges.orangtask.ui.theme.Ink700
 import lt.oranges.orangtask.ui.theme.Orange500
 import lt.oranges.orangtask.ui.theme.ThemeMode
+import java.time.DayOfWeek
+import java.time.format.TextStyle
+import java.util.Locale
+import lt.oranges.orangtask.tasks.WeekStart
 
 private const val SECTION_PROFILE = "profile"
 private const val SECTION_APPEARANCE = "appearance"
@@ -405,31 +411,58 @@ private fun ProfileSection(user: UserDto?, viewModel: SettingsViewModel, onUserC
     }
 }
 
+private fun dayLabel(day: DayOfWeek): String {
+    val locale = Locale.getDefault()
+    return day.getDisplayName(TextStyle.FULL_STANDALONE, locale).replaceFirstChar { it.titlecase(locale) }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun <T> ChoiceRow(options: List<Pair<T, String>>, current: T, onSelect: (T) -> Unit) {
+    val haptics = rememberHaptics()
+    val dark = isDarkTheme()
+    FlowRow(
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        options.forEach { (value, label) ->
+            val selected = value == current
+            Text(
+                text = label,
+                fontSize = 13.sp,
+                fontWeight = FontWeight.Medium,
+                color = if (selected) Orange500 else MaterialTheme.colorScheme.onSurface,
+                modifier = Modifier
+                    .border(1.dp, if (selected) Orange500 else (if (dark) Ink600 else Color(0xFFD1D5DB)))
+                    .clickable {
+                        haptics.tap()
+                        onSelect(value)
+                    }
+                    .padding(horizontal = 14.dp, vertical = 9.dp),
+            )
+        }
+    }
+}
+
 @Composable
 private fun AppearanceSection(viewModel: SettingsViewModel) {
-    val haptics = rememberHaptics()
+    val context = LocalContext.current
     val dark = isDarkTheme()
     Column {
         FieldLabel(tr(R.string.theme))
         Spacer(Modifier.height(8.dp))
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            ThemeMode.entries.forEach { mode ->
-                val selected = viewModel.themePrefs.mode == mode
-                Text(
-                    text = tr(themeLabelRes(mode)),
-                    fontSize = 13.sp,
-                    fontWeight = FontWeight.Medium,
-                    color = if (selected) Orange500 else MaterialTheme.colorScheme.onSurface,
-                    modifier = Modifier
-                        .border(1.dp, if (selected) Orange500 else (if (dark) Ink600 else Color(0xFFD1D5DB)))
-                        .clickable {
-                            haptics.tap()
-                            viewModel.themePrefs.setMode(mode)
-                        }
-                        .padding(horizontal = 14.dp, vertical = 9.dp),
-                )
-            }
-        }
+        ChoiceRow(
+            ThemeMode.entries.map { it to tr(themeLabelRes(it)) },
+            viewModel.themePrefs.mode,
+            viewModel.themePrefs::setMode,
+        )
+        Spacer(Modifier.height(24.dp))
+        FieldLabel(tr(R.string.week_start))
+        Spacer(Modifier.height(8.dp))
+        ChoiceRow(
+            WeekStart.entries.map { it to (it.day?.let(::dayLabel) ?: tr(R.string.week_start_auto)) },
+            WeekStart.current,
+        ) { WeekStart.set(context, it) }
         Spacer(Modifier.height(24.dp))
         HorizontalDivider(color = if (dark) Ink700 else Color(0xFFE5E7EB))
         Spacer(Modifier.height(12.dp))

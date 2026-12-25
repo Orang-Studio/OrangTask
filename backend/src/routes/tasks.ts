@@ -58,7 +58,7 @@ async function canAccessTask(userId: string, taskId: string) {
 
 app.get('/', async (c) => {
   const userId = c.get('userId')
-  const { listId, smart, parentId } = c.req.query()
+  const { listId, parentId, smart = listId ? undefined : 'all' } = c.req.query()
 
   const { limit, offset } = pageParams(c.req.query())
 

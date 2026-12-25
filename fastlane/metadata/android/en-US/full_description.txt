@@ -1,0 +1,33 @@
+OrangTask is a task manager. This app is the native Android client for an OrangTask server. The server, the web app and this app are all free software under GPL-3.0.
+
+<b>Features</b>
+
+* Lists with their own icon and color, plus views for Today, Upcoming, Overdue, Assigned to Me and All Tasks
+* Due date and time, priority, assignee, tags, notes, subtasks and repeating tasks
+* Quick add that reads plain text, "report friday 5pm !high" fills in the date, time and priority
+* Reminders that ring and vibrate at the minute you set, also while the phone is locked, with Mark done and Snooze buttons
+* List sharing with other people on the same server, as editor or viewer
+* Offline use, edits are saved on the phone and sent when the network is back
+* Search across all tasks
+* Scratchpads for notes that are not tasks
+* Home screen widget with overdue tasks and tasks for today
+* Import from a Google Keep Takeout file, read on the phone, and export of everything as JSON
+* Personal API keys and webhooks for your own scripts
+* Optional PIN lock
+* Light and dark themes
+* English, Lithuanian and Spanish
+
+<b>Server and account</b>
+
+The app needs a server. This build uses task.oranges.lt, which is free. You can sign in with email, a magic link, GitHub or Google, or open a demo account without signing up. Demo data is deleted after 7 days. Creating an account opens a page with a Google reCAPTCHA check in your browser.
+
+You can host the server yourself with Docker. The app has no setting for the server address, so using your own server means changing one line and building the app.
+
+<b>What is different in the F-Droid version</b>
+
+This version has no Google libraries.
+
+* There is no push. Changes from other devices arrive right away while the app is open and about every 15 minutes in the background.
+* Reminders are alarms on the phone and ring without a network. A reminder added on another device less than 15 minutes before its time can be late.
+* Notifications about assigned tasks, completed shared tasks and due dates are shown inside the app only.
+* Pairing with the Wear OS app does not work.

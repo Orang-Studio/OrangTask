@@ -51,13 +51,12 @@ Gradle 8.11.1 wrapper; dependencies are fetched automatically on first sync.
 ```bash
 # Open the android/ folder in Android Studio and press Run, or:
 cd android
-./gradlew :app:assembleDebug     # → app/build/outputs/apk/debug/app-debug.apk
-./gradlew :app:assembleRelease   # → app/build/outputs/apk/release/app-release.apk
+./gradlew :app:assembleFullDebug     # → app/build/outputs/apk/full/debug/app-full-debug.apk
+./gradlew :app:assembleFullRelease # → app/build/outputs/apk/full/release/app-full-release.apk
 ```
 
-Both APKs are installable by sideloading (`adb install` or copying to the
-phone). Without a `keystore.properties`, release builds are signed with the
-debug key; for Play-Store-grade signing create `android/keystore.properties`:
+Debug APKs can be sideloaded right away. Release builds stay unsigned unless you
+create `android/keystore.properties`:
 
 ```properties
 storeFile=orangtask.jks
@@ -100,10 +99,10 @@ phone from Settings, alongside login and PIN management.
 
 ```bash
 cd android
-./gradlew :app:assembleDebug :wear:assembleDebug
+./gradlew :app:assembleFullDebug :wear:assembleDebug
 # Pair the Wear OS watch/emulator with the phone, then connect both to adb.
 adb devices
-adb -s PHONE_SERIAL install -r app/build/outputs/apk/debug/app-debug.apk
+adb -s PHONE_SERIAL install -r app/build/outputs/apk/full/debug/app-full-debug.apk
 adb -s WATCH_SERIAL install -r wear/build/outputs/apk/debug/wear-debug.apk
 ```
 
@@ -137,7 +136,7 @@ round or square one, check the first/last scroll items, long translated labels,
 larger text, swipe-back and text input with the keyboard visible.
 
 ```bash
-./gradlew :wear:testDebugUnitTest :app:testDebugUnitTest :wear:lintDebug
+./gradlew :wear:testDebugUnitTest :app:testFullDebugUnitTest :app:testFossDebugUnitTest :wear:lintDebug
 ```
 
 The [visual verification captures](wear/screenshots/README.md) cover circular
@@ -201,3 +200,26 @@ Two application modules, with shared sources organized by feature:
   (orange/ink scales, DM Sans, sharp corners), dark by default.
 - `navigation`: the session state (`Loading / LoggedOut / RequiresPin /
   Active`) picks the visible surface, like the web `AuthGate`.
+
+## Flavors and F-Droid
+
+| Flavor | Push | Watch pairing | Ships to |
+| --- | --- | --- | --- |
+| `full` | Firebase Cloud Messaging | yes | GitHub releases, Google Play |
+| `foss` | none, changes are fetched about every 15 minutes | no | GitHub releases (`-foss.apk`), F-Droid |
+
+`foss` has no proprietary libraries. Google code lives only in `app/src/full`, and the
+`foss` versions of the same classes are in `app/src/foss`. CI builds both and fails if a
+Google class ends up in the `foss` APK.
+
+F-Droid rebuilds the tagged commit and ships our signed `-foss.apk` only if its own build
+is identical. Before a release:
+
+- set the version name and code in `app/build.gradle.kts` and `wear/build.gradle.kts`,
+  F-Droid reads them from there and CI fails if the tag does not match
+- add `fastlane/metadata/android/<language>/changelogs/<versionCode>.txt`, 500 characters
+  at most
+- do not move a tag or replace the APK after the release
+
+Store texts and screenshots are in `fastlane/metadata/android/`. The build recipe lives in
+[fdroiddata](https://gitlab.com/fdroid/fdroiddata) as `metadata/lt.oranges.orangtask.yml`.

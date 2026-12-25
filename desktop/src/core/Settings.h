@@ -12,6 +12,7 @@ class Settings : public QObject
     Q_PROPERTY(QString serverUrl READ serverUrl CONSTANT)
     Q_PROPERTY(QString theme READ theme WRITE setTheme NOTIFY themeChanged)
     Q_PROPERTY(QString language READ language WRITE setLanguage NOTIFY languageChanged)
+    Q_PROPERTY(QString weekStart READ weekStart WRITE setWeekStart NOTIFY weekStartChanged)
     Q_PROPERTY(QString popupCorner READ popupCorner WRITE setPopupCorner NOTIFY popupCornerChanged)
     Q_PROPERTY(QString popupView READ popupView WRITE setPopupView NOTIFY popupViewChanged)
     Q_PROPERTY(bool startInTray READ startInTray WRITE setStartInTray NOTIFY startInTrayChanged)
@@ -35,6 +36,8 @@ public:
     void setTheme(const QString &v);
     QString language() const;
     void setLanguage(const QString &v);
+    QString weekStart() const;
+    void setWeekStart(const QString &v);
     QString popupCorner() const;
     void setPopupCorner(const QString &v);
     QString popupView() const;
@@ -73,6 +76,7 @@ public:
 signals:
     void themeChanged();
     void languageChanged();
+    void weekStartChanged();
     void popupCornerChanged();
     void popupViewChanged();
     void startInTrayChanged();

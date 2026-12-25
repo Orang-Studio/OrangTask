@@ -10,6 +10,7 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
+import lt.oranges.orangtask.BuildConfig
 import lt.oranges.orangtask.MainActivity
 import lt.oranges.orangtask.core.db.TaskDao
 import lt.oranges.orangtask.core.db.TaskEntity
@@ -19,6 +20,16 @@ import javax.inject.Singleton
 
 @Serializable
 internal data class StoredAlarm(val at: Long, val title: String, val pushed: Boolean = false)
+
+// kept on the phone, moving the task itself would shift every later repeat
+@Serializable
+internal data class StoredSnooze(val at: Long, val title: String, val ringsAt: Long?) {
+    // done, deleted or moved to another time ends the snooze
+    fun stillFor(task: TaskEntity?): Boolean =
+        if (task == null) ringsAt == null else !task.done && task.ringsAt == ringsAt
+}
+
+internal val TaskEntity.ringsAt: Long? get() = remindAtMillis ?: dueAtMillis
 
 /** Keeps one system alarm per upcoming reminder, so it rings on time without a network. */
 @Singleton
@@ -66,8 +77,29 @@ class ReminderScheduler @Inject constructor(
         else ringOnce(taskId, at, task?.title ?: stored.title)
     }
 
+    suspend fun snooze(taskId: String, title: String, until: Long) = lock.withLock {
+        val task = taskDao.getById(taskId)
+        scheduleSnooze(taskId, StoredSnooze(until, task?.title ?: title, task?.ringsAt))
+    }
+
+    suspend fun onSnoozeEnd(taskId: String, at: Long) = lock.withLock {
+        val snooze = snoozed(taskId)
+        if (snooze?.at == at) checkSnooze(taskId, snooze)
+    }
+
+    private suspend fun checkSnooze(taskId: String, snooze: StoredSnooze) {
+        val task = taskDao.getById(taskId)
+        val now = System.currentTimeMillis()
+        val valid = tokenStore.hasSession && snooze.stillFor(task) && now - snooze.at < MISSED_WINDOW
+        if (valid && snooze.at > now) return scheduleSnooze(taskId, snooze)
+        alarms.cancel(snoozeIntent(taskId, 0))
+        prefs.edit().remove(SNOOZE + taskId).commit()
+        if (valid) AppNotifications.show(context, "task_reminder", taskId, task?.title ?: snooze.title, "")
+    }
+
     private suspend fun sync(tasks: List<TaskEntity>) = lock.withLock {
-        val current = storedIds()
+        storedIds(SNOOZE).forEach { id -> snoozed(id)?.let { checkSnooze(id, it) } }
+        val current = storedIds(ALARM)
         if (!active()) {
             current.forEach(::cancel)
             return@withLock
@@ -99,7 +131,7 @@ class ReminderScheduler @Inject constructor(
         }
     }
 
-    private fun active() = tokenStore.hasSession && prefs.getBoolean(ENABLED, true)
+    private fun active() = !BuildConfig.IS_WEAR_APP && tokenStore.hasSession && prefs.getBoolean(ENABLED, true)
 
     private fun ringOnce(taskId: String, at: Long, title: String) {
         cancel(taskId)
@@ -109,11 +141,19 @@ class ReminderScheduler @Inject constructor(
     }
 
     private fun schedule(taskId: String, alarm: StoredAlarm) {
-        val intent = pendingIntent(taskId, alarm.at)
-        // alarm clocks also ring in doze and are never batched
-        if (canRingExactly()) alarms.setAlarmClock(AlarmManager.AlarmClockInfo(alarm.at, openApp()), intent)
-        else alarms.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, alarm.at, intent)
+        setAlarm(alarm.at, pendingIntent(taskId, alarm.at))
         prefs.edit().putString(ALARM + taskId, Json.encodeToString(StoredAlarm.serializer(), alarm)).commit()
+    }
+
+    private fun scheduleSnooze(taskId: String, snooze: StoredSnooze) {
+        setAlarm(snooze.at, snoozeIntent(taskId, snooze.at))
+        prefs.edit().putString(SNOOZE + taskId, Json.encodeToString(StoredSnooze.serializer(), snooze)).commit()
+    }
+
+    private fun setAlarm(at: Long, intent: PendingIntent) {
+        // alarm clocks also ring in doze and are never batched
+        if (canRingExactly()) alarms.setAlarmClock(AlarmManager.AlarmClockInfo(at, openApp()), intent)
+        else alarms.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, intent)
     }
 
     private fun cancel(taskId: String) {
@@ -122,16 +162,27 @@ class ReminderScheduler @Inject constructor(
         prefs.edit().remove(ALARM + taskId).commit()
     }
 
-    private fun storedIds() = prefs.all.keys.filter { it.startsWith(ALARM) }.map { it.removePrefix(ALARM) }
+    private fun storedIds(prefix: String) =
+        prefs.all.keys.filter { it.startsWith(prefix) }.map { it.removePrefix(prefix) }
 
     private fun stored(taskId: String): StoredAlarm? = prefs.getString(ALARM + taskId, null)?.let {
         runCatching { Json.decodeFromString(StoredAlarm.serializer(), it) }.getOrNull()
     }
 
-    private fun pendingIntent(taskId: String, at: Long): PendingIntent = PendingIntent.getBroadcast(
+    private fun snoozed(taskId: String): StoredSnooze? = prefs.getString(SNOOZE + taskId, null)?.let {
+        runCatching { Json.decodeFromString(StoredSnooze.serializer(), it) }.getOrNull()
+    }
+
+    private fun snoozeIntent(taskId: String, at: Long) = pendingIntent(taskId, at, ReminderReceiver.ACTION_SNOOZE_END)
+
+    private fun pendingIntent(
+        taskId: String,
+        at: Long,
+        action: String = ReminderReceiver.ACTION_RING,
+    ): PendingIntent = PendingIntent.getBroadcast(
         context, ("alarm$taskId").hashCode(),
         Intent(context, ReminderReceiver::class.java)
-            .setAction(ReminderReceiver.ACTION_RING)
+            .setAction(action)
             .putExtra(AppNotifications.EXTRA_TASK_ID, taskId)
             .putExtra(ReminderReceiver.EXTRA_AT, at),
         PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
@@ -143,6 +194,7 @@ class ReminderScheduler @Inject constructor(
 
     private companion object {
         const val ALARM = "alarm:"
+        const val SNOOZE = "snooze:"
         const val RUNG = "rung:"
         const val ENABLED = "enabled"
         // android allows 500 per app

@@ -1,6 +1,8 @@
 import sql from '../db/client.js'
 import { MAX, PRIORITIES, STATUSES } from '../lib/validate.js'
+import { parseInZone } from '../lib/timezone.js'
 import { getInboxId } from './inbox.js'
+import { userTimezone } from './taskCompletion.js'
 
 export const BACKUP_VERSION = 3
 const MAX_TASKS = 20_000
@@ -34,10 +36,6 @@ export async function exportAccount(userId: string) {
 const rows = (v: unknown): Row[] => (Array.isArray(v) ? v.filter((r) => r && typeof r === 'object') : [])
 const text = (v: unknown, max: number) => (typeof v === 'string' && v !== '' ? v.slice(0, max) : null)
 const whole = (v: unknown) => (Number.isInteger(v) ? Math.max(-2147483648, Math.min(2147483647, v as number)) : 0)
-const date = (v: unknown) => {
-  const d = typeof v === 'string' ? new Date(v) : null
-  return d && !Number.isNaN(d.getTime()) ? d : null
-}
 
 export async function importAccount(userId: string, data: any) {
   const lists = rows(data?.lists)
@@ -52,6 +50,8 @@ export async function importAccount(userId: string, data: any) {
   }
 
   const inbox = await getInboxId(userId)
+  const tz = await userTimezone(userId)
+  const date = (v: unknown) => (typeof v === 'string' ? parseInZone(v, tz) : null)
   return await sql.begin(async (tx) => {
     const insert = async (table: string, items: Row[]) => {
       for (let i = 0; i < items.length; i += 500) {
@@ -64,11 +64,11 @@ export async function importAccount(userId: string, data: any) {
     const newLists: Row[] = []
     for (const l of lists) {
       if (l.is_inbox === true) {
-        listIds.set(String(l.id), inbox)
+        if (l.id != null) listIds.set(String(l.id), inbox)
         continue
       }
       const id = crypto.randomUUID()
-      listIds.set(String(l.id), id)
+      if (l.id != null) listIds.set(String(l.id), id)
       newLists.push({
         id, owner_id: userId, name: text(l.name, MAX.listName) ?? 'List', color: text(l.color, MAX.listColor),
         icon: text(l.icon, MAX.listIcon), position: Number(top.pos) + newLists.length,
@@ -92,25 +92,23 @@ export async function importAccount(userId: string, data: any) {
       if (name) await addTag(name, text(t.color, MAX.listColor))
     }
 
-    const byId = new Map(tasks.map((t) => [String(t.id), t]))
-    const taskIds = new Map<string, string>()
+    // ids only link subtasks, a missing or repeated one must not drop a task
+    const byId = new Map(tasks.filter((t) => t.id != null).map((t) => [String(t.id), t]))
+    const placed = new Map<Row, Row>()
     const ordered: Row[] = []
     // parents first, a loop in the file ends up top level
-    const place = (t: Row, trail: Set<string>) => {
-      const old = String(t.id)
-      if (taskIds.has(old)) return
+    const place = (t: Row, trail: Set<Row>) => {
+      if (placed.has(t)) return
       const parent = t.parent_id ? byId.get(String(t.parent_id)) : undefined
-      if (parent && !trail.has(String(parent.id)) && trail.size < 500) place(parent, new Set(trail).add(old))
-      if (taskIds.has(old)) return
-      const parentId = parent ? taskIds.get(String(parent.id)) ?? null : null
-      const id = crypto.randomUUID()
-      taskIds.set(old, id)
+      if (parent && !trail.has(parent) && trail.size < 500) place(parent, new Set(trail).add(parent))
+      const above = parent && placed.get(parent)
       const mine = rows([data.user])[0]?.id
       const assigned = Array.isArray(t.assignee_ids) ? t.assignee_ids : [t.assigned_to]
       const isMine = !!mine && assigned.includes(mine)
       const remind = date(t.remind_at)
-      ordered.push({
-        id, list_id: listIds.get(String(parent ? parent.list_id : t.list_id)) ?? inbox, parent_id: parentId, created_by: userId,
+      const task = {
+        id: crypto.randomUUID(), list_id: above?.list_id ?? listIds.get(String(t.list_id)) ?? inbox,
+        parent_id: above?.id ?? null, created_by: userId,
         assigned_to: isMine ? userId : null, assignee_ids: isMine ? [userId] : [],
         title: text(t.title, MAX.title) ?? 'Untitled', notes: text(t.notes, MAX.notes),
         priority: PRIORITIES.includes(t.priority) ? t.priority : 'none',
@@ -120,9 +118,11 @@ export async function importAccount(userId: string, data: any) {
         completed_at: date(t.completed_at), position: whole(t.position),
         recurrence_rule: text(t.recurrence_rule, MAX.recurrenceRule),
         created_at: date(t.created_at) ?? new Date(), updated_at: date(t.updated_at) ?? new Date(),
-      })
+      }
+      placed.set(t, task)
+      ordered.push(task)
     }
-    for (const t of tasks) place(t, new Set([String(t.id)]))
+    for (const t of tasks) place(t, new Set([t]))
     await insert('tasks', ordered)
 
     const links: Row[] = []
@@ -131,7 +131,7 @@ export async function importAccount(userId: string, data: any) {
       for (const name of names) {
         if (!name) continue
         await addTag(name as string, null)
-        links.push({ task_id: taskIds.get(String(t.id)), tag_id: tagIds.get(name as string) })
+        links.push({ task_id: placed.get(t)!.id, tag_id: tagIds.get(name as string) })
       }
     }
     await insert('task_tags', links)

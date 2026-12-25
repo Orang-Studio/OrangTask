@@ -16,21 +16,22 @@ import lt.oranges.orangtask.widget.TodayWidget
 import lt.oranges.orangtask.widget.WidgetEntryPoint
 import lt.oranges.orangtask.widget.todayWidgetTasks
 import lt.oranges.orangtask.core.i18n.RemoteI18n
-import lt.oranges.orangtask.companion.WearAuthCompanion
 import lt.oranges.orangtask.notifications.ReminderScheduler
+import lt.oranges.orangtask.tasks.WeekStart
 
 @HiltAndroidApp
 class OrangTaskApp : Application(), Configuration.Provider {
 
     @Inject lateinit var workerFactory: HiltWorkerFactory
-    @Inject lateinit var wearAuthCompanion: WearAuthCompanion
+    @Inject lateinit var distServices: DistServices
     @Inject lateinit var reminders: ReminderScheduler
 
     override fun onCreate() {
         super.onCreate()
         RemoteI18n.init(applicationContext)
         RemoteI18n.start()
-        wearAuthCompanion.start()
+        distServices.start()
+        WeekStart.load(this)
         // redraw the home screen widget whenever its tasks change in Room
         if (!BuildConfig.IS_WEAR_APP) {
             appScope.launch { reminders.watch() }

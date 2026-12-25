@@ -4,6 +4,7 @@ import android.content.Context
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
@@ -134,7 +135,7 @@ class TaskListViewModel @Inject constructor(
         val dayStart = dayStartMillis()
         return when (kind) {
             "today" -> taskRepository.observeToday(dayStart, dayStart + DAY_MILLIS - 1)
-            "upcoming" -> calendarMonth.flatMapLatest { month ->
+            "upcoming" -> combine(calendarMonth, snapshotFlow { WeekStart.current }) { month, _ -> month }.flatMapLatest { month ->
                 val zone = ZoneId.systemDefault()
                 val start = calendarGridStart(month)
                 val end = start.plusDays(calendarWeeks(month) * 7L)

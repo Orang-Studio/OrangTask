@@ -16,3 +16,5 @@
 -keep,allowobfuscation interface <1>
 -dontwarn okhttp3.**
 -dontwarn okio.**
+-dontwarn com.google.errorprone.annotations.**
+-dontwarn javax.annotation.concurrent.**

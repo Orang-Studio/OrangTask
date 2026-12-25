@@ -21,7 +21,6 @@ import androidx.compose.material.icons.outlined.Add
 import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material.icons.outlined.Remove
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.DatePicker
 import androidx.compose.material3.DatePickerDialog
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
@@ -70,7 +69,6 @@ import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
 import java.time.format.TextStyle
-import java.time.temporal.WeekFields
 import java.util.Locale
 
 private const val SUMMARY_SEPARATOR = " · "
@@ -107,6 +105,10 @@ private fun ordinalLabel(ordinal: Int): Int = when (ordinal) {
     else -> R.string.repeat_ordinal_last
 }
 
+private fun monthDayLabel(context: Context, day: Int): String =
+    if (day == LAST_MONTH_DAY) AppStrings.get(context, R.string.repeat_monthly_last_day)
+    else AppStrings.get(context, R.string.repeat_monthly_day_option, day)
+
 private val WEEKDAYS_MON_TO_FRI = setOf(
     DayOfWeek.MONDAY, DayOfWeek.TUESDAY, DayOfWeek.WEDNESDAY, DayOfWeek.THURSDAY, DayOfWeek.FRIDAY,
 )
@@ -131,15 +133,14 @@ fun describeRecurrence(context: Context, rule: String?): String {
             parts += if (recurrence.byDay == WEEKDAYS_MON_TO_FRI) {
                 AppStrings.get(context, R.string.repeat_weekdays)
             } else {
-                val order = weekdayOrder(WeekFields.of(locale).firstDayOfWeek)
+                val order = weekdayOrder(WeekStart.firstDay(locale))
                 recurrence.byDay
                     .sortedBy { order.indexOf(it) }
                     .joinToString(", ") { it.getDisplayName(TextStyle.SHORT, locale) }
             }
         }
         RecurrenceFreq.MONTHLY -> parts += when (recurrence.monthlyMode) {
-            MonthlyMode.DAY_OF_MONTH ->
-                AppStrings.get(context, R.string.repeat_monthly_day_option, recurrence.monthDay)
+            MonthlyMode.DAY_OF_MONTH -> monthDayLabel(context, recurrence.monthDay)
             MonthlyMode.DAY_OF_WEEK -> AppStrings.get(
                 context,
                 R.string.repeat_monthly_nth,
@@ -341,7 +342,7 @@ private fun RecurrenceDialog(
                 TextButton(onClick = { showUntilPicker = false }) { Text(tr(R.string.cancel)) }
             },
         ) {
-            DatePicker(state = state)
+            WeekStartDatePicker(state)
         }
     }
 }
@@ -407,7 +408,7 @@ private fun WeekdaySelector(
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
         Row(horizontalArrangement = Arrangement.spacedBy(4.dp), modifier = Modifier.fillMaxWidth()) {
-            weekdayOrder(WeekFields.of(locale).firstDayOfWeek).forEach { day ->
+            weekdayOrder(WeekStart.firstDay(locale)).forEach { day ->
                 val full = day.getDisplayName(TextStyle.FULL, locale)
                 FilterChip(
                     selected = day in selected,
@@ -431,12 +432,13 @@ private fun WeekdaySelector(
 
 @Composable
 private fun MonthlySelector(draft: Recurrence, locale: Locale, onChange: (Recurrence) -> Unit) {
+    val context = LocalContext.current
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
             FilterChip(
                 selected = draft.monthlyMode == MonthlyMode.DAY_OF_MONTH,
                 onClick = { onChange(draft.copy(monthlyMode = MonthlyMode.DAY_OF_MONTH)) },
-                label = { Text(tr(R.string.repeat_monthly_day_option, draft.monthDay), fontSize = 13.sp) },
+                label = { Text(monthDayLabel(context, draft.monthDay), fontSize = 13.sp) },
             )
             FilterChip(
                 selected = draft.monthlyMode == MonthlyMode.DAY_OF_WEEK,
@@ -456,8 +458,8 @@ private fun MonthlySelector(draft: Recurrence, locale: Locale, onChange: (Recurr
 
         if (draft.monthlyMode == MonthlyMode.DAY_OF_MONTH) {
             PickerDropdown(
-                label = tr(R.string.repeat_monthly_day_option, draft.monthDay),
-                options = (1..31).map { it to AppStrings.get(LocalContext.current, R.string.repeat_monthly_day_option, it) },
+                label = monthDayLabel(context, draft.monthDay),
+                options = ((1..31) + LAST_MONTH_DAY).map { it to monthDayLabel(context, it) },
                 onSelect = { onChange(draft.copy(monthDay = it)) },
             )
         } else {
@@ -471,7 +473,7 @@ private fun MonthlySelector(draft: Recurrence, locale: Locale, onChange: (Recurr
                 )
                 PickerDropdown(
                     label = draft.monthWeekday.getDisplayName(TextStyle.FULL, locale),
-                    options = weekdayOrder(WeekFields.of(locale).firstDayOfWeek)
+                    options = weekdayOrder(WeekStart.firstDay(locale))
                         .map { it to it.getDisplayName(TextStyle.FULL, locale) },
                     onSelect = { onChange(draft.copy(monthWeekday = it)) },
                     modifier = Modifier.weight(1f),

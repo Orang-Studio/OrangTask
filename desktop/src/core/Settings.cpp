@@ -42,6 +42,7 @@ QString Settings::serverUrl() const
 
 OT_SETTING(QString, theme, setTheme, "ui/theme", QStringLiteral("system"))
 OT_SETTING(QString, language, setLanguage, "ui/language", QStringLiteral("system"))
+OT_SETTING(QString, weekStart, setWeekStart, "ui/weekStart", QStringLiteral("auto"))
 OT_SETTING(QString, popupCorner, setPopupCorner, "tray/popupCorner", QStringLiteral("auto"))
 OT_SETTING(QString, popupView, setPopupView, "tray/popupView", QStringLiteral("today"))
 OT_SETTING_V(bool, startInTray, setStartInTray, "general/startInTray", true)
