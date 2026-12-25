@@ -73,14 +73,25 @@ interface TaskDao {
     @Query("DELETE FROM tasks WHERE parentId = :parentId")
     suspend fun deleteSubtasksOf(parentId: String)
 
-    @Query("DELETE FROM tasks WHERE parentId IS NULL AND id NOT IN (:ids) AND id NOT LIKE 'local-%'")
-    suspend fun deleteTopLevelNotIn(ids: List<String>)
+    @Query("SELECT id FROM tasks WHERE parentId IS NULL AND id NOT LIKE 'local-%'")
+    suspend fun topLevelIds(): List<String>
 
-    @Query("DELETE FROM tasks WHERE listId = :listId AND parentId IS NULL AND id NOT IN (:ids) AND id NOT LIKE 'local-%'")
-    suspend fun deleteTopLevelForListNotIn(listId: String, ids: List<String>)
+    @Query("SELECT id FROM tasks WHERE listId = :listId AND parentId IS NULL AND id NOT LIKE 'local-%'")
+    suspend fun topLevelIdsOf(listId: String): List<String>
 
-    @Query("DELETE FROM tasks WHERE parentId = :parentId AND id NOT IN (:ids) AND id NOT LIKE 'local-%'")
-    suspend fun deleteSubtasksNotIn(parentId: String, ids: List<String>)
+    @Query("SELECT id FROM tasks WHERE parentId = :parentId AND id NOT LIKE 'local-%'")
+    suspend fun subtaskIds(parentId: String): List<String>
+
+    @Query("DELETE FROM tasks WHERE id IN (:ids)")
+    suspend fun deleteByIds(ids: List<String>)
+
+    suspend fun deleteTopLevelNotIn(ids: List<String>) = deleteMissing(topLevelIds(), ids)
+    suspend fun deleteTopLevelForListNotIn(listId: String, ids: List<String>) = deleteMissing(topLevelIdsOf(listId), ids)
+    suspend fun deleteSubtasksNotIn(parentId: String, ids: List<String>) = deleteMissing(subtaskIds(parentId), ids)
+
+    // sqlite before android 12 takes 999 values at most
+    private suspend fun deleteMissing(stored: List<String>, ids: List<String>) =
+        (stored - ids.toSet()).chunked(500).forEach { deleteByIds(it) }
 
     @Query("DELETE FROM tasks WHERE listId = :listId")
     suspend fun deleteForList(listId: String)
