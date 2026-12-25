@@ -46,6 +46,7 @@
     <string name="continue_with_google">Continuar con Google</string>
     <string name="copy_key">Copiar clave</string>
     <string name="copy_url">Copiar URL</string>
+    <string name="could_not_complete_task">No se ha podido completar la tarea</string>
     <string name="could_not_delete_task">No se ha podido eliminar la tarea</string>
     <string name="could_not_read_keep_zip">No se ha podido leer ese archivo. Elige el .zip de Google Takeout (sin descomprimirlo).</string>
     <string name="create">Crear</string>
@@ -389,6 +390,7 @@
     </plurals>
     <string name="task_due_soon_description">1 hora antes de que venza una tarea</string>
     <string name="task_due_soon_label">Tarea a punto de vencer</string>
+    <string name="task_completed">Se ha completado \"%1$s\"</string>
     <string name="task_deleted">Se ha eliminado \"%1$s\"</string>
     <string name="teammate_email_placeholder">companero@ejemplo.com</string>
     <string name="theme">Tema</string>

@@ -1,6 +1,7 @@
 package lt.oranges.orangtask.tasks
 
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.first
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
@@ -171,7 +172,7 @@ class TaskRepository @Inject constructor(
         )
     }
 
-    suspend fun setCompleted(id: String, complete: Boolean) {
+    suspend fun setCompleted(id: String, complete: Boolean, queued: Boolean = false) {
         val revision = session.capture()
         val before = taskDao.getById(id) ?: return
         requireEditableList(before.listId)
@@ -184,6 +185,8 @@ class TaskRepository @Inject constructor(
             )
             if (before.done != complete) listDao.adjustTaskCount(before.listId, if (complete) -1 else +1)
         }
+        val path = "api/tasks/$id/${if (complete) "complete" else "uncomplete"}"
+        if (queued) return offlineQueue.enqueue("POST", path, expectedRevision = revision)
         try {
             val tag = SessionRequest(revision)
             val dto = (if (complete) api.completeTask(id, tag) else api.uncompleteTask(id, tag)).task
@@ -193,7 +196,7 @@ class TaskRepository @Inject constructor(
                 if (complete && !before.done && dto.status != "done") listDao.adjustTaskCount(before.listId, +1)
             }
         } catch (e: IOException) {
-            offlineQueue.enqueue("POST", "api/tasks/$id/${if (complete) "complete" else "uncomplete"}", expectedRevision = revision)
+            offlineQueue.enqueue("POST", path, expectedRevision = revision)
         } catch (e: Exception) {
             session.write(revision) {
                 taskDao.upsert(before)
@@ -203,9 +206,10 @@ class TaskRepository @Inject constructor(
         }
     }
 
-    suspend fun deleteTask(id: String) {
+    suspend fun deleteTask(id: String, queued: Boolean = false) {
         val revision = session.capture()
         val before = taskDao.getById(id) ?: return
+        val subtasks = taskDao.observeSubtasks(id).first()
         requireEditableList(before.listId)
         session.write(revision) {
             taskDao.deleteSubtasksOf(id)
@@ -213,13 +217,14 @@ class TaskRepository @Inject constructor(
             if (!before.done) listDao.adjustTaskCount(before.listId, -1)
             before.parentId?.let { taskDao.adjustSubtaskCount(it, -1) }
         }
+        if (queued) return offlineQueue.enqueue("DELETE", "api/tasks/$id", expectedRevision = revision)
         try {
             api.deleteTask(id, SessionRequest(revision))
         } catch (e: IOException) {
             offlineQueue.enqueue("DELETE", "api/tasks/$id", expectedRevision = revision)
         } catch (e: Exception) {
             session.write(revision) {
-                taskDao.upsert(before)
+                taskDao.upsertAll(subtasks + before)
                 if (!before.done) listDao.adjustTaskCount(before.listId, +1)
                 before.parentId?.let { taskDao.adjustSubtaskCount(it, +1) }
             }

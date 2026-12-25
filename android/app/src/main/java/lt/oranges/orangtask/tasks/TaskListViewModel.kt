@@ -82,8 +82,8 @@ class TaskListViewModel @Inject constructor(
     val calendarMonth = MutableStateFlow(YearMonth.now())
     val selectedDay = MutableStateFlow(LocalDate.now())
 
-    val tasks: StateFlow<List<TaskEntity>> = combine(taskFlow(), undoableTaskDelete.pendingIds) { tasks, pendingIds ->
-        tasks.filterNot { it.id in pendingIds }
+    val tasks: StateFlow<List<TaskEntity>> = combine(taskFlow(), undoableTaskDelete.pending) { tasks, pending ->
+        tasks.withPending(pending, showsDone = listId != null || kind == "all")
     }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
 
@@ -100,14 +100,14 @@ class TaskListViewModel @Inject constructor(
 
     val selectedTask: StateFlow<TaskEntity?> = combine(
         selectedId.flatMapLatest { id -> if (id == null) flowOf(null) else taskRepository.observeById(id) },
-        undoableTaskDelete.pendingIds,
-    ) { task, pendingIds -> task?.takeUnless { it.id in pendingIds } }
+        undoableTaskDelete.pending,
+    ) { task, pending -> listOfNotNull(task).withPending(pending, showsDone = true).firstOrNull() }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
     val subtasks: StateFlow<List<TaskEntity>> = combine(
         selectedId.flatMapLatest { id -> if (id == null) flowOf(emptyList()) else taskRepository.observeSubtasks(id) },
-        undoableTaskDelete.pendingIds,
-    ) { tasks, pendingIds -> tasks.filterNot { it.id in pendingIds } }
+        undoableTaskDelete.pending,
+    ) { tasks, pending -> tasks.withPending(pending, showsDone = true) }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
 
     var members by mutableStateOf<List<MemberDto>>(emptyList())
@@ -194,12 +194,14 @@ class TaskListViewModel @Inject constructor(
     }
 
     fun toggleComplete(task: TaskEntity) = launchMutation {
-        taskRepository.setCompleted(task.id, !task.done)
+        if (!undoableTaskDelete.undoComplete(task.id)) taskRepository.setCompleted(task.id, !task.done)
     }
+
+    fun completeWithUndo(task: TaskEntity) = undoableTaskDelete.stage(task, complete = true)
 
     fun deleteTask(task: TaskEntity) {
         if (selectedId.value == task.id) selectedId.value = null
-        undoableTaskDelete.stage(task)
+        undoableTaskDelete.stage(task, complete = false)
     }
 
     fun reorder(ids: List<String>) = launchMutation { taskRepository.reorder(ids) }

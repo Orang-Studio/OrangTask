@@ -136,6 +136,9 @@
     <issue id="MissingTranslation" message="&quot;copy_url&quot; is not translated in &quot;uk&quot; (Ukrainian)" errorLine1="    &lt;string name=&quot;copy_url&quot;&gt;Copy URL&lt;/string&gt;" errorLine2="            ~~~~~~~~~~~~~~~">
         <location file="../app/src/main/res/values/strings.xml" line="47" column="13" />
     </issue>
+    <issue id="MissingTranslation" message="&quot;could_not_complete_task&quot; is not translated in &quot;uk&quot; (Ukrainian)" errorLine1="    &lt;string name=&quot;could_not_complete_task&quot;&gt;Could not complete task&lt;/string&gt;" errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location file="../app/src/main/res/values/strings.xml" line="49" column="13" />
+    </issue>
     <issue id="MissingTranslation" message="&quot;could_not_delete_task&quot; is not translated in &quot;uk&quot; (Ukrainian)" errorLine1="    &lt;string name=&quot;could_not_delete_task&quot;&gt;Could not delete task&lt;/string&gt;" errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location file="../app/src/main/res/values/strings.xml" line="48" column="13" />
     </issue>
@@ -984,6 +987,9 @@
     </issue>
     <issue id="MissingTranslation" message="&quot;task_due_soon_label&quot; is not translated in &quot;uk&quot; (Ukrainian)" errorLine1="    &lt;string name=&quot;task_due_soon_label&quot;&gt;Task due soon&lt;/string&gt;" errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location file="../app/src/main/res/values/strings.xml" line="369" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;task_completed&quot; is not translated in &quot;uk&quot; (Ukrainian)" errorLine1="    &lt;string name=&quot;task_completed&quot;&gt;Completed \&quot;%1$s\&quot;&lt;/string&gt;" errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location file="../app/src/main/res/values/strings.xml" line="380" column="13" />
     </issue>
     <issue id="MissingTranslation" message="&quot;task_deleted&quot; is not translated in &quot;uk&quot; (Ukrainian)" errorLine1="    &lt;string name=&quot;task_deleted&quot;&gt;Deleted \&quot;%1$s\&quot;&lt;/string&gt;" errorLine2="            ~~~~~~~~~~~~~~~~~~~">
         <location file="../app/src/main/res/values/strings.xml" line="370" column="13" />
