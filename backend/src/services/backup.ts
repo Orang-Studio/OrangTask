@@ -141,6 +141,6 @@ export async function importAccount(userId: string, data: any) {
       created_at: date(p.created_at) ?? new Date(), updated_at: date(p.updated_at) ?? new Date(),
     })))
 
-    return { newLists, lists: newLists.length, tasks: ordered.length, tags: tagIds.size, scratchpads: pads.length }
+    return { lists: newLists.length, tasks: ordered.length, tags: tagIds.size, scratchpads: pads.length }
   })
 }

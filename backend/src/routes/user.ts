@@ -8,6 +8,7 @@ import { publishToUser } from '../ws/pubsub.js'
 import { firstError, textField, urlField } from '../lib/validate.js'
 import { BackupError, exportAccount, importAccount } from '../services/backup.js'
 import { validTimezone } from '../lib/timezone.js'
+import { getInboxId } from '../services/inbox.js'
 import type { AppEnv } from '../types.js'
 
 const app = new Hono<AppEnv>()
@@ -72,8 +73,9 @@ app.post('/import/orangtask', async (c) => {
   const userId = c.get('userId')
   const data = await c.req.json().catch(() => null)
   try {
-    const { newLists, ...result } = await importAccount(userId, data)
-    for (const list of newLists) publishToUser(userId, { type: 'list.updated', data: list }).catch(() => {})
+    const result = await importAccount(userId, data)
+    // only an id makes every device load everything again
+    publishToUser(userId, { type: 'list.updated', data: { id: await getInboxId(userId) } }).catch(() => {})
     return c.json(result)
   } catch (err) {
     if (err instanceof BackupError) return c.json({ error: err.message }, 400)
