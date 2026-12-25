@@ -17,7 +17,7 @@ object DbModule {
     @Singleton
     fun provideDb(@ApplicationContext context: Context): OrangDb =
         Room.databaseBuilder(context, OrangDb::class.java, "orangtask.db")
-            .addMigrations(MIGRATION_4_5)
+            .addMigrations(MIGRATION_4_5, MIGRATION_5_6)
             .fallbackToDestructiveMigration()
             .build()
 

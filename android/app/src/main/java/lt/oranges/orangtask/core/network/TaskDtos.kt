@@ -28,6 +28,7 @@ data class TaskDto(
     val position: Int = 0,
     @SerialName("recurrence_rule") val recurrenceRule: String? = null,
     @SerialName("remind_at") val remindAt: String? = null,
+    val color: String? = null,
     @SerialName("tag_names") val tagNames: List<String>? = null,
     @SerialName("tag_ids") val tagIds: List<String>? = null,
     @SerialName("subtask_count") val subtaskCount: JsonPrimitive? = null,
@@ -100,7 +101,7 @@ data class SearchResultDto(
     val tasks: List<TaskDto> = emptyList(),
     val nextOffset: Int? = null,
 )
-@Serializable data class TaskResponse(val task: TaskDto)
+@Serializable data class TaskResponse(val task: TaskDto, val series: TaskDto? = null)
 @Serializable data class ListsResponse(
     val lists: List<ListDto> = emptyList(),
     val nextOffset: Int? = null,

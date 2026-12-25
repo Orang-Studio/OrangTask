@@ -43,6 +43,7 @@ import lt.oranges.orangtask.core.db.TaskEntity
 import lt.oranges.orangtask.ui.components.Avatar
 import lt.oranges.orangtask.ui.components.PriorityDot
 import lt.oranges.orangtask.ui.components.isDarkTheme
+import lt.oranges.orangtask.ui.components.parseHexColor
 import lt.oranges.orangtask.ui.components.rememberHaptics
 import lt.oranges.orangtask.ui.format.formatDueDate
 import lt.oranges.orangtask.ui.format.isOverdue
@@ -136,7 +137,7 @@ private fun TaskRowContent(
                 .clickable(onClick = onOpen)
                 .padding(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 12.dp),
         ) {
-            TaskCheckbox(done = task.done, enabled = canEdit, onClick = onToggleComplete)
+            TaskCheckbox(done = task.done, enabled = canEdit, color = task.color, onClick = onToggleComplete)
 
             Column(modifier = Modifier.weight(1f)) {
                 Row(
@@ -261,6 +262,7 @@ fun TaskCheckbox(
     onClick: () -> Unit,
     size: androidx.compose.ui.unit.Dp = 24.dp,
     enabled: Boolean = true,
+    color: String? = null,
 ) {
     Box(
         contentAlignment = Alignment.Center,
@@ -268,7 +270,7 @@ fun TaskCheckbox(
             .size(size)
             .then(
                 if (done) Modifier.background(Orange500, CircleShape)
-                else Modifier.border(2.dp, if (isDarkTheme()) Ink400 else Color(0xFF9CA3AF), CircleShape)
+                else Modifier.border(2.dp, parseHexColor(color, if (isDarkTheme()) Ink400 else Color(0xFF9CA3AF)), CircleShape)
             )
             .alpha(if (enabled) 1f else 0.4f)
             .clickable(enabled = enabled, onClick = onClick),
