@@ -14,7 +14,7 @@
     "@modelcontextprotocol/server": "^2.6.0",
     "@typesafe-ai/sdk": "^0.7.0",
     "chrono-node": "^2.7.7",
-    "hono": "^4.6.0",
+    "hono": "^5.0.5",
     "ioredis": "^6.2.0",
     "jsonwebtoken": "^9.0.2",
     "postgres": "^3.4.5",
