@@ -37,7 +37,10 @@ export function SettingsPage() {
   )
 
   const activeTab = useRef<HTMLButtonElement>(null)
-  useEffect(() => activeTab.current?.scrollIntoView({ inline: 'center', block: 'nearest' }), [section])
+  // braces matter, newer Chrome returns a promise here and React would call it as a cleanup
+  useEffect(() => {
+    activeTab.current?.scrollIntoView({ inline: 'center', block: 'nearest' })
+  }, [section])
 
   const SECTIONS: { id: Section; label: string; icon: typeof User }[] = [
     { id: 'profile', label: t('settings.profile' as MessageKey), icon: User },
