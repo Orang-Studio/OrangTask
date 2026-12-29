@@ -18,7 +18,7 @@
     "ioredis": "^6.2.0",
     "jsonwebtoken": "^9.0.2",
     "postgres": "^3.4.5",
-    "resend": "^4.0.0",
+    "resend": "^6.51.2",
     "rrule": "^2.8.1",
     "uuid": "^14.0.1",
     "web-push": "^4.0.0",
